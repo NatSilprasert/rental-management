@@ -6,7 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export interface HealthResponse {
-  database?: string;
-  status?: string;
+export interface CreateWorkspaceRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
 }

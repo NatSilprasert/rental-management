@@ -21,7 +21,7 @@ services:
     environment:
       APP_ENV: development
       PORT: 8080
-      DB_URL: postgres://rental:rental@postgres:5432/rental?sslmode=disable
+      DB_URL: postgres://rental:rental@postgres:5432/rental?sslmode=disable&timezone=UTC
       FRONTEND_URL: http://localhost:3000
     ports: ["8080:8080"]
     depends_on:

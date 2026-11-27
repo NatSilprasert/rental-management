@@ -41,6 +41,5 @@ export async function apiFetch<T>(url: string, init: RequestInit = {}): Promise<
     throw new ApiError(res.status, err.code ?? "unknown", err.message ?? res.statusText, err.fields, err.requestId);
   }
 
-  // Orval's fetch client expects { data, status, headers }.
-  return { data: body, status: res.status, headers: res.headers } as T;
+  return body as T;
 }

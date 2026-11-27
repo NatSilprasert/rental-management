@@ -17,19 +17,19 @@ import (
 // ErrorResponse is the JSON body of every non-2xx response.
 type ErrorResponse struct {
 	Error ErrorBody `json:"error"`
-}
+} //	@name	ErrorResponse
 
 type ErrorBody struct {
 	Code      string       `json:"code" example:"not_found"`
 	Message   string       `json:"message" example:"Room not found"`
 	Fields    []FieldError `json:"fields,omitempty"`
 	RequestID string       `json:"requestId,omitempty"`
-}
+} //	@name	ErrorBody
 
 type FieldError struct {
 	Field string `json:"field" example:"name"`
 	Rule  string `json:"rule" example:"required"`
-}
+} //	@name	FieldError
 
 var statusByKind = map[apperr.Kind]int{
 	apperr.KindNotFound:     http.StatusNotFound,

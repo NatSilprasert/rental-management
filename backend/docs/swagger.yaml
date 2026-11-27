@@ -1,6 +1,106 @@
 basePath: /
 definitions:
-  health.Response:
+  CreateInvitationRequest:
+    properties:
+      email:
+        example: staff@example.com
+        maxLength: 254
+        type: string
+      role:
+        allOf:
+        - $ref: '#/definitions/Role'
+        enum:
+        - admin
+        - manager
+        - staff
+        - viewer
+    required:
+    - email
+    - role
+    type: object
+  CreateWorkspaceRequest:
+    properties:
+      name:
+        example: บ้านสุขสันต์ คอนโด
+        maxLength: 100
+        minLength: 1
+        type: string
+    required:
+    - name
+    type: object
+  CreatedInvitation:
+    properties:
+      createdAt:
+        type: string
+      email:
+        type: string
+      expiresAt:
+        type: string
+      id:
+        type: string
+      inviteUrl:
+        type: string
+      invitedBy:
+        type: string
+      role:
+        allOf:
+        - $ref: '#/definitions/Role'
+        enum:
+        - admin
+        - manager
+        - staff
+        - viewer
+    required:
+    - createdAt
+    - email
+    - expiresAt
+    - id
+    - inviteUrl
+    - invitedBy
+    - role
+    type: object
+  DevLoginRequest:
+    properties:
+      email:
+        example: owner@example.com
+        type: string
+      name:
+        example: Owner
+        maxLength: 100
+        type: string
+    required:
+    - email
+    type: object
+  ErrorBody:
+    properties:
+      code:
+        example: not_found
+        type: string
+      fields:
+        items:
+          $ref: '#/definitions/FieldError'
+        type: array
+      message:
+        example: Room not found
+        type: string
+      requestId:
+        type: string
+    type: object
+  ErrorResponse:
+    properties:
+      error:
+        $ref: '#/definitions/ErrorBody'
+    type: object
+  FieldError:
+    properties:
+      field:
+        example: name
+        type: string
+      rule:
+        example: required
+        type: string
+    type: object
+  Health:
     properties:
       database:
         example: ok
@@ -9,25 +109,632 @@ definitions:
         example: ok
         type: string
     type: object
+  Invitation:
+    properties:
+      createdAt:
+        type: string
+      email:
+        type: string
+      expiresAt:
+        type: string
+      id:
+        type: string
+      invitedBy:
+        type: string
+      role:
+        allOf:
+        - $ref: '#/definitions/Role'
+        enum:
+        - admin
+        - manager
+        - staff
+        - viewer
+    required:
+    - createdAt
+    - email
+    - expiresAt
+    - id
+    - invitedBy
+    - role
+    type: object
+  InvitationPreview:
+    properties:
+      email:
+        type: string
+      emailMatches:
+        type: boolean
+      invitedBy:
+        type: string
+      role:
+        allOf:
+        - $ref: '#/definitions/Role'
+        enum:
+        - admin
+        - manager
+        - staff
+        - viewer
+      status:
+        allOf:
+        - $ref: '#/definitions/InvitationStatus'
+        enum:
+        - pending
+        - accepted
+        - expired
+      workspaceName:
+        type: string
+    required:
+    - email
+    - emailMatches
+    - invitedBy
+    - role
+    - status
+    - workspaceName
+    type: object
+  InvitationStatus:
+    enum:
+    - pending
+    - accepted
+    - expired
+    type: string
+    x-enum-varnames:
+    - InvitationPending
+    - InvitationAccepted
+    - InvitationExpired
+  Member:
+    properties:
+      joinedAt:
+        type: string
+      role:
+        allOf:
+        - $ref: '#/definitions/Role'
+        enum:
+        - owner
+        - admin
+        - manager
+        - staff
+        - viewer
+      user:
+        $ref: '#/definitions/User'
+    required:
+    - joinedAt
+    - role
+    - user
+    type: object
+  MyWorkspace:
+    properties:
+      createdAt:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      permissions:
+        items:
+          $ref: '#/definitions/Permission'
+        type: array
+      role:
+        allOf:
+        - $ref: '#/definitions/Role'
+        enum:
+        - owner
+        - admin
+        - manager
+        - staff
+        - viewer
+    required:
+    - createdAt
+    - id
+    - name
+    - permissions
+    - role
+    type: object
+  Permission:
+    enum:
+    - workspace:read
+    - workspace:update
+    - workspace:delete
+    - members:manage
+    - line:configure
+    - property:write
+    - room:write
+    - room:status
+    - chatbot:manage
+    - conversations:read
+    type: string
+    x-enum-varnames:
+    - PermWorkspaceRead
+    - PermWorkspaceUpdate
+    - PermWorkspaceDelete
+    - PermMembersManage
+    - PermLineConfigure
+    - PermPropertyWrite
+    - PermRoomWrite
+    - PermRoomStatus
+    - PermChatbotManage
+    - PermConversationsRead
+  Role:
+    enum:
+    - owner
+    - admin
+    - manager
+    - staff
+    - viewer
+    type: string
+    x-enum-varnames:
+    - RoleOwner
+    - RoleAdmin
+    - RoleManager
+    - RoleStaff
+    - RoleViewer
+  UpdateMemberRequest:
+    properties:
+      role:
+        allOf:
+        - $ref: '#/definitions/Role'
+        enum:
+        - admin
+        - manager
+        - staff
+        - viewer
+    required:
+    - role
+    type: object
+  UpdateWorkspaceRequest:
+    properties:
+      name:
+        maxLength: 100
+        minLength: 1
+        type: string
+    required:
+    - name
+    type: object
+  User:
+    properties:
+      avatarUrl:
+        type: string
+      createdAt:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+    required:
+    - avatarUrl
+    - createdAt
+    - email
+    - id
+    - name
+    type: object
 info:
   contact: {}
   description: Backend API for the rental management system.
   title: Rental Management API
   version: 0.1.0
 paths:
-  /healthz:
+  /api/auth/dev/login:
+    post:
+      consumes:
+      - application/json
+      description: Only registered when DEV_LOGIN_ENABLED=true in development.
+      operationId: devLogin
+      parameters:
+      - description: Email to sign in as
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/DevLoginRequest'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Dev-only sign-in by email
+      tags:
+      - auth
+  /api/auth/google/callback:
     get:
+      description: Google redirects here. Sets the session cookie and redirects into
+        the app (or to /login?error=… on failure).
+      operationId: googleCallback
+      parameters:
+      - description: Authorization code
+        in: query
+        name: code
+        required: true
+        type: string
+      - description: OAuth state
+        in: query
+        name: state
+        required: true
+        type: string
+      responses:
+        "302":
+          description: Found
+      summary: Google OAuth callback
+      tags:
+      - auth
+  /api/auth/google/login:
+    get:
+      description: Redirects to Google's consent screen. Optional `redirect` is a
+        relative path to return to after login.
+      operationId: googleLogin
+      parameters:
+      - description: Relative path to return to
+        in: query
+        name: redirect
+        type: string
+      responses:
+        "302":
+          description: Found
+      summary: Start Google sign-in
+      tags:
+      - auth
+  /api/auth/logout:
+    post:
+      operationId: logout
+      responses:
+        "204":
+          description: No Content
+      summary: Sign out
+      tags:
+      - auth
+  /api/invitations/{token}:
+    get:
+      operationId: previewInvitation
+      parameters:
+      - description: Invitation token from the link
+        in: path
+        name: token
+        required: true
+        type: string
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/health.Response'
+            $ref: '#/definitions/InvitationPreview'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: View an invitation before accepting
+      tags:
+      - invitations
+  /api/invitations/{token}/accept:
+    post:
+      operationId: acceptInvitation
+      parameters:
+      - description: Invitation token from the link
+        in: path
+        name: token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/MyWorkspace'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Accept an invitation
+      tags:
+      - invitations
+  /api/me:
+    get:
+      operationId: getMe
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/User'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Current user
+      tags:
+      - auth
+  /api/workspaces:
+    get:
+      operationId: listWorkspaces
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/MyWorkspace'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: List my workspaces
+      tags:
+      - workspaces
+    post:
+      consumes:
+      - application/json
+      operationId: createWorkspace
+      parameters:
+      - description: Workspace
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/CreateWorkspaceRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/MyWorkspace'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Create a workspace (you become its owner)
+      tags:
+      - workspaces
+  /api/workspaces/{wid}:
+    delete:
+      operationId: deleteWorkspace
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Delete a workspace (owner only)
+      tags:
+      - workspaces
+    get:
+      operationId: getWorkspace
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/MyWorkspace'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Get a workspace with my role and permissions
+      tags:
+      - workspaces
+    patch:
+      consumes:
+      - application/json
+      operationId: updateWorkspace
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      - description: Changes
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/UpdateWorkspaceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/MyWorkspace'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Rename a workspace
+      tags:
+      - workspaces
+  /api/workspaces/{wid}/invitations:
+    get:
+      operationId: listInvitations
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/Invitation'
+            type: array
+      summary: List pending invitations
+      tags:
+      - invitations
+    post:
+      consumes:
+      - application/json
+      description: Returns a one-time invite link to share (email delivery comes later).
+      operationId: createInvitation
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      - description: Invitation
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/CreateInvitationRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/CreatedInvitation'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Invite someone by email
+      tags:
+      - invitations
+  /api/workspaces/{wid}/invitations/{iid}:
+    delete:
+      operationId: revokeInvitation
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      - description: Invitation ID
+        in: path
+        name: iid
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Revoke a pending invitation
+      tags:
+      - invitations
+  /api/workspaces/{wid}/members:
+    get:
+      operationId: listMembers
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/Member'
+            type: array
+      summary: List members
+      tags:
+      - members
+  /api/workspaces/{wid}/members/{uid}:
+    delete:
+      operationId: removeMember
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      - description: User ID
+        in: path
+        name: uid
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Remove a member, or leave (use your own user ID)
+      tags:
+      - members
+    patch:
+      consumes:
+      - application/json
+      operationId: updateMember
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      - description: User ID
+        in: path
+        name: uid
+        required: true
+        type: string
+      - description: New role
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/UpdateMemberRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/Member'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Change a member's role
+      tags:
+      - members
+  /healthz:
+    get:
+      operationId: health
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/Health'
         "503":
           description: Service Unavailable
           schema:
-            $ref: '#/definitions/health.Response'
+            $ref: '#/definitions/Health'
       summary: Health check
       tags:
       - health

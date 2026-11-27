@@ -16,7 +16,12 @@ make dev-backend                         # http://localhost:8080  (swagger: /swa
 make dev-frontend                        # http://localhost:3000  (/api/* is proxied to the backend)
 ```
 
-Prerequisite for migrations: the Atlas CLI (`brew install ariga/tap/atlas`) and Docker.
+Prerequisite for migrations: the Atlas CLI (`brew install ariga/tap/atlas`) and Docker. First run: `make migrate`.
+
+### Signing in locally
+
+- **Google**: create an OAuth client (Google Cloud Console → APIs & Services → Credentials → OAuth client ID → Web application) with the redirect URI `http://localhost:3000/api/auth/google/callback`, then set `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` in `backend/.env`.
+- **Without Google** (dev only): set `DEV_LOGIN_ENABLED=true` in `backend/.env` and `NEXT_PUBLIC_DEV_LOGIN=true` in `frontend/.env.local`. The login page then gets a "sign in as email" box. The backend refuses to start with dev login enabled unless `APP_ENV=development`.
 
 ## Everyday commands
 
@@ -27,11 +32,33 @@ Prerequisite for migrations: the Atlas CLI (`brew install ariga/tap/atlas`) and 
 | Apply migrations | `make migrate` |
 | Tests, lint, typecheck | `make test` |
 
-## Backend conventions
+## Backend conventions (hexagonal)
 
-Each feature lives in `backend/internal/<feature>/` with these files: `handler.go` (Gin), `service.go` (business logic), `repository.go` (GORM), `model.go` and `dto.go`. Build everything in `cmd/api/main.go`, and don't use globals.
+```
+backend/internal/
+├── modules/     business modules: auth, user, workspace, health
+├── platform/    shared infrastructure, no business logic
+└── config/      typed environment config
+```
 
-- Repositories pass every error through `database.MapError`.
+Each module in `backend/internal/modules/<module>/` is laid out as ports and adapters:
+
+```
+entity/              domain data and rules (no GORM, no Gin)
+port/                inbound.go (UseCase) and outbound.go (what the use cases need)
+service/             one file per use case; service.go holds the struct and New()
+adapter/rest/        Gin handlers, DTOs, middleware, RegisterRoutes
+adapter/postgres/    GORM models, entity mapping, repository
+adapter/<other>/     other outbound adapters (e.g. auth/adapter/google)
+```
+
+A module only creates the folders it needs. Dependencies point inward: `adapter -> service -> port -> entity`. Only `cmd/api/main.go` knows which adapter fills which port.
+
+**Adding an endpoint**: method in `port/inbound.go` → `service/<use_case>.go` → repository method in `port/outbound.go` and `adapter/postgres` if needed → DTO and handler in `adapter/rest` → `make gen`.
+
+- New GORM models go in `cmd/atlasloader/main.go`, then `make -C backend migrate-diff name=...`.
+- Repositories pass every error through `database.MapError`, and map GORM models to entities before returning.
 - Handlers return errors with `_ = c.Error(err)`; `httpx.ErrorHandler` turns them into JSON.
-- Use `database.TxManager.WithTx` for atomic writes, and get the DB handle with `database.Conn(ctx, db)`.
-- Every workspace-scoped query uses `.Scopes(database.InWorkspace(wid))`.
+- Use the `TxManager` port for atomic writes, and get the DB handle with `database.Conn(ctx, db)`.
+- Every workspace-scoped query filters on `workspace_id`.
+- Routes mount on `httpx.Routes`: `Public`, `Authed` or `Workspace`.

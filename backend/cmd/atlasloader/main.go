@@ -1,6 +1,6 @@
 // Command atlasloader prints the SQL schema of all GORM models so Atlas can
 // diff it against the migrations directory (see atlas.hcl).
-// Add every new model to the list below.
+// Add every new GORM model (from a module's adapter/postgres) to the list below.
 package main
 
 import (
@@ -9,11 +9,19 @@ import (
 	"os"
 
 	"ariga.io/atlas-provider-gorm/gormschema"
+
+	authpg "rental-management/backend/internal/modules/auth/adapter/postgres"
+	userpg "rental-management/backend/internal/modules/user/adapter/postgres"
+	workspacepg "rental-management/backend/internal/modules/workspace/adapter/postgres"
 )
 
 func main() {
 	models := []any{
-		// &user.User{}, &workspace.Workspace{}, &room.Room{}, ...
+		&userpg.User{},
+		&authpg.Session{},
+		&workspacepg.Workspace{},
+		&workspacepg.Member{},
+		&workspacepg.Invitation{},
 	}
 
 	stmts, err := gormschema.New("postgres").Load(models...)

@@ -9,6 +9,12 @@ const nextConfig: NextConfig = {
   output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // Only validate instant navigation on segments that opt in with
+    // `export const instant = true`. The signed-in app loads its data on the
+    // client, so blanket validation would only produce noise.
+    instantInsights: { validationLevel: "manual-warning" },
+  },
   turbopack: {
     rules: {
       "*.css": {

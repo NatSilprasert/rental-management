@@ -23,11 +23,12 @@ func (h *Handler) RegisterRoutes(r gin.IRouter) {
 type Response struct {
 	Status   string `json:"status" example:"ok"`
 	Database string `json:"database" example:"ok"`
-}
+} //	@name	Health
 
 // Health godoc
 //
 //	@Summary	Health check
+//	@ID			health
 //	@Tags		health
 //	@Produce	json
 //	@Success	200	{object}	health.Response

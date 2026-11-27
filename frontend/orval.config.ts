@@ -14,6 +14,8 @@ export default defineConfig({
       clean: true,
       override: {
         mutator: { path: "src/lib/api/fetcher.ts", name: "apiFetch" },
+        // The fetcher throws ApiError on non-2xx, so hooks return the body directly.
+        fetch: { includeHttpResponseReturnType: false },
       },
     },
   },

@@ -10,8 +10,10 @@ dev:
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/api ./cmd/api
 
-test:
-	go test ./... -race -count=1
+TEST_DB_URL ?= $(DB_URL)
+
+test:          ## integration tests use TEST_DB_URL (defaults to DB_URL); each test gets its own schema
+	TEST_DB_URL="$(TEST_DB_URL)" go test ./... -race -count=1
 
 vet:
 	go vet ./...
