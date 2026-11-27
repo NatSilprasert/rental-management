@@ -1,13 +1,8 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { useDevLogin } from "@/lib/api/generated/auth/auth";
-import { errorMessage } from "@/lib/errors";
 
 const ERRORS: Record<string, string> = {
   cancelled: "Sign-in was cancelled.",
@@ -15,8 +10,6 @@ const ERRORS: Record<string, string> = {
   email_not_verified: "Your Google account email isn't verified.",
   signin_failed: "We couldn't sign you in with Google. Please try again.",
 };
-
-const DEV_LOGIN = process.env.NEXT_PUBLIC_DEV_LOGIN === "true";
 
 /** Only same-origin relative paths, mirroring the backend's safeRedirect. */
 function safeRedirect(p: string | null) {
@@ -32,7 +25,7 @@ export function LoginCard() {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle className="text-xl">Sign in</CardTitle>
+        <CardTitle className="text-xl">Sign in to Rentique</CardTitle>
         <CardDescription>Manage your properties, rooms and LINE chatbot.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -45,50 +38,8 @@ export function LoginCard() {
           <GoogleIcon />
           Continue with Google
         </Button>
-        {DEV_LOGIN && <DevLoginForm redirect={redirect} />}
       </CardContent>
     </Card>
-  );
-}
-
-function DevLoginForm({ redirect }: { redirect: string }) {
-  const [email, setEmail] = useState("");
-  const router = useRouter();
-  const login = useDevLogin({
-    mutation: { onSuccess: () => router.replace(redirect) },
-  });
-
-  return (
-    <>
-      <div className="flex items-center gap-3 text-xs text-muted-foreground">
-        <span className="h-px flex-1 bg-border" />
-        dev only
-        <span className="h-px flex-1 bg-border" />
-      </div>
-      <form
-        className="flex flex-col gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          login.mutate({ data: { email } });
-        }}
-      >
-        <Label htmlFor="dev-email">Sign in as email</Label>
-        <div className="flex gap-2">
-          <Input
-            id="dev-email"
-            type="email"
-            required
-            placeholder="owner@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <Button type="submit" variant="outline" disabled={login.isPending}>
-            Go
-          </Button>
-        </div>
-        {login.error && <p className="text-sm text-destructive">{errorMessage(login.error)}</p>}
-      </form>
-    </>
   );
 }
 

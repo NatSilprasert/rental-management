@@ -1,4 +1,4 @@
-# Rental Management
+# Rentique
 
 Multi-workspace rental management with a Thai LINE OA chatbot.
 
@@ -18,10 +18,13 @@ make dev-frontend                        # http://localhost:3000  (/api/* is pro
 
 Prerequisite for migrations: the Atlas CLI (`brew install ariga/tap/atlas`) and Docker. First run: `make migrate`.
 
-### Signing in locally
+### Signing in
 
-- **Google**: create an OAuth client (Google Cloud Console → APIs & Services → Credentials → OAuth client ID → Web application) with the redirect URI `http://localhost:3000/api/auth/google/callback`, then set `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` in `backend/.env`.
-- **Without Google** (dev only): set `DEV_LOGIN_ENABLED=true` in `backend/.env` and `NEXT_PUBLIC_DEV_LOGIN=true` in `frontend/.env.local`. The login page then gets a "sign in as email" box. The backend refuses to start with dev login enabled unless `APP_ENV=development`.
+Rentique signs in with Google only, so local development needs an OAuth client:
+
+1. Google Cloud Console → APIs & Services → Credentials → Create credentials → OAuth client ID → Web application.
+2. Add the authorized redirect URI `http://localhost:3000/api/auth/google/callback`.
+3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `backend/.env`, then restart the backend.
 
 ## Everyday commands
 

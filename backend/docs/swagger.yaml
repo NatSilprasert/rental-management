@@ -59,18 +59,6 @@ definitions:
     - invitedBy
     - role
     type: object
-  DevLoginRequest:
-    properties:
-      email:
-        example: owner@example.com
-        type: string
-      name:
-        example: Owner
-        maxLength: 100
-        type: string
-    required:
-    - email
-    type: object
   ErrorBody:
     properties:
       code:
@@ -309,33 +297,10 @@ definitions:
     type: object
 info:
   contact: {}
-  description: Backend API for the rental management system.
-  title: Rental Management API
+  description: Backend API for Rentique.
+  title: Rentique API
   version: 0.1.0
 paths:
-  /api/auth/dev/login:
-    post:
-      consumes:
-      - application/json
-      description: Only registered when DEV_LOGIN_ENABLED=true in development.
-      operationId: devLogin
-      parameters:
-      - description: Email to sign in as
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/DevLoginRequest'
-      responses:
-        "204":
-          description: No Content
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/ErrorResponse'
-      summary: Dev-only sign-in by email
-      tags:
-      - auth
   /api/auth/google/callback:
     get:
       description: Google redirects here. Sets the session cookie and redirects into

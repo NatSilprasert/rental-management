@@ -34,14 +34,12 @@ const (
 type Handler struct {
 	svc     port.UseCase
 	cookies cookieWriter
-	devMode bool
 }
 
 func NewHandler(svc port.UseCase, cfg config.Config) *Handler {
 	return &Handler{
 		svc:     svc,
 		cookies: cookieWriter{name: cfg.Session.CookieName, secure: cfg.IsProduction()},
-		devMode: cfg.DevLoginEnabled,
 	}
 }
 
@@ -49,10 +47,6 @@ func (h *Handler) RegisterRoutes(rt httpx.Routes) {
 	rt.Public.GET("/auth/google/login", h.GoogleLogin)
 	rt.Public.GET("/auth/google/callback", h.GoogleCallback)
 	rt.Public.POST("/auth/logout", h.Logout)
-	if h.devMode {
-		rt.Public.POST("/auth/dev/login", h.DevLogin)
-		slog.Warn("dev login is enabled: POST /api/auth/dev/login signs in any email without Google")
-	}
 
 	rt.Authed.GET("/me", h.Me)
 }
@@ -126,32 +120,6 @@ func (h *Handler) GoogleCallback(c *gin.Context) {
 	}
 	h.cookies.setSession(c, raw, expiresAt)
 	c.Redirect(http.StatusFound, safeRedirect(redirect))
-}
-
-// DevLogin godoc
-//
-//	@Summary		Dev-only sign-in by email
-//	@ID			devLogin
-//	@Description	Only registered when DEV_LOGIN_ENABLED=true in development.
-//	@Tags			auth
-//	@Accept			json
-//	@Param			body	body	DevLoginRequest	true	"Email to sign in as"
-//	@Success		204
-//	@Failure		400	{object}	httpx.ErrorResponse
-//	@Router			/api/auth/dev/login [post]
-func (h *Handler) DevLogin(c *gin.Context) {
-	var req DevLoginRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		_ = c.Error(err)
-		return
-	}
-	raw, expiresAt, err := h.svc.DevLogin(c.Request.Context(), req.Email, req.Name, sessionMeta(c))
-	if err != nil {
-		_ = c.Error(err)
-		return
-	}
-	h.cookies.setSession(c, raw, expiresAt)
-	c.Status(http.StatusNoContent)
 }
 
 // Logout godoc

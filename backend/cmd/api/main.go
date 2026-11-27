@@ -2,9 +2,9 @@
 // builds every repository → service → handler with plain constructors, and
 // starts the HTTP server. Nothing else in the codebase constructs singletons.
 //
-//	@title						Rental Management API
+//	@title						Rentique API
 //	@version					0.1.0
-//	@description				Backend API for the rental management system.
+//	@description				Backend API for Rentique.
 //	@BasePath		/
 //
 // Auth is an httpOnly "session" cookie sent automatically by the browser

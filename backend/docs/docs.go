@@ -15,41 +15,6 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
-        "/api/auth/dev/login": {
-            "post": {
-                "description": "Only registered when DEV_LOGIN_ENABLED=true in development.",
-                "consumes": [
-                    "application/json"
-                ],
-                "tags": [
-                    "auth"
-                ],
-                "summary": "Dev-only sign-in by email",
-                "operationId": "devLogin",
-                "parameters": [
-                    {
-                        "description": "Email to sign in as",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/DevLoginRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No Content"
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "$ref": "#/definitions/ErrorResponse"
-                        }
-                    }
-                }
-            }
-        },
         "/api/auth/google/callback": {
             "get": {
                 "description": "Google redirects here. Sets the session cookie and redirects into the app (or to /login?error=… on failure).",
@@ -742,23 +707,6 @@ const docTemplate = `{
                 }
             }
         },
-        "DevLoginRequest": {
-            "type": "object",
-            "required": [
-                "email"
-            ],
-            "properties": {
-                "email": {
-                    "type": "string",
-                    "example": "owner@example.com"
-                },
-                "name": {
-                    "type": "string",
-                    "maxLength": 100,
-                    "example": "Owner"
-                }
-            }
-        },
         "ErrorBody": {
             "type": "object",
             "properties": {
@@ -1104,8 +1052,8 @@ var SwaggerInfo = &swag.Spec{
 	Host:             "",
 	BasePath:         "/",
 	Schemes:          []string{},
-	Title:            "Rental Management API",
-	Description:      "Backend API for the rental management system.",
+	Title:            "Rentique API",
+	Description:      "Backend API for Rentique.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",

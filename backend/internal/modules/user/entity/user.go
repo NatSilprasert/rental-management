@@ -9,8 +9,7 @@ import (
 
 type User struct {
 	ID uuid.UUID
-	// GoogleSub is the stable Google account ID ("sub" claim). Dev-login users
-	// get "dev|<email>".
+	// GoogleSub is the stable Google account ID ("sub" claim).
 	GoogleSub string
 	Email     string // always lower-case
 	Name      string

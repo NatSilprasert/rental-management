@@ -17,7 +17,7 @@ const mono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Rental Management",
+  title: "Rentique",
   description: "Manage properties, rooms and your LINE chatbot",
 };
 

@@ -24,10 +24,6 @@ type Config struct {
 	Google  GoogleConfig  `envPrefix:"GOOGLE_"`
 	Session SessionConfig `envPrefix:"SESSION_"`
 
-	// DevLoginEnabled exposes POST /api/auth/dev/login (sign in by email, no
-	// Google). It is refused outside APP_ENV=development.
-	DevLoginEnabled bool `env:"DEV_LOGIN_ENABLED" envDefault:"false"`
-
 	InvitationTTL time.Duration `env:"INVITATION_TTL" envDefault:"168h"`
 }
 
@@ -53,8 +49,7 @@ type SessionConfig struct {
 	TTL        time.Duration `env:"TTL" envDefault:"720h"`
 }
 
-func (c Config) IsProduction() bool  { return c.Env == "production" }
-func (c Config) IsDevelopment() bool { return c.Env == "development" }
+func (c Config) IsProduction() bool { return c.Env == "production" }
 
 func Load() (Config, error) {
 	cfg, err := env.ParseAs[Config]()
@@ -64,9 +59,6 @@ func Load() (Config, error) {
 	cfg.FrontendURL = strings.TrimRight(cfg.FrontendURL, "/")
 	if cfg.Google.RedirectURL == "" {
 		cfg.Google.RedirectURL = cfg.FrontendURL + "/api/auth/google/callback"
-	}
-	if cfg.DevLoginEnabled && !cfg.IsDevelopment() {
-		return Config{}, fmt.Errorf("load config: DEV_LOGIN_ENABLED is only allowed when APP_ENV=development")
 	}
 	return cfg, nil
 }
