@@ -157,6 +157,7 @@ Two columns from `lg` up on `bg-card`; only the form on smaller screens.
 
 - **Cursor**: everything clickable shows `cursor-pointer`. `Button`, select and menu items include it, and `globals.css` covers other buttons; add it yourself to any other clickable element. Disabled controls don't.
 - **People list**: one white card, rows with inset dividers: 44px avatar, name with badges (role, status), muted email, and a "⋯" menu holding every action for that row. Members and pending invitations share the list.
+- **Settings page**: each section is a `text-xl` heading with one muted line, then a card of rows (`SettingRow`: title and help on the left, control on the right, stacked on small screens). Save and Cancel sit in the card's `bg-muted/50` footer. Destructive actions go last, under "Danger zone", in a card with a faint destructive border.
 - **Brand**: always `<Brand />` from `src/components/Brand.tsx`: the blue wordmark, with no icon or mark beside it.
 - **Buttons**: one `default` (primary) button per view for the main action. Use `outline` or `ghost` for the rest, `destructive` for deletion.
 - **Google sign-in**: `outline` button with the multicolour "G", never on a blue fill.
