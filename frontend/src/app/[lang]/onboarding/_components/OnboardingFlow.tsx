@@ -2,8 +2,11 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { Brand } from "@/components/Brand";
+import { CenteredScreen } from "@/components/CenteredScreen";
+import { Loader } from "@/components/Loader";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SignedInAs } from "@/features/auth/SignedInAs";
 import { rememberWorkspace } from "@/features/workspace/lastWorkspace";
 import { getGetMeQueryKey, useGetMe } from "@/lib/api/generated/auth/auth";
 import type { OnboardingResult } from "@/lib/api/generated/model";
@@ -48,11 +51,18 @@ export function OnboardingFlow() {
     queryClient.invalidateQueries({ queryKey: getListWorkspacesQueryKey() });
   };
 
-  if (result) return <DoneStep links={result.invitations} onContinue={() => open(result.workspaceId)} />;
+  // The wordmark and the account line come with the content, not with the loader.
+  const screen = (content: React.ReactNode) => (
+    <CenteredScreen header={<Brand />} footer={<SignedInAs />}>
+      {content}
+    </CenteredScreen>
+  );
+
+  if (result) return screen(<DoneStep links={result.invitations} onContinue={() => open(result.workspaceId)} />);
 
   const error = meError ?? listError;
   if (error) {
-    return (
+    return screen(
       <div className="flex flex-col items-center gap-3 text-center">
         <p className="text-base text-destructive">{errorMessage(error)}</p>
         <Button
@@ -64,13 +74,17 @@ export function OnboardingFlow() {
         >
           {t.common.tryAgain}
         </Button>
-      </div>
+      </div>,
     );
   }
 
   if (!me || !workspaces || (me.onboardingCompleted && workspaces.length)) {
-    return <Skeleton className="h-96 w-full max-w-md rounded-xl" />;
+    return (
+      <CenteredScreen>
+        <Loader />
+      </CenteredScreen>
+    );
   }
 
-  return <OnboardingSteps key={me.id} user={me} onDone={finish} />;
+  return screen(<OnboardingSteps key={me.id} user={me} onDone={finish} />);
 }

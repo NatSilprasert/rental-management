@@ -2,8 +2,8 @@
 
 import { useParams } from "next/navigation";
 import { useEffect } from "react";
+import { LoadingScreen } from "@/components/Loader";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { rememberWorkspace } from "@/features/workspace/lastWorkspace";
 import { WorkspaceProvider } from "@/features/workspace/WorkspaceProvider";
 import { ApiError } from "@/lib/api/fetcher";
@@ -44,7 +44,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!workspace) return <WorkspaceShellSkeleton />;
+  if (!workspace) return <LoadingScreen />;
 
   return (
     <WorkspaceProvider workspace={workspace}>
@@ -63,28 +63,5 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
         </div>
       </div>
     </WorkspaceProvider>
-  );
-}
-
-export function WorkspaceShellSkeleton() {
-  const [collapsed] = useSidebarCollapsed();
-
-  return (
-    <div className="flex flex-1">
-      <div
-        className={cn(
-          "hidden h-dvh shrink-0 border-r border-sidebar-border bg-sidebar lg:block",
-          collapsed ? "w-16" : "w-60",
-        )}
-      >
-        <div className="h-16 border-b border-sidebar-border" />
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="h-14 border-b bg-card lg:h-16" />
-        <div className="w-full px-4 py-4 sm:py-5 md:px-8">
-          <Skeleton className="h-11 w-48" />
-        </div>
-      </div>
-    </div>
   );
 }

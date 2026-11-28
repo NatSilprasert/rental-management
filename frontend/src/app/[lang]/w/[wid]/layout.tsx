@@ -1,5 +1,6 @@
 import { Suspense } from "react";
-import { WorkspaceShell, WorkspaceShellSkeleton } from "./_components/WorkspaceShell";
+import { LoadingScreen } from "@/components/Loader";
+import { WorkspaceShell } from "./_components/WorkspaceShell";
 
 // The shell reads the :wid param on the client, which must sit inside
 // Suspense when cacheComponents is on.
@@ -11,7 +12,7 @@ export const instant = false;
 
 export default function WorkspaceLayout({ children }: LayoutProps<"/[lang]/w/[wid]">) {
   return (
-    <Suspense fallback={<WorkspaceShellSkeleton />}>
+    <Suspense fallback={<LoadingScreen />}>
       <WorkspaceShell>{children}</WorkspaceShell>
     </Suspense>
   );

@@ -150,6 +150,19 @@
 }
 
 @theme inline {
+  /* The blocks of <Loader />, each lighting up in its own --block colour. */
+  --animate-block-ripple: block-ripple 1.5s ease infinite;
+  @keyframes block-ripple {
+    0%,
+    60%,
+    100% {
+      background-color: transparent;
+    }
+    30% {
+      background-color: var(--block);
+    }
+  }
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);

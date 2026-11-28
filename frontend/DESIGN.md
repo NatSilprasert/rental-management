@@ -169,6 +169,8 @@ No top bar and no card, just the wordmark centred at the top (not a link, as the
 3. Two equal `rounded-xl` large buttons: "Back" (`bg-muted`, left arrow) and the main action (blue, right arrow). The first visit to step 1 has no Back.
 4. **Dots**, one per step, below the buttons; the current one is a 24px blue pill.
 
+While it loads, only the loader shows: no wordmark and no account line.
+
 Pinned to the bottom of the page: "Signed in as … Sign out", so the wrong account isn't stuck.
 
 Steps: **workspace** (name; required), **invite** (rows of email and role; its main button says "Skip" while empty) and **source** ("How did you hear about us?" as radio cards; required). Nothing is created until "Finish" on the last step; until then the answers are a draft kept for the tab. If people were invited, one more screen without dots lists their one-time links before "Go to workspace".
@@ -193,6 +195,7 @@ Two columns from `lg` up on `bg-card`; only the form on smaller screens.
 - **Cursor**: everything clickable shows `cursor-pointer`. `Button`, select and menu items include it, and `globals.css` covers other buttons; add it yourself to any other clickable element. Disabled controls don't.
 - **People list**: one white card, rows with inset dividers: 44px avatar, name with badges (role, status), muted email, and a "⋯" menu holding every action for that row. Members and pending invitations share the list.
 - **Settings page**: each section is a `text-xl` heading with one muted line, then a card of rows (`SettingRow`: title and help on the left, control on the right, stacked on small screens). Save and Cancel sit in the card's `bg-muted/50` footer. Destructive actions go last, under "Danger zone", in a card with a faint destructive border.
+- **Loader**: `<Loader />`, a 40px grid of blocks rippling in blue, centred on a screen that is still loading (onboarding and the way into a workspace, through `LoadingScreen`). Nothing else shows beside it: the sidebar and top bar appear with the workspace. Content areas keep skeletons.
 - **Brand**: always `<Brand />` from `src/components/Brand.tsx`: the blue wordmark, with no icon or mark beside it.
 - **Buttons**: one `default` (primary) button per view for the main action. Use `outline` or `ghost` for the rest, `destructive` for deletion.
 - **Google sign-in**: `outline` button with the multicolour "G", never on a blue fill.

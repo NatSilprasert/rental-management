@@ -78,6 +78,7 @@ export const th: Dictionary = {
     linkCopied: "คัดลอกลิงก์แล้ว",
     linkCopyFailed: "คัดลอกลิงก์ไม่สำเร็จ",
     language: "ภาษา",
+    loading: "กำลังโหลด",
   },
   errors: {
     generic: "เกิดข้อผิดพลาด กรุณาลองใหม่",

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { LoadingScreen } from "@/components/Loader";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/i18n/I18nProvider";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { useGetMe } from "@/lib/api/generated/auth/auth";
@@ -38,24 +38,20 @@ export function RequireOnboarded({ children }: { children: React.ReactNode }) {
   if (me?.onboardingCompleted && workspaces?.length) return children;
 
   const error = meError ?? listError;
+  if (!error) return <LoadingScreen />;
+
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-      {error ? (
-        <>
-          <p className="text-base text-destructive">{errorMessage(error)}</p>
-          <Button
-            variant="outline"
-            onClick={() => {
-              refetchMe();
-              refetchList();
-            }}
-          >
-            {t.common.tryAgain}
-          </Button>
-        </>
-      ) : (
-        <Skeleton className="h-64 w-full max-w-md rounded-xl" />
-      )}
+      <p className="text-base text-destructive">{errorMessage(error)}</p>
+      <Button
+        variant="outline"
+        onClick={() => {
+          refetchMe();
+          refetchList();
+        }}
+      >
+        {t.common.tryAgain}
+      </Button>
     </div>
   );
 }

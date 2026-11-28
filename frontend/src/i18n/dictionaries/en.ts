@@ -16,6 +16,7 @@ export const en = {
     linkCopied: "Link copied",
     linkCopyFailed: "Couldn’t copy the link",
     language: "Language",
+    loading: "Loading",
   },
   errors: {
     generic: "Something went wrong. Please try again.",
