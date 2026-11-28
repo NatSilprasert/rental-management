@@ -24,11 +24,6 @@ export function LoginForm() {
 
   return (
     <div className="flex flex-col items-center md:items-start gap-6 w-full">
-      {error && (
-        <p role="alert" className="rounded-md bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          {ERRORS[error] ?? ERRORS.signin_failed}
-        </p>
-      )}
       <Button
         size="lg"
         variant="outline"
@@ -39,9 +34,20 @@ export function LoginForm() {
         <GoogleIcon />
         Continue with Google
       </Button>
+      {error && (
+        <p
+          role="alert"
+          className="rounded-md bg-destructive/10 px-4 py-3 text-sm text-destructive"
+        >
+          {ERRORS[error] ?? ERRORS.signin_failed}
+        </p>
+      )}
       <p className="text-sm md:text-base text-muted-foreground">
         Read our{" "}
-        <Link href="/privacy" className="font-semibold text-primary hover:underline">
+        <Link
+          href="/privacy"
+          className="font-semibold text-primary hover:underline"
+        >
           Privacy Policy
         </Link>
       </p>

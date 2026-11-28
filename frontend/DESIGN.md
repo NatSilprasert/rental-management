@@ -95,7 +95,7 @@ Body is 16px, weight 500. Headings and anything emphasised are weight 600. There
 | `rounded-md`, `rounded-lg` | 8px | Inputs, text (`ghost`) buttons, menu items, notices |
 | `rounded-xl` | 12px | Menus and popovers |
 | `rounded-3xl` | 32px | Cards, dialogs, lists |
-| `rounded-full` | pill | Buttons, selects, navigation items, avatars |
+| `rounded-full` | pill | Buttons, selects, the search box, avatars |
 
 ## Control sizes
 
@@ -117,8 +117,29 @@ Icon buttons (`icon`, `icon-sm`, `icon-lg`) are squares of the same heights.
 - The page is `bg-surface` (set on `body`). Anything that groups content sits on `bg-card`.
 - Cards and lists: `rounded-3xl border-2 bg-card`. Padding 24px vertical, 32px horizontal (24px on small screens). The `Card` component already does this.
 - List rows: `px-6 sm:px-8 py-4` (`py-5` for large single-line rows).
-- App headers: `h-20 border-b bg-card px-6 lg:px-16`.
-- Content width: `max-w-page` (1100px) with `px-6 py-12`.
+- Headers outside a workspace (the first-workspace screen): `h-20 border-b bg-card px-6 lg:px-16`.
+- Workspace pages use the full width beside the sidebar, with `px-4 py-8`.
+
+## Workspace layout
+
+Everything under `/w/[wid]` has a sidebar on the left and a top bar over the content.
+
+**Sidebar** (`bg-sidebar`, white, `sidebar-border` right edge, full height and sticky)
+
+- From `lg` up it is `w-60` and can collapse to `w-16` (icons and the workspace tile only; the choice is remembered). Below `lg` it is a left drawer opened from the top bar.
+- Collapsing animates: width over 300ms, text fading over 200ms, both off under reduced motion. Nav icons don't move (the workspace tile slides to centre), and hidden text stays mounted.
+- Top: wordmark and collapse button in a row the same height as the top bar, with a divider.
+- Middle: items 40px high, `rounded-lg`, 18px icon and 14px label. Selected: `bg-sidebar-accent text-sidebar-accent-foreground` (7.1:1) with a 4px `sidebar-primary` bar on the sidebar edge. Unbuilt pages are dimmed and tagged "Soon". Main pages at the top, Settings at the bottom.
+- Bottom, under a divider: workspace switcher, a bordered `rounded-lg` row with a 32px `bg-secondary rounded-md` building-icon tile, name, your role and an up/down chevron. Its menu opens upward with the workspaces and "New workspace".
+
+**Top bar** (56px, 64px from `lg`; controls are 36px; `bg-card` with a bottom border, `px-4` so it lines up with the page content)
+
+- Left: pill search box with the shortcut hint (an icon button below `sm`). It jumps to pages and workspaces; ⌘K or Ctrl+K opens it.
+- Right: notifications (outline round icon button) and the account menu.
+
+## First workspace
+
+There is no workspace list. `/w` opens the last-used workspace (or the first one). A user with none sees a centred card there: name field, full-width "Create workspace" button and a note about invite links. The header keeps the wordmark and the account menu, so they can sign out.
 
 ## Sign-in page
 
@@ -131,10 +152,11 @@ Two columns from `lg` up on `bg-card`; only the form on smaller screens.
 
 ## Components
 
+- **Cursor**: everything clickable shows `cursor-pointer`. `Button`, select and menu items include it, and `globals.css` covers other buttons; add it yourself to any other clickable element. Disabled controls don't.
 - **Brand**: always `<Brand />` from `src/components/Brand.tsx`: the blue wordmark, with no icon or mark beside it.
 - **Buttons**: one `default` (primary) button per view for the main action. Use `outline` or `ghost` for the rest, `destructive` for deletion.
 - **Google sign-in**: `outline` button with the multicolour "G", never on a blue fill.
-- **Navigation**: selected item uses `bg-secondary text-secondary-foreground`; selected tab uses `border-primary text-primary`.
+- **Navigation**: see Workspace layout; selected tab uses `border-primary text-primary`.
 - **Status**: never rely on colour alone; pair it with a label.
 
 ## Adding a token

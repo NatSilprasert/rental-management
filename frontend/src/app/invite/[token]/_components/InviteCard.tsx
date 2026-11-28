@@ -55,7 +55,7 @@ export function InviteCard() {
             </CardHeader>
             <CardFooter>
               <Button variant="outline" render={<Link href="/w" />} nativeButton={false}>
-                Go to my workspaces
+                Go to home
               </Button>
             </CardFooter>
           </>

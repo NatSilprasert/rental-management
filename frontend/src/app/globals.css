@@ -74,7 +74,7 @@
   --sidebar-foreground: var(--palette-black);
   --sidebar-primary: var(--palette-blue-60);
   --sidebar-primary-foreground: var(--palette-white);
-  --sidebar-accent: var(--palette-blue-10);
+  --sidebar-accent: var(--palette-blue-10); /* selected item */
   --sidebar-accent-foreground: var(--palette-blue-70);
   --sidebar-border: var(--palette-gray-30);
   --sidebar-ring: var(--palette-blue-60);
@@ -158,8 +158,6 @@
   --radius-2xl: 20px;
   --radius-3xl: 32px; /* cards, dialogs, lists */
   --radius-4xl: 640px;
-
-  --container-page: 1100px;
 }
 
 @layer base {
@@ -172,6 +170,11 @@
   }
   body {
     @apply bg-surface text-base font-medium text-foreground;
+  }
+  /* Tailwind v4 leaves buttons on the arrow cursor; anything clickable shows a hand. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
   }
   h1,
   h2,

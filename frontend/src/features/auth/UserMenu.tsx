@@ -17,7 +17,10 @@ import { useRouter } from "next/navigation";
 import { useGetMe, useLogout } from "@/lib/api/generated/auth/auth";
 
 export function initials(nameOrEmail: string) {
-  const parts = nameOrEmail.split(/[\s@.]+/).filter(Boolean);
+  const parts = nameOrEmail
+    .split(/[\s@.]+/)
+    .map((part) => part.replace(/^[เ-ไ]+/, "")) // a Thai leading vowel isn't an initial
+    .filter(Boolean);
   return (parts[0]?.[0] ?? "?").toUpperCase() + (parts[1]?.[0] ?? "").toUpperCase();
 }
 
@@ -34,12 +37,12 @@ export function UserMenu() {
     },
   });
 
-  if (!me) return <div className="size-(--control-md) rounded-full bg-muted" />;
+  if (!me) return <div className="size-(--control-sm) rounded-full bg-muted" />;
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="rounded-full" aria-label="Account" />}>
-        <Avatar>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="rounded-full" aria-label="Account" />}>
+        <Avatar className="size-(--control-sm)">
           <AvatarImage src={me.avatarUrl || undefined} alt="" />
           <AvatarFallback>{initials(me.name || me.email)}</AvatarFallback>
         </Avatar>
@@ -48,7 +51,7 @@ export function UserMenu() {
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex flex-col">
             <span className="text-sm text-foreground">{me.name}</span>
-            <span className="text-xs font-medium text-muted-foreground">{me.email}</span>
+            <span className="text-xs font-medium break-all text-muted-foreground">{me.email}</span>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />

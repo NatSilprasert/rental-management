@@ -1,16 +1,17 @@
 import { Brand } from "@/components/Brand";
 import { UserMenu } from "@/features/auth/UserMenu";
-import { WorkspaceList } from "./_components/WorkspaceList";
+import { WorkspaceGate } from "./_components/WorkspaceGate";
 
-export default function WorkspacesPage() {
+// Entry point after sign-in; there is no workspace list page.
+export default function WorkspaceEntryPage() {
   return (
     <div className="flex flex-1 flex-col">
       <header className="flex h-20 items-center justify-between border-b bg-card px-6 lg:px-16">
-        <Brand href="/w" />
+        <Brand />
         <UserMenu />
       </header>
-      <main className="mx-auto w-full max-w-page flex-1 px-6 py-12">
-        <WorkspaceList />
+      <main className="flex flex-1 flex-col items-center justify-center px-6 py-12">
+        <WorkspaceGate />
       </main>
     </div>
   );
