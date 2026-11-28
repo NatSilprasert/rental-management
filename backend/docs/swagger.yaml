@@ -240,6 +240,22 @@ definitions:
     - PermRoomStatus
     - PermChatbotManage
     - PermConversationsRead
+  ReferralSource:
+    enum:
+    - friend
+    - facebook
+    - line
+    - search
+    - video
+    - other
+    type: string
+    x-enum-varnames:
+    - SourceFriend
+    - SourceFacebook
+    - SourceLINE
+    - SourceSearch
+    - SourceVideo
+    - SourceOther
   Role:
     enum:
     - owner
@@ -254,6 +270,25 @@ definitions:
     - RoleManager
     - RoleStaff
     - RoleViewer
+  SaveReferralRequest:
+    properties:
+      detail:
+        description: Detail is free text, kept only when source is "other".
+        maxLength: 200
+        type: string
+      source:
+        allOf:
+        - $ref: '#/definitions/ReferralSource'
+        enum:
+        - friend
+        - facebook
+        - line
+        - search
+        - video
+        - other
+    required:
+    - source
+    type: object
   UpdateInvitationRequest:
     properties:
       role:
@@ -428,6 +463,32 @@ paths:
       summary: Current user
       tags:
       - auth
+  /api/me/referral:
+    put:
+      consumes:
+      - application/json
+      operationId: saveReferral
+      parameters:
+      - description: Answer
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/SaveReferralRequest'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Save how I heard about Rentique
+      tags:
+      - onboarding
   /api/workspaces:
     get:
       operationId: listWorkspaces

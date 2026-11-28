@@ -10,7 +10,7 @@ export function WorkspaceNameField({ value, onChange }: { value: string; onChang
         autoFocus
         required
         maxLength={100}
-        placeholder="บ้านสุขสันต์ คอนโด"
+        placeholder="Enter Workspace Name"
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />

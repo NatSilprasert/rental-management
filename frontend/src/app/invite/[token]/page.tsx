@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import { InviteCard } from "./_components/InviteCard";
+import { InviteScreen } from "./_components/InviteScreen";
 
 export default function InvitePage() {
   return (
     <Suspense>
-      <InviteCard />
+      <InviteScreen />
     </Suspense>
   );
 }

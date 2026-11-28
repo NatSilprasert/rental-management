@@ -185,6 +185,46 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/me/referral": {
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "onboarding"
+                ],
+                "summary": "Save how I heard about Rentique",
+                "operationId": "saveReferral",
+                "parameters": [
+                    {
+                        "description": "Answer",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/SaveReferralRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/workspaces": {
             "get": {
                 "produces": [
@@ -1023,6 +1063,25 @@ const docTemplate = `{
                 "PermConversationsRead"
             ]
         },
+        "ReferralSource": {
+            "type": "string",
+            "enum": [
+                "friend",
+                "facebook",
+                "line",
+                "search",
+                "video",
+                "other"
+            ],
+            "x-enum-varnames": [
+                "SourceFriend",
+                "SourceFacebook",
+                "SourceLINE",
+                "SourceSearch",
+                "SourceVideo",
+                "SourceOther"
+            ]
+        },
         "Role": {
             "type": "string",
             "enum": [
@@ -1039,6 +1098,34 @@ const docTemplate = `{
                 "RoleStaff",
                 "RoleViewer"
             ]
+        },
+        "SaveReferralRequest": {
+            "type": "object",
+            "required": [
+                "source"
+            ],
+            "properties": {
+                "detail": {
+                    "description": "Detail is free text, kept only when source is \"other\".",
+                    "type": "string",
+                    "maxLength": 200
+                },
+                "source": {
+                    "enum": [
+                        "friend",
+                        "facebook",
+                        "line",
+                        "search",
+                        "video",
+                        "other"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ReferralSource"
+                        }
+                    ]
+                }
+            }
         },
         "UpdateInvitationRequest": {
             "type": "object",

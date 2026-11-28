@@ -7,12 +7,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { recallWorkspace } from "@/features/workspace/lastWorkspace";
 import { useListWorkspaces } from "@/lib/api/generated/workspaces/workspaces";
 import { errorMessage } from "@/lib/errors";
-import { FirstWorkspaceForm } from "./FirstWorkspaceForm";
 
-/** Opens the user's workspace, or makes them create one if they have none. */
+/** Opens the user's workspace. `RequireWorkspace` has already handled having none. */
 export function WorkspaceGate() {
   const router = useRouter();
-  const { data: workspaces, error, refetch } = useListWorkspaces();
+  const { error, refetch } = useListWorkspaces();
 
   // Redirect only on a list fetched just now: the cached one may still hold a
   // workspace that was deleted or left. This has to be an effect, because Next
@@ -40,8 +39,6 @@ export function WorkspaceGate() {
       </div>
     );
   }
-
-  if (workspaces?.length === 0) return <FirstWorkspaceForm />;
 
   return <Skeleton className="h-64 w-full max-w-md rounded-xl" />;
 }

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 // Keep this in step with what the system really stores. Update it before
 // shipping a feature that collects anything new (rooms, photos, LINE chats, AI).
-const LAST_UPDATED = "27 November 2026";
+const LAST_UPDATED = "28 November 2026";
 
 // TODO before launch: fill in the operator and contact details, then have the
 // text reviewed and remove the draft notice.
@@ -43,6 +43,9 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
           expires.
         </li>
         <li>
+          <strong>How you heard about us:</strong> your answer to this question, asked when you set up your first workspace.
+        </li>
+        <li>
           <strong>Sign-in records:</strong> your IP address, browser details and session expiry time.
         </li>
         <li>
@@ -58,6 +61,7 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
         <li>To sign you in and show your profile.</li>
         <li>To run your workspaces and control what each member can do.</li>
         <li>To keep the service secure and working.</li>
+        <li>To learn how people find Rentique, using your setup answer.</li>
       </ul>
     ),
   },
@@ -67,7 +71,8 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
       <p>
         Under Thailand’s Personal Data Protection Act (PDPA), we use account, workspace and invitation data because it
         is needed to provide the service you ask for. We use sign-in records and server logs for our legitimate interest
-        in keeping the service secure.
+        in keeping the service secure. We also rely on legitimate interest to use your answer about how you heard
+        about us, to understand how people find Rentique.
       </p>
     ),
   },

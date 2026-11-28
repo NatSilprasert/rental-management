@@ -11,6 +11,7 @@ import (
 	"ariga.io/atlas-provider-gorm/gormschema"
 
 	authpg "rental-management/backend/internal/modules/auth/adapter/postgres"
+	onboardingpg "rental-management/backend/internal/modules/onboarding/adapter/postgres"
 	userpg "rental-management/backend/internal/modules/user/adapter/postgres"
 	workspacepg "rental-management/backend/internal/modules/workspace/adapter/postgres"
 )
@@ -22,6 +23,7 @@ func main() {
 		&workspacepg.Workspace{},
 		&workspacepg.Member{},
 		&workspacepg.Invitation{},
+		&onboardingpg.Referral{},
 	}
 
 	stmts, err := gormschema.New("postgres").Load(models...)

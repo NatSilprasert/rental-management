@@ -12,9 +12,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
-import { useGetMe, useLogout } from "@/lib/api/generated/auth/auth";
+import { useGetMe } from "@/lib/api/generated/auth/auth";
+import { useSignOut } from "./useSignOut";
 
 export function initials(nameOrEmail: string) {
   const parts = nameOrEmail
@@ -26,16 +25,7 @@ export function initials(nameOrEmail: string) {
 
 export function UserMenu() {
   const { data: me } = useGetMe();
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const logout = useLogout({
-    mutation: {
-      onSettled: () => {
-        queryClient.clear();
-        router.replace("/login");
-      },
-    },
-  });
+  const signOut = useSignOut();
 
   if (!me) return <div className="size-(--control-sm) rounded-full bg-muted" />;
 
@@ -55,7 +45,7 @@ export function UserMenu() {
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => logout.mutate()}>
+        <DropdownMenuItem onClick={signOut}>
           <LogOutIcon />
           Sign out
         </DropdownMenuItem>

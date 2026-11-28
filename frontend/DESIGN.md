@@ -126,7 +126,6 @@ Icon buttons (`icon`, `icon-sm`, `icon-lg`) are squares of the same heights.
 - The page is `bg-surface` (set on `body`). Anything that groups content sits on `bg-card`.
 - Cards and lists: `rounded-xl border bg-card` (1px; flatter than Smoobu on purpose). Padding 24px vertical, 32px horizontal (24px on small screens). The `Card` component already does this.
 - List rows: `px-6 sm:px-8 py-4` (`py-5` for large single-line rows).
-- Headers outside a workspace (the first-workspace screen): `h-20 border-b bg-card px-6 lg:px-16`.
 - Workspace pages use the full width beside the sidebar, with `px-4 py-8`.
 
 ## Workspace layout
@@ -146,9 +145,24 @@ Everything under `/w/[wid]` has a sidebar on the left and a top bar over the con
 - Left: pill search box with the shortcut hint (an icon button below `sm`). It jumps to pages and workspaces; ⌘K or Ctrl+K opens it.
 - Right: notifications (outline round icon button) and the account menu.
 
-## First workspace
+## Onboarding
 
-There is no workspace list. `/w` opens the last-used workspace (or the first one). A user with none sees a centred card there: name field, full-width "Create workspace" button and a note about invite links. The header keeps the wordmark and the account menu, so they can sign out.
+There is no workspace list. `/w` opens the last-used workspace (or the first one). Without a workspace, every `/w` page redirects to `/onboarding` (`RequireWorkspace`); only invitation links and the privacy policy stay reachable.
+
+No top bar and no card, just the wordmark centred at the top (not a link, as there is nowhere else to go). The page is `bg-card` with a blue-white `secondary` wash behind its top 320px, and one `max-w-md` column centred both ways on the screen:
+
+1. **Picture** (144px high on phones, 192px above). Drawings go in `public/onboarding/` and are listed in `StepArt.tsx`, on a transparent background: navy `#0B1F51` line art filled with white and the palette blues only.
+2. Centred `text-2xl` title, one line of subtext, then the fields.
+3. Two equal `rounded-xl` large buttons: "Back" (`bg-muted`, left arrow) and the main action (blue, right arrow). The first visit to step 1 has no Back.
+4. **Dots**, one per step, below the buttons; the current one is a 24px blue pill.
+
+Pinned to the bottom of the page: "Signed in as … Sign out", so the wrong account isn't stuck.
+
+Steps: **workspace** (required; Back returns here to rename it), **invite** (rows of email and role, then one-time links to copy) and **source** ("How did you hear about us?" as radio cards). The invite step is optional, so its main button says "Skip" while empty. Workspace and source are required: their button stays disabled until filled in.
+
+## Invitation page
+
+`/invite/[token]` uses the same `CenteredScreen` as onboarding: wordmark at the top, the account line at the bottom, and in the middle a picture (176px, 240px from 640px), a centred heading, the role summary (`rounded-xl` bordered row with a shield tile) and two equal buttons, "Not now" (`bg-muted`) and "Accept invite". A wrong account gets a `warning` note and "Switch account"; used, expired or unknown links get a heading and "Go to home".
 
 ## Sign-in page
 

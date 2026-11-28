@@ -33,6 +33,9 @@ import (
 	authport "rental-management/backend/internal/modules/auth/port"
 	authservice "rental-management/backend/internal/modules/auth/service"
 	"rental-management/backend/internal/modules/health"
+	onboardingpg "rental-management/backend/internal/modules/onboarding/adapter/postgres"
+	onboardingrest "rental-management/backend/internal/modules/onboarding/adapter/rest"
+	onboardingservice "rental-management/backend/internal/modules/onboarding/service"
 	userpg "rental-management/backend/internal/modules/user/adapter/postgres"
 	workspacepg "rental-management/backend/internal/modules/workspace/adapter/postgres"
 	workspacerest "rental-management/backend/internal/modules/workspace/adapter/rest"
@@ -73,6 +76,7 @@ func run() error {
 	userRepo := userpg.NewRepository(db)
 	sessionRepo := authpg.NewRepository(db)
 	workspaceRepo := workspacepg.NewRepository(db)
+	onboardingRepo := onboardingpg.NewRepository(db)
 
 	var googleIDP authport.IdentityProvider // stays nil (disabled) without credentials
 	if cfg.Google.Enabled() {
@@ -88,11 +92,13 @@ func run() error {
 	// --- services (use cases) ---
 	authSvc := authservice.New(userRepo, sessionRepo, googleIDP, cfg.Session.TTL)
 	workspaceSvc := workspaceservice.New(workspaceRepo, txm, cfg.InvitationTTL)
+	onboardingSvc := onboardingservice.New(onboardingRepo)
 
 	// --- inbound adapters ---
 	healthHandler := health.NewHandler(db)
 	authHandler := authrest.NewHandler(authSvc, cfg)
 	workspaceHandler := workspacerest.NewHandler(workspaceSvc, cfg.FrontendURL)
+	onboardingHandler := onboardingrest.NewHandler(onboardingSvc)
 
 	// --- routes ---
 	r := httpx.NewEngine(cfg.IsProduction())
@@ -113,6 +119,7 @@ func run() error {
 
 	authHandler.RegisterRoutes(rt)
 	workspaceHandler.RegisterRoutes(rt)
+	onboardingHandler.RegisterRoutes(rt)
 	// propertyHandler.RegisterRoutes(rt), roomHandler.RegisterRoutes(rt), ...
 
 	srv := &http.Server{
