@@ -1,14 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useRouter } from "@/i18n/navigation";
 import { getListWorkspacesQueryKey, useCreateWorkspace } from "@/lib/api/generated/workspaces/workspaces";
-import { errorMessage } from "@/lib/errors";
+import { useErrorMessage } from "@/lib/errors";
 
 /** State and submit logic for creating a workspace, then opening it. */
 export function useCreateWorkspaceForm({ onCreated }: { onCreated?: () => void } = {}) {
   const [name, setName] = useState("");
   const router = useRouter();
+  const errorMessage = useErrorMessage();
   const queryClient = useQueryClient();
   const create = useCreateWorkspace({
     mutation: {

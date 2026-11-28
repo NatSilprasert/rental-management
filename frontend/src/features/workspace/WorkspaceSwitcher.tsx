@@ -1,7 +1,6 @@
 "use client";
 
 import { Building2Icon, CheckIcon, ChevronsUpDownIcon, PlusIcon } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   DropdownMenu,
@@ -12,13 +11,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useI18n } from "@/i18n/I18nProvider";
+import { useRouter } from "@/i18n/navigation";
 import { useListWorkspaces } from "@/lib/api/generated/workspaces/workspaces";
-import { ROLE_LABEL } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import { CreateWorkspaceDialog } from "./CreateWorkspaceDialog";
 import { useWorkspace } from "./WorkspaceProvider";
 
 export function WorkspaceSwitcher({ collapsed = false }: { collapsed?: boolean }) {
+  const { t } = useI18n();
   const { workspace } = useWorkspace();
   const { data: workspaces = [] } = useListWorkspaces();
   const router = useRouter();
@@ -28,7 +29,7 @@ export function WorkspaceSwitcher({ collapsed = false }: { collapsed?: boolean }
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
-          aria-label={collapsed ? `Workspace: ${workspace.name}` : undefined}
+          aria-label={collapsed ? t.workspace.current(workspace.name) : undefined}
           title={collapsed ? workspace.name : undefined}
           className={cn(
             "cursor-pointer flex w-full items-center gap-2.5 overflow-hidden rounded-lg border text-left outline-none transition-[padding,border-color,background-color] duration-300 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:bg-muted motion-reduce:transition-none",
@@ -49,18 +50,18 @@ export function WorkspaceSwitcher({ collapsed = false }: { collapsed?: boolean }
           >
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">{workspace.name}</span>
-              <span className="block truncate text-xs text-muted-foreground">{ROLE_LABEL[workspace.role]}</span>
+              <span className="block truncate text-xs text-muted-foreground">{t.roles.label[workspace.role]}</span>
             </span>
             <ChevronsUpDownIcon className="size-4 shrink-0 text-muted-foreground" />
           </span>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="start">
           <DropdownMenuGroup>
-            <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
+            <DropdownMenuLabel>{t.workspace.list}</DropdownMenuLabel>
             {workspaces.map((w) => (
               <DropdownMenuItem key={w.id} onClick={() => router.push(`/w/${w.id}`)}>
                 <span className="flex-1 truncate">{w.name}</span>
-                <span className="text-xs text-muted-foreground">{ROLE_LABEL[w.role]}</span>
+                <span className="text-xs text-muted-foreground">{t.roles.label[w.role]}</span>
                 {w.id === workspace.id && <CheckIcon className="size-4" />}
               </DropdownMenuItem>
             ))}
@@ -68,7 +69,7 @@ export function WorkspaceSwitcher({ collapsed = false }: { collapsed?: boolean }
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => setCreating(true)}>
             <PlusIcon />
-            New workspace
+            {t.workspace.new}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

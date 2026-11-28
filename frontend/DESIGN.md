@@ -73,7 +73,7 @@ Smoobu also uses a lighter grey, `#878D96` (`--palette-gray-50`), for text. It r
 
 ## Typography
 
-**Manrope** for Latin, **IBM Plex Sans Thai** for Thai (Manrope has no Thai glyphs). Both load in `src/app/layout.tsx`. Geist Mono for codes and links.
+**Manrope** for Latin, **IBM Plex Sans Thai** for Thai (Manrope has no Thai glyphs). Both load in `src/app/[lang]/layout.tsx`. Geist Mono for codes and links.
 
 Body is 16px, weight 500. Headings and anything emphasised are weight 600. There is no other weight step, so use `font-semibold` for emphasis (`font-medium` equals body text).
 
@@ -94,6 +94,19 @@ Sizes switch through the `--type-*` and `--control-*` variables in `globals.css`
 ## Writing
 
 Subtext (the muted line under a title, row hints, dialog descriptions, empty states, notices) is **one short sentence with no full stop**. Join two ideas with a comma or drop one. Long-form text such as the privacy policy is normal prose.
+
+## Languages
+
+Thai and English, each under its own path: `/th/…` and `/en/…`. Paths in this document are written without the prefix.
+
+- A path without a prefix (invitation links, the Google sign-in return) is redirected to the language last viewed (`locale` cookie), else the browser's, else Thai (`src/proxy.ts`).
+- All text lives in `src/i18n/dictionaries/`. `en.ts` defines the shape and `th.ts` must match it, so a missing string fails the type check. Never write visible text, `aria-label` or `placeholder` straight into a component. The privacy policy is the exception, in `privacy/_content/`.
+- Client components read `useI18n()`, server components `await getI18n()`.
+- Import `Link`, `useRouter` and `usePathname` from `@/i18n/navigation`, not from Next: write hrefs without the prefix and they add it.
+- Dates go through `formatDate` (Thai shows the Buddhist year).
+- API errors arrive in English; `th.ts` translates them by their wording, so add an entry when the backend gains a message. Show them with `useErrorMessage()`.
+- The language is switched with `LanguageMenu`: beside the bell in the top bar (outlined, no language name on phones), top centre of the form half on sign-in, top right on onboarding and invitations, in the privacy header. Switching reloads the page, so don't offer it where that would lose something shown only once.
+- Thai text is usually longer or taller than English: check both, on a phone width too.
 
 ## Radius
 
@@ -143,7 +156,7 @@ Everything under `/w/[wid]` has a sidebar on the left and a top bar over the con
 **Top bar** (56px, 64px from `lg`; controls are 36px; `bg-card` with a bottom border, `px-4` so it lines up with the page content)
 
 - Left: pill search box with the shortcut hint (an icon button below `sm`). It jumps to pages and workspaces; ⌘K or Ctrl+K opens it.
-- Right: notifications (outline round icon button) and the account menu.
+- Right: the language button, notifications (outline round icon button) and the account menu.
 
 ## Onboarding
 

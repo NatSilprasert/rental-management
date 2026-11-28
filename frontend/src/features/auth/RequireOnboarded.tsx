@@ -1,12 +1,13 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useI18n } from "@/i18n/I18nProvider";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { useGetMe } from "@/lib/api/generated/auth/auth";
 import { useListWorkspaces } from "@/lib/api/generated/workspaces/workspaces";
-import { errorMessage } from "@/lib/errors";
+import { useErrorMessage } from "@/lib/errors";
 
 /**
  * Lets in only users who finished registering and belong to a workspace; the
@@ -14,6 +15,8 @@ import { errorMessage } from "@/lib/errors";
  * which screen to show.
  */
 export function RequireOnboarded({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
+  const errorMessage = useErrorMessage();
   const router = useRouter();
   const pathname = usePathname();
   const { data: me, error: meError, refetch: refetchMe } = useGetMe();
@@ -47,7 +50,7 @@ export function RequireOnboarded({ children }: { children: React.ReactNode }) {
               refetchList();
             }}
           >
-            Try again
+            {t.common.tryAgain}
           </Button>
         </>
       ) : (

@@ -12,6 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useI18n } from "@/i18n/I18nProvider";
 import { useGetMe } from "@/lib/api/generated/auth/auth";
 import { useSignOut } from "./useSignOut";
 
@@ -24,6 +25,7 @@ export function initials(nameOrEmail: string) {
 }
 
 export function UserMenu() {
+  const { t } = useI18n();
   const { data: me } = useGetMe();
   const signOut = useSignOut();
 
@@ -31,7 +33,7 @@ export function UserMenu() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="rounded-full" aria-label="Account" />}>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" className="rounded-full" aria-label={t.auth.account} />}>
         <Avatar className="size-(--control-sm)">
           <AvatarImage src={me.avatarUrl || undefined} alt="" />
           <AvatarFallback>{initials(me.name || me.email)}</AvatarFallback>
@@ -47,7 +49,7 @@ export function UserMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={signOut}>
           <LogOutIcon />
-          Sign out
+          {t.auth.signOut}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useLogout } from "@/lib/api/generated/auth/auth";
 
 /** Ends the session, drops cached data and goes to the sign-in page. */
