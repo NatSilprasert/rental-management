@@ -8,7 +8,7 @@ import { recallWorkspace } from "@/features/workspace/lastWorkspace";
 import { useListWorkspaces } from "@/lib/api/generated/workspaces/workspaces";
 import { errorMessage } from "@/lib/errors";
 
-/** Opens the user's workspace. `RequireWorkspace` has already handled having none. */
+/** Opens the user's workspace. `RequireOnboarded` has already handled having none. */
 export function WorkspaceGate() {
   const router = useRouter();
   const { error, refetch } = useListWorkspaces();

@@ -9,6 +9,7 @@ import (
 
 type Service struct {
 	repo          port.Repository
+	users         port.UserRegistry
 	tx            port.TxManager
 	invitationTTL time.Duration
 	now           func() time.Time
@@ -16,9 +17,9 @@ type Service struct {
 
 var _ port.UseCase = (*Service)(nil)
 
-func New(repo port.Repository, tx port.TxManager, invitationTTL time.Duration) *Service {
+func New(repo port.Repository, users port.UserRegistry, tx port.TxManager, invitationTTL time.Duration) *Service {
 	return &Service{
-		repo: repo, tx: tx, invitationTTL: invitationTTL,
+		repo: repo, users: users, tx: tx, invitationTTL: invitationTTL,
 		now: func() time.Time { return time.Now().UTC() },
 	}
 }

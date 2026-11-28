@@ -16,8 +16,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CompleteOnboardingRequest,
   ErrorResponse,
-  SaveReferralRequest
+  OnboardingResult
 } from '../model';
 
 import { apiFetch } from '../../fetcher';
@@ -47,25 +48,26 @@ const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string 
 };
 
 
-export const getSaveReferralUrl = () => {
+export const getCompleteOnboardingUrl = () => {
 
 
 
 
-  return `/api/me/referral`
+  return `/api/onboarding/complete`
 }
 
 /**
- * @summary Save how I heard about Rentique
+ * Creates the first workspace, its invitations and the referral answer, and marks the user registered.
+ * @summary Finish onboarding
  */
-export const saveReferral = async (saveReferralRequest: SaveReferralRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+export const completeOnboarding = async (completeOnboardingRequest: CompleteOnboardingRequest, options?: Parameters<typeof apiFetch>[1]): Promise<OnboardingResult> => {
 
-  return apiFetch<void>(getSaveReferralUrl(),
+  return apiFetch<OnboardingResult>(getCompleteOnboardingUrl(),
   {
     ...options,
-    method: 'PUT',
+    method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(saveReferralRequest)
+    body: JSON.stringify(completeOnboardingRequest)
   }
 );}
 
@@ -73,13 +75,13 @@ export const saveReferral = async (saveReferralRequest: SaveReferralRequest, opt
 
 
 
-export const getSaveReferralMutationKey = () => ['saveReferral'] as const;
+export const getCompleteOnboardingMutationKey = () => ['completeOnboarding'] as const;
 
-export const getSaveReferralMutationOptions = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveReferral>>, TError,SaveReferralMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof saveReferral>>, TError,SaveReferralMutationVariables, TContext> => {
+export const getCompleteOnboardingMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeOnboarding>>, TError,CompleteOnboardingMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeOnboarding>>, TError,CompleteOnboardingMutationVariables, TContext> => {
 
-const mutationKey = getSaveReferralMutationKey();
+const mutationKey = getCompleteOnboardingMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -89,10 +91,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveReferral>>, SaveReferralMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeOnboarding>>, CompleteOnboardingMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  saveReferral(data,requestOptions)
+          return  completeOnboarding(data,requestOptions)
         }
 
 
@@ -102,19 +104,22 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type SaveReferralMutationResult = NonNullable<Awaited<ReturnType<typeof saveReferral>>>
-    export type SaveReferralMutationBody = SaveReferralRequest
-    export type SaveReferralMutationError = ErrorResponse
-    export type SaveReferralMutationVariables = {data: SaveReferralRequest}
+    export type CompleteOnboardingMutationResult = NonNullable<Awaited<ReturnType<typeof completeOnboarding>>>
+    export type CompleteOnboardingMutationBody = CompleteOnboardingRequest
+    export type CompleteOnboardingMutationError = ErrorResponse
+    export type CompleteOnboardingMutationVariables = {data: CompleteOnboardingRequest}
 
-    /** @summary Save how I heard about Rentique */
-export const useSaveReferral = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveReferral>>, TError,SaveReferralMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+    /**
+ * Creates the first workspace, its invitations and the referral answer, and marks the user registered.
+ * @summary Finish onboarding
+ */
+export const useCompleteOnboarding = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeOnboarding>>, TError,CompleteOnboardingMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof saveReferral>>,
+        Awaited<ReturnType<typeof completeOnboarding>>,
         TError,
-        SaveReferralMutationVariables,
+        CompleteOnboardingMutationVariables,
         TContext
       > => {
-      return useMutation(getSaveReferralMutationOptions(options), queryClient);
+      return useMutation(getCompleteOnboardingMutationOptions(options), queryClient);
     }

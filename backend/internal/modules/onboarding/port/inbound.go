@@ -13,5 +13,5 @@ import (
 
 // UseCase is the inbound port.
 type UseCase interface {
-	SaveReferral(ctx context.Context, userID uuid.UUID, source entity.Source, detail string) error
+	CompleteOnboarding(ctx context.Context, userID uuid.UUID, setup entity.Setup) (*entity.Result, error)
 }

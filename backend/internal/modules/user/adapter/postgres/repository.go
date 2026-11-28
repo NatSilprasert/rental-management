@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -48,4 +49,24 @@ func (r *Repository) GetByID(ctx context.Context, id uuid.UUID) (*entity.User, e
 	}
 	out := m.ToEntity()
 	return &out, nil
+}
+
+// LockByID reads the user and holds the row until the surrounding transaction
+// ends, so two requests for the same user run one after the other.
+func (r *Repository) LockByID(ctx context.Context, id uuid.UUID) (*entity.User, error) {
+	var m User
+	err := database.Conn(ctx, r.db).Clauses(clause.Locking{Strength: "UPDATE"}).Take(&m, "id = ?", id).Error
+	if err != nil {
+		return nil, database.MapError("user.LockByID", err)
+	}
+	out := m.ToEntity()
+	return &out, nil
+}
+
+// MarkOnboarded records when registration finished; the first time is kept.
+func (r *Repository) MarkOnboarded(ctx context.Context, id uuid.UUID, at time.Time) error {
+	err := database.Conn(ctx, r.db).Model(&User{}).
+		Where("id = ? AND onboarding_completed_at IS NULL", id).
+		Update("onboarding_completed_at", at).Error
+	return database.MapError("user.MarkOnboarded", err)
 }

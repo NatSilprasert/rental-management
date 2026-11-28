@@ -20,12 +20,14 @@ type User struct {
 	Email     string    `gorm:"not null;uniqueIndex"`
 	Name      string    `gorm:"not null;default:''"`
 	AvatarURL string    `gorm:"not null;default:''"`
+
+	OnboardingCompletedAt *time.Time
 }
 
 func (u User) ToEntity() entity.User {
 	return entity.User{
 		ID: u.ID, GoogleSub: u.GoogleSub, Email: u.Email, Name: u.Name, AvatarURL: u.AvatarURL,
-		CreatedAt: u.CreatedAt, UpdatedAt: u.UpdatedAt,
+		CreatedAt: u.CreatedAt, UpdatedAt: u.UpdatedAt, OnboardedAt: u.OnboardingCompletedAt,
 	}
 }
 
@@ -33,5 +35,6 @@ func fromEntity(u *entity.User) User {
 	return User{
 		ID: u.ID, CreatedAt: u.CreatedAt, UpdatedAt: u.UpdatedAt,
 		GoogleSub: u.GoogleSub, Email: u.Email, Name: u.Name, AvatarURL: u.AvatarURL,
+		OnboardingCompletedAt: u.OnboardedAt,
 	}
 }

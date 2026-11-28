@@ -57,6 +57,11 @@ type Repository interface {
 	InvitationRepository
 }
 
+// UserRegistry records a user's registration status (owned by the user module).
+type UserRegistry interface {
+	MarkOnboarded(ctx context.Context, userID uuid.UUID, at time.Time) error
+}
+
 // TxManager runs fn atomically; repository calls made with fn's ctx join the transaction.
 type TxManager interface {
 	WithTx(ctx context.Context, fn func(ctx context.Context) error) error

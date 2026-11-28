@@ -173,7 +173,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/User"
+                            "$ref": "#/definitions/Me"
                         }
                     },
                     "401": {
@@ -185,30 +185,37 @@ const docTemplate = `{
                 }
             }
         },
-        "/api/me/referral": {
-            "put": {
+        "/api/onboarding/complete": {
+            "post": {
+                "description": "Creates the first workspace, its invitations and the referral answer, and marks the user registered.",
                 "consumes": [
+                    "application/json"
+                ],
+                "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "onboarding"
                 ],
-                "summary": "Save how I heard about Rentique",
-                "operationId": "saveReferral",
+                "summary": "Finish onboarding",
+                "operationId": "completeOnboarding",
                 "parameters": [
                     {
-                        "description": "Answer",
+                        "description": "Everything filled in",
                         "name": "body",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/SaveReferralRequest"
+                            "$ref": "#/definitions/CompleteOnboardingRequest"
                         }
                     }
                 ],
                 "responses": {
-                    "204": {
-                        "description": "No Content"
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/OnboardingResult"
+                        }
                     },
                     "400": {
                         "description": "Bad Request",
@@ -216,8 +223,8 @@ const docTemplate = `{
                             "$ref": "#/definitions/ErrorResponse"
                         }
                     },
-                    "401": {
-                        "description": "Unauthorized",
+                    "409": {
+                        "description": "Conflict",
                         "schema": {
                             "$ref": "#/definitions/ErrorResponse"
                         }
@@ -719,6 +726,46 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "CompleteOnboardingRequest": {
+            "type": "object",
+            "required": [
+                "source",
+                "workspaceName"
+            ],
+            "properties": {
+                "invitations": {
+                    "type": "array",
+                    "maxItems": 20,
+                    "items": {
+                        "$ref": "#/definitions/OnboardingInvitee"
+                    }
+                },
+                "source": {
+                    "enum": [
+                        "friend",
+                        "facebook",
+                        "line",
+                        "search",
+                        "video",
+                        "other"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ReferralSource"
+                        }
+                    ]
+                },
+                "sourceDetail": {
+                    "description": "SourceDetail is free text, kept only when source is \"other\".",
+                    "type": "string",
+                    "maxLength": 200
+                },
+                "workspaceName": {
+                    "type": "string",
+                    "maxLength": 100
+                }
+            }
+        },
         "CreateInvitationRequest": {
             "type": "object",
             "required": [
@@ -965,6 +1012,38 @@ const docTemplate = `{
                 "InvitationExpired"
             ]
         },
+        "Me": {
+            "type": "object",
+            "required": [
+                "avatarUrl",
+                "createdAt",
+                "email",
+                "id",
+                "name",
+                "onboardingCompleted"
+            ],
+            "properties": {
+                "avatarUrl": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "onboardingCompleted": {
+                    "description": "OnboardingCompleted is false until the user finishes onboarding or joins by invitation.",
+                    "type": "boolean"
+                }
+            }
+        },
         "Member": {
             "type": "object",
             "required": [
@@ -1036,6 +1115,79 @@ const docTemplate = `{
                 }
             }
         },
+        "OnboardingInvitee": {
+            "type": "object",
+            "required": [
+                "email",
+                "role"
+            ],
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "maxLength": 254
+                },
+                "role": {
+                    "enum": [
+                        "admin",
+                        "manager",
+                        "staff",
+                        "viewer"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/Role"
+                        }
+                    ]
+                }
+            }
+        },
+        "OnboardingLink": {
+            "type": "object",
+            "required": [
+                "email",
+                "inviteUrl",
+                "role"
+            ],
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "inviteUrl": {
+                    "type": "string"
+                },
+                "role": {
+                    "enum": [
+                        "admin",
+                        "manager",
+                        "staff",
+                        "viewer"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/Role"
+                        }
+                    ]
+                }
+            }
+        },
+        "OnboardingResult": {
+            "type": "object",
+            "required": [
+                "invitations",
+                "workspaceId"
+            ],
+            "properties": {
+                "invitations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/OnboardingLink"
+                    }
+                },
+                "workspaceId": {
+                    "type": "string"
+                }
+            }
+        },
         "Permission": {
             "type": "string",
             "enum": [
@@ -1098,34 +1250,6 @@ const docTemplate = `{
                 "RoleStaff",
                 "RoleViewer"
             ]
-        },
-        "SaveReferralRequest": {
-            "type": "object",
-            "required": [
-                "source"
-            ],
-            "properties": {
-                "detail": {
-                    "description": "Detail is free text, kept only when source is \"other\".",
-                    "type": "string",
-                    "maxLength": 200
-                },
-                "source": {
-                    "enum": [
-                        "friend",
-                        "facebook",
-                        "line",
-                        "search",
-                        "video",
-                        "other"
-                    ],
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/ReferralSource"
-                        }
-                    ]
-                }
-            }
         },
         "UpdateInvitationRequest": {
             "type": "object",

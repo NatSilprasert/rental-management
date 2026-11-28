@@ -126,7 +126,7 @@ Icon buttons (`icon`, `icon-sm`, `icon-lg`) are squares of the same heights.
 - The page is `bg-surface` (set on `body`). Anything that groups content sits on `bg-card`.
 - Cards and lists: `rounded-xl border bg-card` (1px; flatter than Smoobu on purpose). Padding 24px vertical, 32px horizontal (24px on small screens). The `Card` component already does this.
 - List rows: `px-6 sm:px-8 py-4` (`py-5` for large single-line rows).
-- Workspace pages use the full width beside the sidebar, with `px-4 py-8`.
+- Workspace pages use the full width beside the sidebar, with `px-4 py-4` on phones and `md:px-6 sm:py-4` above.
 
 ## Workspace layout
 
@@ -147,7 +147,7 @@ Everything under `/w/[wid]` has a sidebar on the left and a top bar over the con
 
 ## Onboarding
 
-There is no workspace list. `/w` opens the last-used workspace (or the first one). Without a workspace, every `/w` page redirects to `/onboarding` (`RequireWorkspace`); only invitation links and the privacy policy stay reachable.
+There is no workspace list. `/w` opens the last-used workspace (or the first one). Until registration is complete, or without a workspace, every `/w` page redirects to `/onboarding` (`RequireOnboarded`); only invitation links and the privacy policy stay reachable.
 
 No top bar and no card, just the wordmark centred at the top (not a link, as there is nowhere else to go). The page is `bg-card` with a blue-white `secondary` wash behind its top 320px, and one `max-w-md` column centred both ways on the screen:
 
@@ -158,7 +158,9 @@ No top bar and no card, just the wordmark centred at the top (not a link, as the
 
 Pinned to the bottom of the page: "Signed in as … Sign out", so the wrong account isn't stuck.
 
-Steps: **workspace** (required; Back returns here to rename it), **invite** (rows of email and role, then one-time links to copy) and **source** ("How did you hear about us?" as radio cards). The invite step is optional, so its main button says "Skip" while empty. Workspace and source are required: their button stays disabled until filled in.
+Steps: **workspace** (name; required), **invite** (rows of email and role; its main button says "Skip" while empty) and **source** ("How did you hear about us?" as radio cards; required). Nothing is created until "Finish" on the last step; until then the answers are a draft kept for the tab. If people were invited, one more screen without dots lists their one-time links before "Go to workspace".
+
+A user stays on onboarding until their registration is complete: they finished this flow or accepted an invitation.
 
 ## Invitation page
 

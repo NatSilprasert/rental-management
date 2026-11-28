@@ -6,10 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type SaveReferralRequestSource = typeof SaveReferralRequestSource[keyof typeof SaveReferralRequestSource];
+export type CompleteOnboardingRequestSource = typeof CompleteOnboardingRequestSource[keyof typeof CompleteOnboardingRequestSource];
 
 
-export const SaveReferralRequestSource = {
+export const CompleteOnboardingRequestSource = {
   friend: 'friend',
   facebook: 'facebook',
   line: 'line',

@@ -72,7 +72,7 @@ export function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                 type="email"
                 required
                 autoFocus
-                placeholder="name@gmail.com"
+                placeholder="example@gmail.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />

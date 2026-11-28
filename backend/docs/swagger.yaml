@@ -1,5 +1,33 @@
 basePath: /
 definitions:
+  CompleteOnboardingRequest:
+    properties:
+      invitations:
+        items:
+          $ref: '#/definitions/OnboardingInvitee'
+        maxItems: 20
+        type: array
+      source:
+        allOf:
+        - $ref: '#/definitions/ReferralSource'
+        enum:
+        - friend
+        - facebook
+        - line
+        - search
+        - video
+        - other
+      sourceDetail:
+        description: SourceDetail is free text, kept only when source is "other".
+        maxLength: 200
+        type: string
+      workspaceName:
+        maxLength: 100
+        type: string
+    required:
+    - source
+    - workspaceName
+    type: object
   CreateInvitationRequest:
     properties:
       email:
@@ -168,6 +196,30 @@ definitions:
     - InvitationPending
     - InvitationAccepted
     - InvitationExpired
+  Me:
+    properties:
+      avatarUrl:
+        type: string
+      createdAt:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      onboardingCompleted:
+        description: OnboardingCompleted is false until the user finishes onboarding
+          or joins by invitation.
+        type: boolean
+    required:
+    - avatarUrl
+    - createdAt
+    - email
+    - id
+    - name
+    - onboardingCompleted
+    type: object
   Member:
     properties:
       joinedAt:
@@ -215,6 +267,54 @@ definitions:
     - name
     - permissions
     - role
+    type: object
+  OnboardingInvitee:
+    properties:
+      email:
+        maxLength: 254
+        type: string
+      role:
+        allOf:
+        - $ref: '#/definitions/Role'
+        enum:
+        - admin
+        - manager
+        - staff
+        - viewer
+    required:
+    - email
+    - role
+    type: object
+  OnboardingLink:
+    properties:
+      email:
+        type: string
+      inviteUrl:
+        type: string
+      role:
+        allOf:
+        - $ref: '#/definitions/Role'
+        enum:
+        - admin
+        - manager
+        - staff
+        - viewer
+    required:
+    - email
+    - inviteUrl
+    - role
+    type: object
+  OnboardingResult:
+    properties:
+      invitations:
+        items:
+          $ref: '#/definitions/OnboardingLink'
+        type: array
+      workspaceId:
+        type: string
+    required:
+    - invitations
+    - workspaceId
     type: object
   Permission:
     enum:
@@ -270,25 +370,6 @@ definitions:
     - RoleManager
     - RoleStaff
     - RoleViewer
-  SaveReferralRequest:
-    properties:
-      detail:
-        description: Detail is free text, kept only when source is "other".
-        maxLength: 200
-        type: string
-      source:
-        allOf:
-        - $ref: '#/definitions/ReferralSource'
-        enum:
-        - friend
-        - facebook
-        - line
-        - search
-        - video
-        - other
-    required:
-    - source
-    type: object
   UpdateInvitationRequest:
     properties:
       role:
@@ -455,7 +536,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/User'
+            $ref: '#/definitions/Me'
         "401":
           description: Unauthorized
           schema:
@@ -463,30 +544,36 @@ paths:
       summary: Current user
       tags:
       - auth
-  /api/me/referral:
-    put:
+  /api/onboarding/complete:
+    post:
       consumes:
       - application/json
-      operationId: saveReferral
+      description: Creates the first workspace, its invitations and the referral answer,
+        and marks the user registered.
+      operationId: completeOnboarding
       parameters:
-      - description: Answer
+      - description: Everything filled in
         in: body
         name: body
         required: true
         schema:
-          $ref: '#/definitions/SaveReferralRequest'
+          $ref: '#/definitions/CompleteOnboardingRequest'
+      produces:
+      - application/json
       responses:
-        "204":
-          description: No Content
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/OnboardingResult'
         "400":
           description: Bad Request
           schema:
             $ref: '#/definitions/ErrorResponse'
-        "401":
-          description: Unauthorized
+        "409":
+          description: Conflict
           schema:
             $ref: '#/definitions/ErrorResponse'
-      summary: Save how I heard about Rentique
+      summary: Finish onboarding
       tags:
       - onboarding
   /api/workspaces:

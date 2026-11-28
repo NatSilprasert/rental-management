@@ -56,7 +56,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar pathname={pathname} />
-          <main className="w-full flex-1 px-4 py-5 sm:py-8 md:px-8">{children}</main>
+          <main className="w-full flex-1 px-4 py-4 sm:py-6 md:px-8">{children}</main>
         </div>
       </div>
     </WorkspaceProvider>
@@ -78,7 +78,7 @@ export function WorkspaceShellSkeleton() {
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="h-14 border-b bg-card lg:h-16" />
-        <div className="w-full px-4 py-5 sm:py-8 md:px-8">
+        <div className="w-full px-4 py-4 sm:py-5 md:px-8">
           <Skeleton className="h-11 w-48" />
         </div>
       </div>

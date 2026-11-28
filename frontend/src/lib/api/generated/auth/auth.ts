@@ -28,7 +28,7 @@ import type {
   ErrorResponse,
   GoogleCallbackParams,
   GoogleLoginParams,
-  User
+  Me
 } from '../model';
 
 import { apiFetch } from '../../fetcher';
@@ -375,9 +375,9 @@ export const useLogout = <TError = unknown,
 /**
  * @summary Current user
  */
-export const getMe = async ( options?: Parameters<typeof apiFetch>[1]): Promise<User> => {
+export const getMe = async ( options?: Parameters<typeof apiFetch>[1]): Promise<Me> => {
 
-  return apiFetch<User>(getGetMeUrl(),
+  return apiFetch<Me>(getGetMeUrl(),
   {
     ...options,
     method: 'GET'

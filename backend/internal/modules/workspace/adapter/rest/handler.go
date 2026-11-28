@@ -264,7 +264,7 @@ func (h *Handler) CreateInvitation(c *gin.Context) {
 	inv.InvitedBy = *authrest.CurrentUser(c)
 	c.JSON(http.StatusCreated, CreatedInvitationResponse{
 		InvitationResponse: toInvitationResponse(inv),
-		InviteURL:          h.frontendURL + "/invite/" + raw,
+		InviteURL:          InviteURL(h.frontendURL, raw),
 	})
 }
 
@@ -376,3 +376,6 @@ func parseID(c *gin.Context, param, notFoundMsg string) (uuid.UUID, bool) {
 	}
 	return id, true
 }
+
+// InviteURL is the link an invitee opens; the frontend serves it.
+func InviteURL(frontendURL, token string) string { return frontendURL + "/invite/" + token }

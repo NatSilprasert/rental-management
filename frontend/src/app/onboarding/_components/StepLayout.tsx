@@ -17,7 +17,7 @@ export function StepLayout({
   title: string;
   description: string;
   onSubmit: () => void;
-  /** Leave out on the first visit to step 1: there is nothing to go back to. */
+  /** Leave out on step 1: there is nothing to go back to. */
   onBack?: () => void;
   submitLabel: string;
   submitDisabled?: boolean;

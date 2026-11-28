@@ -14,6 +14,11 @@ type User struct {
 	Email     string // always lower-case
 	Name      string
 	AvatarURL string
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	// OnboardedAt is the registration status: nil until the user finishes
+	// onboarding or accepts an invitation.
+	OnboardedAt *time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 }
+
+func (u *User) Onboarded() bool { return u.OnboardedAt != nil }

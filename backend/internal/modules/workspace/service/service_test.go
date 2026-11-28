@@ -24,7 +24,7 @@ type env struct {
 func setup(t *testing.T) env {
 	db := dbtest.New(t)
 	return env{
-		svc:   service.New(workspacepg.NewRepository(db), database.NewTxManager(db), 24*time.Hour),
+		svc:   service.New(workspacepg.NewRepository(db), userpg.NewRepository(db), database.NewTxManager(db), 24*time.Hour),
 		users: userpg.NewRepository(db),
 	}
 }
@@ -145,6 +145,9 @@ func TestInvitationFlow(t *testing.T) {
 		}
 		if m.Role != entity.RoleStaff {
 			t.Fatalf("role = %s", m.Role)
+		}
+		if u, err := e.users.GetByID(ctx, staff.ID); err != nil || !u.Onboarded() {
+			t.Fatalf("accepting should complete registration: %+v, %v", u, err)
 		}
 		_, err = e.svc.AcceptInvitation(ctx, raw, staff)
 		wantKind(t, err, apperr.KindConflict)

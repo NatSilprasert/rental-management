@@ -91,14 +91,14 @@ func run() error {
 
 	// --- services (use cases) ---
 	authSvc := authservice.New(userRepo, sessionRepo, googleIDP, cfg.Session.TTL)
-	workspaceSvc := workspaceservice.New(workspaceRepo, txm, cfg.InvitationTTL)
-	onboardingSvc := onboardingservice.New(onboardingRepo)
+	workspaceSvc := workspaceservice.New(workspaceRepo, userRepo, txm, cfg.InvitationTTL)
+	onboardingSvc := onboardingservice.New(onboardingRepo, userRepo, workspaceSvc, txm)
 
 	// --- inbound adapters ---
 	healthHandler := health.NewHandler(db)
 	authHandler := authrest.NewHandler(authSvc, cfg)
 	workspaceHandler := workspacerest.NewHandler(workspaceSvc, cfg.FrontendURL)
-	onboardingHandler := onboardingrest.NewHandler(onboardingSvc)
+	onboardingHandler := onboardingrest.NewHandler(onboardingSvc, cfg.FrontendURL)
 
 	// --- routes ---
 	r := httpx.NewEngine(cfg.IsProduction())

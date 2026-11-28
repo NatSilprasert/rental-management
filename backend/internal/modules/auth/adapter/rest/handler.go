@@ -145,11 +145,11 @@ func (h *Handler) Logout(c *gin.Context) {
 //	@ID			getMe
 //	@Tags		auth
 //	@Produce	json
-//	@Success	200	{object}	userrest.UserResponse
+//	@Success	200	{object}	userrest.MeResponse
 //	@Failure	401	{object}	httpx.ErrorResponse
 //	@Router		/api/me [get]
 func (h *Handler) Me(c *gin.Context) {
-	c.JSON(http.StatusOK, userrest.ToUserResponse(CurrentUser(c)))
+	c.JSON(http.StatusOK, userrest.ToMeResponse(CurrentUser(c)))
 }
 
 // safeRedirect only allows same-origin relative paths, preventing open redirects.

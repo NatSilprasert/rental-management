@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './completeOnboardingRequest';
+export * from './completeOnboardingRequestSource';
 export * from './createdInvitation';
 export * from './createdInvitationRole';
 export * from './createInvitationRequest';
@@ -23,15 +25,19 @@ export * from './invitationPreviewRole';
 export * from './invitationPreviewStatus';
 export * from './invitationRole';
 export * from './invitationStatus';
+export * from './me';
 export * from './member';
 export * from './memberRole';
 export * from './myWorkspace';
 export * from './myWorkspaceRole';
+export * from './onboardingInvitee';
+export * from './onboardingInviteeRole';
+export * from './onboardingLink';
+export * from './onboardingLinkRole';
+export * from './onboardingResult';
 export * from './permission';
 export * from './referralSource';
 export * from './role';
-export * from './saveReferralRequest';
-export * from './saveReferralRequestSource';
 export * from './updateInvitationRequest';
 export * from './updateInvitationRequestRole';
 export * from './updateMemberRequest';

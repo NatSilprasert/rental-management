@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSignOut } from "@/features/auth/useSignOut";
+import { getGetMeQueryKey } from "@/lib/api/generated/auth/auth";
 import { useAcceptInvitation, usePreviewInvitation } from "@/lib/api/generated/invitations/invitations";
 import { getListWorkspacesQueryKey } from "@/lib/api/generated/workspaces/workspaces";
 import { errorMessage } from "@/lib/errors";
@@ -24,6 +25,8 @@ export function InviteContent({ token }: { token: string }) {
   const accept = useAcceptInvitation({
     mutation: {
       onSuccess: (ws) => {
+        // Joining also completes registration.
+        queryClient.invalidateQueries({ queryKey: getGetMeQueryKey() });
         queryClient.invalidateQueries({ queryKey: getListWorkspacesQueryKey() });
         router.push(`/w/${ws.id}`);
       },

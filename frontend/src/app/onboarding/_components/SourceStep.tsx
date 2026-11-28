@@ -3,12 +3,13 @@
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
-import { rememberWorkspace } from "@/features/workspace/lastWorkspace";
-import { SaveReferralRequestSource as Source } from "@/lib/api/generated/model";
-import { useSaveReferral } from "@/lib/api/generated/onboarding/onboarding";
+import { ApiError } from "@/lib/api/fetcher";
+import { CompleteOnboardingRequestSource as Source, type OnboardingResult } from "@/lib/api/generated/model";
+import { useCompleteOnboarding } from "@/lib/api/generated/onboarding/onboarding";
 import { errorMessage } from "@/lib/errors";
+import { filledInvites } from "./invites";
 import { StepLayout } from "./StepLayout";
-import { stepUrl } from "./steps";
+import type { Draft } from "./useDraft";
 
 const SOURCES: { value: Source; label: string }[] = [
   { value: Source.friend, label: "Friend or colleague" },
@@ -19,39 +20,48 @@ const SOURCES: { value: Source; label: string }[] = [
   { value: Source.other, label: "Other" },
 ];
 
-export type Answer = { source: Source | null; detail: string };
-
+/** The last step. Finish is the only thing that creates anything. */
 export function SourceStep({
-  workspaceId,
-  answer,
-  onAnswer,
+  draft,
+  onChange,
+  onDone,
 }: {
-  workspaceId: string;
-  answer: Answer;
-  onAnswer: (answer: Answer) => void;
+  draft: Draft;
+  onChange: (change: Partial<Draft>) => void;
+  onDone: (result: OnboardingResult) => void;
 }) {
   const router = useRouter();
-  const { source, detail } = answer;
-
-  const done = () => {
-    rememberWorkspace(workspaceId);
-    router.replace(`/w/${workspaceId}`);
-  };
-  const save = useSaveReferral({
-    mutation: { onSuccess: done, onError: (e) => toast.error(errorMessage(e)) },
+  const { source, detail } = draft;
+  const complete = useCompleteOnboarding({
+    mutation: {
+      onSuccess: onDone,
+      onError: (e) => {
+        toast.error(errorMessage(e));
+        // Already finished, e.g. in another tab.
+        if (e instanceof ApiError && e.status === 409) router.replace("/w");
+      },
+    },
   });
 
   return (
     <StepLayout
       title="How did you hear about us?"
       description="Pick one, your answer helps us improve"
-      onBack={() => router.replace(stepUrl(workspaceId, "invite"))}
+      onBack={() => onChange({ step: "invite" })}
       onSubmit={() => {
-        if (source) save.mutate({ data: { source, detail: source === Source.other ? detail : "" } });
+        if (!source) return;
+        complete.mutate({
+          data: {
+            workspaceName: draft.name.trim(),
+            invitations: filledInvites(draft.invites),
+            source,
+            sourceDetail: source === Source.other ? detail : "",
+          },
+        });
       }}
-      submitLabel={save.isPending ? "Saving…" : "Finish"}
+      submitLabel={complete.isPending ? "Creating workspace…" : "Finish"}
       submitDisabled={!source}
-      busy={save.isPending || save.isSuccess}
+      busy={complete.isPending || complete.isSuccess}
     >
       <fieldset className="grid gap-2 sm:grid-cols-2">
         <legend className="sr-only">How did you hear about us?</legend>
@@ -66,7 +76,7 @@ export function SourceStep({
               required
               value={option.value}
               checked={source === option.value}
-              onChange={() => onAnswer({ source: option.value, detail })}
+              onChange={() => onChange({ source: option.value })}
               className="size-4 accent-primary"
             />
             {option.label}
@@ -81,7 +91,7 @@ export function SourceStep({
           aria-label="Where did you hear about us?"
           placeholder="Tell us where"
           value={detail}
-          onChange={(e) => onAnswer({ source, detail: e.target.value })}
+          onChange={(e) => onChange({ detail: e.target.value })}
         />
       )}
     </StepLayout>

@@ -11,7 +11,7 @@ import (
 )
 
 // AcceptInvitation adds the signed-in user to the workspace. The user's email
-// must match the invited email.
+// must match the invited email. Joining this way completes their registration.
 func (s *Service) AcceptInvitation(ctx context.Context, rawToken string, u *userentity.User) (*entity.Member, error) {
 	inv, err := s.findInvitation(ctx, rawToken)
 	if err != nil {
@@ -29,6 +29,9 @@ func (s *Service) AcceptInvitation(ctx context.Context, rawToken string, u *user
 
 	if existing, err := s.repo.GetMembership(ctx, inv.WorkspaceID, u.ID); err == nil {
 		_ = s.repo.MarkAccepted(ctx, inv.ID, u.ID, s.now())
+		if err := s.users.MarkOnboarded(ctx, u.ID, s.now()); err != nil {
+			return nil, err
+		}
 		return existing, nil
 	} else if !errors.Is(err, apperr.ErrNotFound) {
 		return nil, err
@@ -46,7 +49,10 @@ func (s *Service) AcceptInvitation(ctx context.Context, rawToken string, u *user
 			return err
 		}
 		m.Role = current.Role
-		return s.repo.AddMember(ctx, m)
+		if err := s.repo.AddMember(ctx, m); err != nil {
+			return err
+		}
+		return s.users.MarkOnboarded(ctx, u.ID, s.now())
 	})
 	if err != nil {
 		return nil, err

@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { RequireWorkspace } from "@/features/workspace/RequireWorkspace";
+import { RequireOnboarded } from "@/features/auth/RequireOnboarded";
 
-// Every page under /w needs a workspace. The guard reads the pathname, which
+// Every page under /w needs a registered user with a workspace. The guard reads the pathname, which
 // must sit inside Suspense when cacheComponents is on.
 export default function AppLayout({ children }: LayoutProps<"/w">) {
   return (
@@ -13,7 +13,7 @@ export default function AppLayout({ children }: LayoutProps<"/w">) {
         </div>
       }
     >
-      <RequireWorkspace>{children}</RequireWorkspace>
+      <RequireOnboarded>{children}</RequireOnboarded>
     </Suspense>
   );
 }
