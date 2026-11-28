@@ -32,15 +32,15 @@ export function PendingInvitations() {
   return (
     <section className="flex flex-col gap-3">
       <div>
-        <h2 className="font-medium">Pending invitations</h2>
-        <p className="text-sm text-muted-foreground">Links that haven’t been accepted yet.</p>
+        <h2 className="text-xl font-semibold">Pending invitations</h2>
+        <p className="text-base text-muted-foreground">Links that haven’t been accepted yet.</p>
       </div>
-      <ul className="divide-y rounded-lg border">
+      <ul className="divide-y rounded-3xl border-2 bg-card">
         {invitations.map((inv) => (
-          <li key={inv.id} className="flex items-center gap-3 px-4 py-3">
+          <li key={inv.id} className="flex items-center gap-3 px-6 py-4 sm:px-8">
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{inv.email}</p>
-              <p className="text-xs text-muted-foreground">
+              <p className="truncate text-base font-semibold">{inv.email}</p>
+              <p className="text-sm text-muted-foreground">
                 Invited by {inv.invitedBy} · expires{" "}
                 {new Date(inv.expiresAt).toLocaleDateString("th-TH", { dateStyle: "medium" })}
               </p>

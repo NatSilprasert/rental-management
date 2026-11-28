@@ -18,8 +18,8 @@ export default function MembersPage() {
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="font-medium">Members</h2>
-            <p className="text-sm text-muted-foreground">People who can access this workspace.</p>
+            <h2 className="text-xl font-semibold">Members</h2>
+            <p className="text-base text-muted-foreground">People who can access this workspace.</p>
           </div>
           {canManage && (
             <Button onClick={() => setInviting(true)}>

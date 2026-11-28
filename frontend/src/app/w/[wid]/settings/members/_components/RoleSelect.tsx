@@ -12,12 +12,14 @@ export function RoleSelect({
   onChange,
   disabled,
   className,
+  size,
 }: {
   value: AssignableRole;
   options: AssignableRole[];
   onChange: (role: AssignableRole) => void;
   disabled?: boolean;
   className?: string;
+  size?: "sm" | "default";
 }) {
   return (
     <Select
@@ -26,7 +28,7 @@ export function RoleSelect({
       onValueChange={(v) => v && onChange(v as AssignableRole)}
       disabled={disabled}
     >
-      <SelectTrigger className={className} aria-label="Role">
+      <SelectTrigger className={className} size={size} aria-label="Role">
         <SelectValue />
       </SelectTrigger>
       <SelectContent className="min-w-64">

@@ -19,8 +19,8 @@ export function WorkspaceList() {
     <section className="flex flex-col gap-6">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Workspaces</h1>
-          <p className="text-sm text-muted-foreground">Pick a business to manage, or create a new one.</p>
+          <h1 className="text-3xl font-semibold">Workspaces</h1>
+          <p className="text-base text-muted-foreground">Pick a business to manage, or create a new one.</p>
         </div>
         {!!workspaces?.length && (
           <Button onClick={() => setCreating(true)}>
@@ -32,19 +32,19 @@ export function WorkspaceList() {
 
       {isPending && (
         <div className="flex flex-col gap-2">
-          <Skeleton className="h-16" />
-          <Skeleton className="h-16" />
+          <Skeleton className="h-20 rounded-3xl" />
+          <Skeleton className="h-20 rounded-3xl" />
         </div>
       )}
 
       {error && <p className="text-sm text-destructive">{errorMessage(error)}</p>}
 
       {workspaces?.length === 0 && (
-        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-6 py-14 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed bg-card px-6 py-14 text-center">
           <Building2Icon className="size-8 text-muted-foreground" />
           <div>
-            <p className="font-medium">No workspaces yet</p>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xl font-semibold">No workspaces yet</p>
+            <p className="text-base text-muted-foreground">
               Create one for your hotel, condo or apartment, or open an invite link from your team.
             </p>
           </div>
@@ -56,11 +56,11 @@ export function WorkspaceList() {
       )}
 
       {!!workspaces?.length && (
-        <ul className="divide-y rounded-lg border">
+        <ul className="divide-y overflow-hidden rounded-3xl border-2 bg-card">
           {workspaces.map((w) => (
             <li key={w.id}>
-              <Link href={`/w/${w.id}`} className="flex items-center gap-3 px-4 py-4 hover:bg-muted/50">
-                <span className="flex-1 truncate font-medium">{w.name}</span>
+              <Link href={`/w/${w.id}`} className="flex items-center gap-3 px-6 py-5 hover:bg-muted/50 sm:px-8">
+                <span className="flex-1 truncate font-semibold">{w.name}</span>
                 <Badge variant="secondary">{ROLE_LABEL[w.role]}</Badge>
                 <ChevronRightIcon className="size-4 text-muted-foreground" />
               </Link>

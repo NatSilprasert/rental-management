@@ -71,7 +71,7 @@ export function MembersTable() {
   });
 
   if (error) return <p className="text-sm text-destructive">{errorMessage(error)}</p>;
-  if (isPending || !members) return <Skeleton className="h-32" />;
+  if (isPending || !members) return <Skeleton className="h-32 rounded-3xl" />;
 
   const canManage = can("members:manage");
   const options = assignableRoles(workspace.role);
@@ -79,27 +79,28 @@ export function MembersTable() {
 
   return (
     <>
-      <ul className="divide-y rounded-lg border">
+      <ul className="divide-y rounded-3xl border-2 bg-card">
         {members.map((m) => {
           const self = m.user.id === me?.id;
           const manageable = canManage && !self && m.role !== "owner" && outranks(workspace.role, m.role);
           return (
-            <li key={m.user.id} className="flex items-center gap-3 px-4 py-3">
-              <Avatar className="size-9">
+            <li key={m.user.id} className="flex items-center gap-3 px-6 py-4 sm:px-8">
+              <Avatar>
                 <AvatarImage src={m.user.avatarUrl || undefined} alt="" />
                 <AvatarFallback>{initials(m.user.name || m.user.email)}</AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">
+                <p className="truncate text-base font-semibold">
                   {m.user.name || m.user.email}
-                  {self && <span className="font-normal text-muted-foreground"> (you)</span>}
+                  {self && <span className="font-medium text-muted-foreground"> (you)</span>}
                 </p>
-                <p className="truncate text-xs text-muted-foreground">{m.user.email}</p>
+                <p className="truncate text-sm text-muted-foreground">{m.user.email}</p>
               </div>
 
               {manageable ? (
                 <RoleSelect
-                  className="w-32"
+                  className="w-36"
+                  size="sm"
                   value={m.role as Exclude<typeof m.role, "owner">}
                   options={options}
                   disabled={updateRole.isPending}

@@ -28,7 +28,7 @@ export function WorkspaceSwitcher() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button variant="ghost" className="max-w-64 justify-between gap-2 px-2" />}>
-          <span className="truncate font-medium">{workspace.name}</span>
+          <span className="truncate">{workspace.name}</span>
           <ChevronsUpDownIcon className="size-4 shrink-0 text-muted-foreground" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-64">

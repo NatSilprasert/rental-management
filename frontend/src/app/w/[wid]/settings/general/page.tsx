@@ -78,19 +78,19 @@ export default function GeneralSettingsPage() {
             onChange={(e) => setName(e.target.value)}
           />
           {canEdit && (
-            <Button type="submit" disabled={update.isPending || !name.trim() || name === workspace.name}>
+            <Button type="submit" size="lg" disabled={update.isPending || !name.trim() || name === workspace.name}>
               Save
             </Button>
           )}
         </div>
-        {!canEdit && <p className="text-xs text-muted-foreground">Only owners and admins can rename the workspace.</p>}
+        {!canEdit && <p className="text-sm text-muted-foreground">Only owners and admins can rename the workspace.</p>}
       </form>
 
       {can("workspace:delete") && (
-        <section className="flex flex-col gap-3 rounded-lg border border-destructive/30 p-4">
+        <section className="flex flex-col gap-3 rounded-3xl border-2 border-destructive/30 bg-card px-8 py-6">
           <div>
-            <h2 className="font-medium">Delete workspace</h2>
-            <p className="text-sm text-muted-foreground">
+            <h2 className="text-xl font-semibold">Delete workspace</h2>
+            <p className="text-base text-muted-foreground">
               Everyone loses access, and its properties, rooms and chatbot stop working.
             </p>
           </div>

@@ -1,13 +1,20 @@
 import type { Metadata } from "next";
-import { Geist_Mono, IBM_Plex_Sans_Thai } from "next/font/google";
+import { Geist_Mono, IBM_Plex_Sans_Thai, Manrope } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { Providers } from "./providers";
 
-// Covers both Thai and Latin glyphs, so mixed text renders in one typeface.
-const sans = IBM_Plex_Sans_Thai({
-  variable: "--font-sans",
-  subsets: ["thai", "latin"],
+// Manrope has no Thai glyphs, so Thai text falls through to IBM Plex Sans Thai.
+// adjustFontFallback is off to keep an Arial-based fallback from sitting between them.
+const latin = Manrope({
+  variable: "--font-latin",
+  subsets: ["latin"],
+  adjustFontFallback: false,
+});
+
+const thai = IBM_Plex_Sans_Thai({
+  variable: "--font-thai",
+  subsets: ["thai"],
   weight: ["400", "500", "600", "700"],
 });
 
@@ -23,10 +30,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="th" className={`${sans.variable} ${mono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-background text-foreground">
+    <html lang="th" className={`${latin.variable} ${thai.variable} ${mono.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col">
         <Providers>{children}</Providers>
-        <Toaster position="top-center" />
+        <Toaster position="top-center" theme="light" />
       </body>
     </html>
   );

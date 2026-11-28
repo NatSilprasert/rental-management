@@ -34,12 +34,12 @@ export function UserMenu() {
     },
   });
 
-  if (!me) return <div className="size-8 rounded-full bg-muted" />;
+  if (!me) return <div className="size-(--control-md) rounded-full bg-muted" />;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="rounded-full" aria-label="Account" />}>
-        <Avatar className="size-8">
+        <Avatar>
           <AvatarImage src={me.avatarUrl || undefined} alt="" />
           <AvatarFallback>{initials(me.name || me.email)}</AvatarFallback>
         </Avatar>
@@ -47,8 +47,8 @@ export function UserMenu() {
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex flex-col">
-            <span className="font-medium text-foreground">{me.name}</span>
-            <span className="text-xs font-normal text-muted-foreground">{me.email}</span>
+            <span className="text-sm text-foreground">{me.name}</span>
+            <span className="text-xs font-medium text-muted-foreground">{me.email}</span>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />

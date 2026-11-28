@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { Brand } from "@/components/Brand";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -36,7 +37,8 @@ export function InviteCard() {
   });
 
   return (
-    <main className="flex flex-1 items-center justify-center p-6">
+    <main className="flex flex-1 flex-col items-center justify-center gap-6 p-6">
+      <Brand href="/w" className="text-3xl" />
       <Card className="w-full max-w-md">
         {isPending && (
           <CardContent className="flex flex-col gap-3 py-6">
@@ -62,10 +64,10 @@ export function InviteCard() {
         {invite && (
           <>
             <CardHeader>
-              <CardTitle className="text-xl">Join {invite.workspaceName}</CardTitle>
+              <CardTitle>Join {invite.workspaceName}</CardTitle>
               <CardDescription>
                 {invite.invitedBy} invited {invite.email} as{" "}
-                <span className="font-medium text-foreground">{ROLE_LABEL[invite.role]}</span>:{" "}
+                <span className="font-semibold text-foreground">{ROLE_LABEL[invite.role]}</span>:{" "}
                 {ROLE_DESCRIPTION[invite.role].toLowerCase()}.
               </CardDescription>
             </CardHeader>
@@ -102,5 +104,5 @@ export function InviteCard() {
 }
 
 function Notice({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-md bg-muted px-3 py-2 text-sm">{children}</p>;
+  return <p className="rounded-md bg-muted px-4 py-3 text-sm">{children}</p>;
 }

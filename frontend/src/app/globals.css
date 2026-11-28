@@ -2,129 +2,181 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Rentique is light-only for now. The variant stays so the `dark:` classes in
+   the shadcn components stay inert instead of following the OS setting. */
 @custom-variant dark (&:is(.dark *));
+
+/* Design tokens. Rules and usage: frontend/DESIGN.md.
+   1. Palette: raw colour values. Only the semantic tokens below read these.
+   2. Semantic: what components use (bg-primary, text-muted-foreground, ...). */
+
+:root {
+  /* ---- 1. palette ---- */
+  --palette-blue-10: #edf5ff;
+  --palette-blue-20: #d0e2ff;
+  --palette-blue-60: #0f62fe;
+  --palette-blue-65: #0353e9;
+  --palette-blue-70: #0043ce;
+  --palette-blue-80: #002d9c;
+
+  --palette-white: #ffffff;
+  --palette-gray-05: #f7f8fb;
+  --palette-gray-10: #f2f4f8;
+  --palette-gray-30: #dde1e6;
+  --palette-gray-40: #a2a9b0;
+  --palette-gray-50: #878d96;
+  --palette-gray-60: #697077;
+  --palette-gray-90: #21272a;
+  --palette-black: #000000;
+
+  --palette-green-10: #c9ffc4;
+  --palette-green-40: #3bd02f;
+  --palette-green-70: #0e6027;
+  --palette-lime-10: #f2ffbd;
+  --palette-red-65: #ba1b23;
+
+  /* ---- 2. semantic ---- */
+  --background: var(--palette-white);
+  --foreground: var(--palette-black);
+  --surface: var(--palette-gray-05); /* page canvas behind white cards */
+  --card: var(--palette-white);
+  --card-foreground: var(--palette-black);
+  --popover: var(--palette-white);
+  --popover-foreground: var(--palette-black);
+
+  --primary: var(--palette-blue-60);
+  --primary-hover: var(--palette-blue-65);
+  --primary-foreground: var(--palette-white);
+  --secondary: var(--palette-blue-10);
+  --secondary-foreground: var(--palette-blue-70);
+  --accent: var(--palette-blue-10);
+  --accent-foreground: var(--palette-black);
+  --muted: var(--palette-gray-10);
+  --muted-foreground: var(--palette-gray-60);
+
+  --destructive: var(--palette-red-65);
+  --success: var(--palette-green-10);
+  --success-foreground: var(--palette-green-70);
+  --highlight: var(--palette-lime-10);
+  --highlight-foreground: var(--palette-black);
+
+  --border: var(--palette-gray-30);
+  --input: var(--palette-gray-50); /* form field border */
+  --ring: var(--palette-blue-60);
+
+  --chart-1: var(--palette-blue-60);
+  --chart-2: var(--palette-blue-80);
+  --chart-3: var(--palette-blue-20);
+  --chart-4: var(--palette-green-40);
+  --chart-5: var(--palette-gray-50);
+
+  --sidebar: var(--palette-white);
+  --sidebar-foreground: var(--palette-black);
+  --sidebar-primary: var(--palette-blue-60);
+  --sidebar-primary-foreground: var(--palette-white);
+  --sidebar-accent: var(--palette-blue-10);
+  --sidebar-accent-foreground: var(--palette-blue-70);
+  --sidebar-border: var(--palette-gray-30);
+  --sidebar-ring: var(--palette-blue-60);
+
+  --radius: 8px;
+
+  /* control heights: buttons, selects, inputs */
+  --control-sm: 36px;
+  --control-md: 41px;
+  --control-lg: 48px;
+}
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Manrope draws Latin; Thai falls through to IBM Plex Sans Thai. */
+  --font-sans: var(--font-latin), var(--font-thai), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
-}
 
-:root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
+  /* type scale (size / line height) */
+  --text-xs: 12px;
+  --text-xs--line-height: 18px;
+  --text-sm: 14px;
+  --text-sm--line-height: 21px;
+  --text-base: 16px;
+  --text-base--line-height: 25px;
+  --text-lg: 18px;
+  --text-lg--line-height: 25px;
+  --text-xl: 20px;
+  --text-xl--line-height: 29px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 35px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 44px;
+  --text-4xl: 40px;
+  --text-4xl--line-height: 58px;
+  --text-6xl: 60px;
+  --text-6xl--line-height: 80px;
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --radius-sm: 4px; /* tags, badges */
+  --radius-md: 8px; /* inputs, text buttons, menu items */
+  --radius-lg: 8px;
+  --radius-xl: 12px; /* menus, popovers */
+  --radius-2xl: 20px;
+  --radius-3xl: 32px; /* cards, dialogs, lists */
+  --radius-4xl: 640px;
+
+  --container-page: 1100px;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+    color-scheme: light;
+  }
+  body {
+    @apply bg-surface text-base font-medium text-foreground;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-semibold;
   }
 }

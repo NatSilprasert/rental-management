@@ -112,12 +112,12 @@ function InviteLink({ invitation, onDone }: { invitation: CreatedInvitation; onD
         </DialogDescription>
       </DialogHeader>
       <div className="flex gap-2">
-        <Input readOnly value={invitation.inviteUrl} onFocus={(e) => e.currentTarget.select()} className="font-mono text-xs" />
-        <Button variant="outline" size="icon" onClick={copy} aria-label="Copy link">
+        <Input readOnly value={invitation.inviteUrl} onFocus={(e) => e.currentTarget.select()} className="font-mono text-sm" />
+        <Button variant="outline" size="icon-lg" onClick={copy} aria-label="Copy link">
           {copied ? <CheckIcon /> : <CopyIcon />}
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">This link won’t be shown again. You can revoke it below and create a new one.</p>
+      <p className="text-sm text-muted-foreground">This link won’t be shown again. You can revoke it below and create a new one.</p>
       <DialogFooter>
         <Button onClick={onDone}>Done</Button>
       </DialogFooter>
