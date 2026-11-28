@@ -35,7 +35,7 @@ export function Sidebar({ collapsed = false, onToggle, onNavigate }: Props) {
           <Button
             variant="ghost"
             size="icon-sm"
-            className="shrink-0 text-muted-foreground hover:text-muted-foreground cursor-pointer"
+            className="shrink-0 cursor-pointer"
             onClick={onToggle}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >

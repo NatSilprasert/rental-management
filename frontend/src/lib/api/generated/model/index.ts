@@ -29,6 +29,8 @@ export * from './myWorkspace';
 export * from './myWorkspaceRole';
 export * from './permission';
 export * from './role';
+export * from './updateInvitationRequest';
+export * from './updateInvitationRequestRole';
 export * from './updateMemberRequest';
 export * from './updateMemberRequestRole';
 export * from './updateWorkspaceRequest';

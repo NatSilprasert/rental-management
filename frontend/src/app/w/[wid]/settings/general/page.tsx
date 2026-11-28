@@ -87,7 +87,7 @@ export default function GeneralSettingsPage() {
       </form>
 
       {can("workspace:delete") && (
-        <section className="flex flex-col gap-3 rounded-3xl border-2 border-destructive/30 bg-card px-8 py-6">
+        <section className="flex flex-col gap-3 rounded-xl border border-destructive/30 bg-card px-8 py-6">
           <div>
             <h2 className="text-xl font-semibold">Delete workspace</h2>
             <p className="text-base text-muted-foreground">

@@ -39,6 +39,13 @@ func (s *Service) AcceptInvitation(ctx context.Context, rawToken string, u *user
 		if err := s.repo.MarkAccepted(ctx, inv.ID, u.ID, s.now()); err != nil {
 			return err
 		}
+		// MarkAccepted locked the row, so this role can no longer be edited:
+		// read it again in case it changed since the lookup above.
+		current, err := s.findInvitation(ctx, rawToken)
+		if err != nil {
+			return err
+		}
+		m.Role = current.Role
 		return s.repo.AddMember(ctx, m)
 	})
 	if err != nil {

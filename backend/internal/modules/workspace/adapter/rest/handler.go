@@ -41,6 +41,7 @@ func (h *Handler) RegisterRoutes(rt httpx.Routes) {
 
 	ws.GET("/invitations", RequirePerm(entity.PermMembersManage), h.ListInvitations)
 	ws.POST("/invitations", RequirePerm(entity.PermMembersManage), h.CreateInvitation)
+	ws.PATCH("/invitations/:iid", RequirePerm(entity.PermMembersManage), h.UpdateInvitation)
 	ws.DELETE("/invitations/:iid", RequirePerm(entity.PermMembersManage), h.RevokeInvitation)
 }
 
@@ -265,6 +266,38 @@ func (h *Handler) CreateInvitation(c *gin.Context) {
 		InvitationResponse: toInvitationResponse(inv),
 		InviteURL:          h.frontendURL + "/invite/" + raw,
 	})
+}
+
+// UpdateInvitation godoc
+//
+//	@Summary	Change the role of a pending invitation
+//	@ID			updateInvitation
+//	@Tags		invitations
+//	@Accept		json
+//	@Produce	json
+//	@Param		wid		path		string					true	"Workspace ID"
+//	@Param		iid		path		string					true	"Invitation ID"
+//	@Param		body	body		UpdateInvitationRequest	true	"New role"
+//	@Success	200		{object}	InvitationResponse
+//	@Failure	403		{object}	httpx.ErrorResponse
+//	@Failure	404		{object}	httpx.ErrorResponse
+//	@Router		/api/workspaces/{wid}/invitations/{iid} [patch]
+func (h *Handler) UpdateInvitation(c *gin.Context) {
+	iid, ok := parseID(c, "iid", "Invitation not found")
+	if !ok {
+		return
+	}
+	var req UpdateInvitationRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		_ = c.Error(err)
+		return
+	}
+	inv, err := h.svc.ChangeInvitationRole(c.Request.Context(), CurrentMember(c), iid, req.Role)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	c.JSON(http.StatusOK, toInvitationResponse(inv))
 }
 
 // RevokeInvitation godoc

@@ -254,6 +254,19 @@ definitions:
     - RoleManager
     - RoleStaff
     - RoleViewer
+  UpdateInvitationRequest:
+    properties:
+      role:
+        allOf:
+        - $ref: '#/definitions/Role'
+        enum:
+        - admin
+        - manager
+        - staff
+        - viewer
+    required:
+    - role
+    type: object
   UpdateMemberRequest:
     properties:
       role:
@@ -604,6 +617,45 @@ paths:
           schema:
             $ref: '#/definitions/ErrorResponse'
       summary: Revoke a pending invitation
+      tags:
+      - invitations
+    patch:
+      consumes:
+      - application/json
+      operationId: updateInvitation
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      - description: Invitation ID
+        in: path
+        name: iid
+        required: true
+        type: string
+      - description: New role
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/UpdateInvitationRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/Invitation'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Change the role of a pending invitation
       tags:
       - invitations
   /api/workspaces/{wid}/members:

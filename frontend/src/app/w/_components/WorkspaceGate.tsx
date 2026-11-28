@@ -43,5 +43,5 @@ export function WorkspaceGate() {
 
   if (workspaces?.length === 0) return <FirstWorkspaceForm />;
 
-  return <Skeleton className="h-64 w-full max-w-md rounded-3xl" />;
+  return <Skeleton className="h-64 w-full max-w-md rounded-xl" />;
 }

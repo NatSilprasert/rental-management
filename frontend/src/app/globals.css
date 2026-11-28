@@ -34,6 +34,10 @@
   --palette-green-70: #0e6027;
   --palette-lime-10: #f2ffbd;
   --palette-red-65: #ba1b23;
+  --palette-purple-10: #e8daff;
+  --palette-purple-70: #6929c4;
+  --palette-orange-10: #ffe9b8;
+  --palette-orange-70: #8a4b00;
 
   /* ---- 2. semantic ---- */
   --background: var(--palette-white);
@@ -57,11 +61,15 @@
   --destructive: var(--palette-red-65);
   --success: var(--palette-green-10);
   --success-foreground: var(--palette-green-70);
+  --owner: var(--palette-purple-10);
+  --owner-foreground: var(--palette-purple-70);
+  --warning: var(--palette-orange-10);
+  --warning-foreground: var(--palette-orange-70);
   --highlight: var(--palette-lime-10);
   --highlight-foreground: var(--palette-black);
 
   --border: var(--palette-gray-30);
-  --input: var(--palette-gray-50); /* form field border */
+  --input: var(--palette-gray-30); /* form field border, as light as other borders */
   --ring: var(--palette-blue-60);
 
   --chart-1: var(--palette-blue-60);
@@ -107,6 +115,10 @@
   --color-destructive: var(--destructive);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-owner: var(--owner);
+  --color-owner-foreground: var(--owner-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   --color-highlight: var(--highlight);
   --color-highlight-foreground: var(--highlight-foreground);
   --color-border: var(--border);

@@ -144,7 +144,7 @@ export default function PrivacyPage() {
         </Link>
       </header>
       <main className="mx-auto w-full max-w-3xl px-6 py-12">
-        <article className="rounded-3xl border-2 bg-card px-6 py-8 sm:px-10">
+        <article className="rounded-xl border bg-card px-6 py-8 sm:px-10">
           <h1 className="text-3xl">Privacy Policy</h1>
           <p className="mt-2 text-sm text-muted-foreground">Last updated: {LAST_UPDATED}</p>
           <p className="mt-4 rounded-md bg-highlight px-4 py-3 text-sm text-highlight-foreground">

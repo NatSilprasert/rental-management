@@ -183,6 +183,26 @@ func (r *Repository) GetInvitationByHash(ctx context.Context, tokenHash string) 
 	return &out, nil
 }
 
+func (r *Repository) GetPendingInvitation(ctx context.Context, workspaceID, id uuid.UUID, now time.Time) (*entity.Invitation, error) {
+	var m Invitation
+	err := r.conn(ctx).
+		Joins("InvitedBy").
+		Where("workspace_invitations.workspace_id = ? AND workspace_invitations.id = ? AND workspace_invitations.accepted_at IS NULL AND workspace_invitations.expires_at > ?", workspaceID, id, now).
+		Take(&m).Error
+	if err != nil {
+		return nil, database.MapError("workspace.GetPendingInvitation", err)
+	}
+	out := m.toEntity()
+	return &out, nil
+}
+
+func (r *Repository) UpdateInvitationRole(ctx context.Context, workspaceID, id uuid.UUID, role entity.Role) error {
+	res := r.conn(ctx).Model(&Invitation{}).
+		Where("workspace_id = ? AND id = ? AND accepted_at IS NULL", workspaceID, id).
+		Update("role", role)
+	return requireRow("workspace.UpdateInvitationRole", res)
+}
+
 func (r *Repository) DeleteInvitation(ctx context.Context, workspaceID, id uuid.UUID) error {
 	res := r.conn(ctx).
 		Where("workspace_id = ? AND id = ? AND accepted_at IS NULL", workspaceID, id).

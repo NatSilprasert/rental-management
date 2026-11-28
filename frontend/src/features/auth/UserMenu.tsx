@@ -47,7 +47,7 @@ export function UserMenu() {
           <AvatarFallback>{initials(me.name || me.email)}</AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align="end">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex flex-col">
             <span className="text-sm text-foreground">{me.name}</span>

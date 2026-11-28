@@ -225,3 +225,49 @@ func TestRoleRules(t *testing.T) {
 		}
 	})
 }
+
+func TestChangeInvitationRole(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	om, _ := e.svc.CreateWorkspace(ctx, e.user(t, "owner@example.com"), "Hotel C")
+	admin := e.join(t, om, e.user(t, "admin@example.com"), entity.RoleAdmin)
+	invitee := e.user(t, "invitee@example.com")
+	raw, inv, err := e.svc.CreateInvitation(ctx, om, invitee.Email, entity.RoleViewer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, adminInv, err := e.svc.CreateInvitation(ctx, om, "second-admin@example.com", entity.RoleAdmin)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("admin can change a lower role", func(t *testing.T) {
+		got, err := e.svc.ChangeInvitationRole(ctx, admin, inv.ID, entity.RoleManager)
+		if err != nil || got.Role != entity.RoleManager || got.InvitedBy.Email != "owner@example.com" {
+			t.Fatalf("got %+v, %v", got, err)
+		}
+	})
+	t.Run("admin can't grant admin or touch an admin invite", func(t *testing.T) {
+		_, err := e.svc.ChangeInvitationRole(ctx, admin, inv.ID, entity.RoleAdmin)
+		wantKind(t, err, apperr.KindForbidden)
+		_, err = e.svc.ChangeInvitationRole(ctx, admin, adminInv.ID, entity.RoleViewer)
+		wantKind(t, err, apperr.KindForbidden)
+	})
+	t.Run("nobody can grant owner", func(t *testing.T) {
+		_, err := e.svc.ChangeInvitationRole(ctx, om, inv.ID, entity.RoleOwner)
+		wantKind(t, err, apperr.KindValidation)
+	})
+	t.Run("another workspace can't reach it", func(t *testing.T) {
+		other, _ := e.svc.CreateWorkspace(ctx, e.user(t, "other@example.com"), "Elsewhere")
+		_, err := e.svc.ChangeInvitationRole(ctx, other, inv.ID, entity.RoleStaff)
+		wantKind(t, err, apperr.KindNotFound)
+	})
+	t.Run("the same link joins with the new role, then it's final", func(t *testing.T) {
+		m, err := e.svc.AcceptInvitation(ctx, raw, invitee)
+		if err != nil || m.Role != entity.RoleManager {
+			t.Fatalf("got %+v, %v", m, err)
+		}
+		_, err = e.svc.ChangeInvitationRole(ctx, om, inv.ID, entity.RoleStaff)
+		wantKind(t, err, apperr.KindNotFound)
+	})
+}

@@ -30,7 +30,8 @@ import type {
   ErrorResponse,
   Invitation,
   InvitationPreview,
-  MyWorkspace
+  MyWorkspace,
+  UpdateInvitationRequest
 } from '../model';
 
 import { apiFetch } from '../../fetcher';
@@ -494,4 +495,78 @@ export const useRevokeInvitation = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getRevokeInvitationMutationOptions(options), queryClient);
+    }
+    export const getUpdateInvitationUrl = (wid: string,
+    iid: string,) => {
+
+
+
+
+  return `/api/workspaces/${wid}/invitations/${iid}`
+}
+
+/**
+ * @summary Change the role of a pending invitation
+ */
+export const updateInvitation = async (wid: string,
+    iid: string,
+    updateInvitationRequest: UpdateInvitationRequest, options?: Parameters<typeof apiFetch>[1]): Promise<Invitation> => {
+
+  return apiFetch<Invitation>(getUpdateInvitationUrl(wid,iid),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateInvitationRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateInvitationMutationKey = () => ['updateInvitation'] as const;
+
+export const getUpdateInvitationMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateInvitation>>, TError,UpdateInvitationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateInvitation>>, TError,UpdateInvitationMutationVariables, TContext> => {
+
+const mutationKey = getUpdateInvitationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateInvitation>>, UpdateInvitationMutationVariables> = (props) => {
+          const {wid,iid,data} = props ?? {};
+
+          return  updateInvitation(wid,iid,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateInvitationMutationResult = NonNullable<Awaited<ReturnType<typeof updateInvitation>>>
+    export type UpdateInvitationMutationBody = UpdateInvitationRequest
+    export type UpdateInvitationMutationError = ErrorResponse
+    export type UpdateInvitationMutationVariables = {wid: string;iid: string;data: UpdateInvitationRequest}
+
+    /** @summary Change the role of a pending invitation */
+export const useUpdateInvitation = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateInvitation>>, TError,UpdateInvitationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateInvitation>>,
+        TError,
+        UpdateInvitationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateInvitationMutationOptions(options), queryClient);
     }

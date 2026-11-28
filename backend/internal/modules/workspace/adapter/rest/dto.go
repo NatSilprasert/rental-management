@@ -26,6 +26,10 @@ type CreateInvitationRequest struct {
 	Role  entity.Role `json:"role" binding:"required,oneof=admin manager staff viewer" enums:"admin,manager,staff,viewer"`
 } //	@name	CreateInvitationRequest
 
+type UpdateInvitationRequest struct {
+	Role entity.Role `json:"role" binding:"required,oneof=admin manager staff viewer" enums:"admin,manager,staff,viewer"`
+} //	@name	UpdateInvitationRequest
+
 // --- responses ---
 
 type WorkspaceResponse struct {

@@ -26,3 +26,7 @@ export const assignableRoles = (actor: Role): Exclude<Role, "owner">[] =>
   (["admin", "manager", "staff", "viewer"] as const).filter((r) => outranks(actor, r));
 
 export const can = (permissions: Permission[] | undefined, p: Permission) => !!permissions?.includes(p);
+
+/** Roles as dropdown options. */
+export const roleOptions = (roles: Exclude<Role, "owner">[]) =>
+  roles.map((value) => ({ value, label: ROLE_LABEL[value], description: ROLE_DESCRIPTION[value] }));

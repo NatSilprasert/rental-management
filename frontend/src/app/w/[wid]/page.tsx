@@ -15,7 +15,7 @@ export default function WorkspaceOverviewPage() {
         <p className="text-base text-muted-foreground">You’re signed in as {ROLE_LABEL[workspace.role].toLowerCase()}.</p>
       </div>
 
-      <div className="rounded-3xl border-2 bg-card px-8 py-6">
+      <div className="rounded-xl border bg-card px-8 py-6">
         <p className="text-xl font-semibold">Properties and rooms are coming next</p>
         <p className="mt-1 text-base text-muted-foreground">
           Once they’re in, this page will show occupancy and recent chatbot conversations.

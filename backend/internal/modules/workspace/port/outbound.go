@@ -40,6 +40,10 @@ type InvitationRepository interface {
 	// DeletePendingByEmail removes earlier pending invites so re-inviting replaces them.
 	DeletePendingByEmail(ctx context.Context, workspaceID uuid.UUID, email string) error
 	GetInvitationByHash(ctx context.Context, tokenHash string) (*entity.Invitation, error)
+	// GetPendingInvitation returns one unaccepted, unexpired invitation with its inviter.
+	GetPendingInvitation(ctx context.Context, workspaceID, id uuid.UUID, now time.Time) (*entity.Invitation, error)
+	// UpdateInvitationRole only touches invitations that haven't been accepted.
+	UpdateInvitationRole(ctx context.Context, workspaceID, id uuid.UUID, role entity.Role) error
 	DeleteInvitation(ctx context.Context, workspaceID, id uuid.UUID) error
 	// MarkAccepted fails with Conflict if the invitation was already accepted,
 	// so two concurrent accepts can't both succeed.

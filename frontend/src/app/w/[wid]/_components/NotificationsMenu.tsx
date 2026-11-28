@@ -17,7 +17,7 @@ export function NotificationsMenu() {
       >
         <BellIcon className="size-4.5" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64">
+      <DropdownMenuContent align="end">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Notifications</DropdownMenuLabel>
           <p className="px-3 pb-3 text-sm text-muted-foreground">No notifications yet.</p>

@@ -26,6 +26,7 @@ type UseCase interface {
 
 	CreateInvitation(ctx context.Context, actor *entity.Member, email string, role entity.Role) (rawToken string, inv *entity.Invitation, err error)
 	ListInvitations(ctx context.Context, workspaceID uuid.UUID) ([]entity.Invitation, error)
+	ChangeInvitationRole(ctx context.Context, actor *entity.Member, invitationID uuid.UUID, role entity.Role) (*entity.Invitation, error)
 	RevokeInvitation(ctx context.Context, workspaceID, invitationID uuid.UUID) error
 	PreviewInvitation(ctx context.Context, rawToken string) (*entity.Invitation, entity.InvitationStatus, error)
 	AcceptInvitation(ctx context.Context, rawToken string, u *userentity.User) (*entity.Member, error)

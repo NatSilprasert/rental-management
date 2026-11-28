@@ -54,7 +54,7 @@ export function WorkspaceSwitcher({ collapsed = false }: { collapsed?: boolean }
             <ChevronsUpDownIcon className="size-4 shrink-0 text-muted-foreground" />
           </span>
         </DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="start" className={collapsed ? "w-56" : undefined}>
+        <DropdownMenuContent side="top" align="start">
           <DropdownMenuGroup>
             <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
             {workspaces.map((w) => (

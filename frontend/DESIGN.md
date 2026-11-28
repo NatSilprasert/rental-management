@@ -42,13 +42,15 @@ Components use semantic utilities only. No hex values, no `--palette-*`, and no 
 | `muted` | `#F2F4F8` | Skeletons, avatar fallback, notices, row hover |
 | `muted-foreground` | `#697077` | Secondary text |
 | `border` | `#DDE1E6` | Dividers, card and select borders |
-| `input` | `#878D96` | Text field borders (3.3:1 against white) |
+| `input` | `#DDE1E6` | Form field borders, matching `border`. Only 1.3:1 on white, below the 3:1 WCAG asks of field edges; chosen for the lighter look, so every field needs a visible label |
 
 ### Status
 
 | Token | Value | Use |
 |---|---|---|
 | `success` / `success-foreground` | `#C9FFC4` / `#0E6027` * | Positive states, e.g. a room that is available |
+| `owner` / `owner-foreground` | `#E8DAFF` / `#6929C4` * | The owner role badge (5.9:1) |
+| `warning` / `warning-foreground` | `#FFE9B8` / `#8A4B00` * | Waiting on someone, e.g. a pending invitation (5.7:1) |
 | `highlight` / `highlight-foreground` | `#F2FFBD` / `#000000` | Announcements. Use sparingly |
 | `destructive` | `#BA1B23` * | Delete actions and errors |
 
@@ -93,8 +95,8 @@ Body is 16px, weight 500. Headings and anything emphasised are weight 600. There
 |---|---|---|
 | `rounded-sm` | 4px | Badges and tags |
 | `rounded-md`, `rounded-lg` | 8px | Inputs, text (`ghost`) buttons, menu items, notices |
-| `rounded-xl` | 12px | Menus and popovers |
-| `rounded-3xl` | 32px | Cards, dialogs, lists |
+| `rounded-xl` | 12px | Menus, popovers, cards, dialogs, lists |
+| `rounded-3xl` | 32px | The sign-in showcase panel |
 | `rounded-full` | pill | Buttons, selects, the search box, avatars |
 
 ## Control sizes
@@ -108,14 +110,15 @@ Body is 16px, weight 500. Headings and anything emphasised are weight 600. There
 
 Icon buttons (`icon`, `icon-sm`, `icon-lg`) are squares of the same heights.
 
-- **Input**: 48px, `rounded-md`, 1px `input` border, padding 14px 8px, 16px text.
-- **Select**: pill, 1px `border`, 48px; `size="sm"` (36px) inside list rows.
+- **Form fields** (input and select) share one look from `components/ui/styles.ts`: 48px, `rounded-md`, 1px `input` border, 12px side padding, 16px text; blue border and ring on focus. `size="sm"` select is 36px.
+- **Dropdowns** (menus, submenus, select lists) share one panel (`rounded-xl`, 1px `border`, 6px padding) and one row style (14px, `rounded-md`, `accent` highlight, blue check on the chosen one). Menus are 224–288px wide, or as wide as their trigger; select lists match the field.
+- **Choosing one value**: use `<SelectField options={…}>`; for the same choices inside a menu, render `OptionLabel` in radio items. Don't restyle dropdowns where you use them.
 - **Badge**: `rounded-sm`, padding 4px 10px, 12px semibold.
 
 ## Layout and spacing
 
 - The page is `bg-surface` (set on `body`). Anything that groups content sits on `bg-card`.
-- Cards and lists: `rounded-3xl border-2 bg-card`. Padding 24px vertical, 32px horizontal (24px on small screens). The `Card` component already does this.
+- Cards and lists: `rounded-xl border bg-card` (1px; flatter than Smoobu on purpose). Padding 24px vertical, 32px horizontal (24px on small screens). The `Card` component already does this.
 - List rows: `px-6 sm:px-8 py-4` (`py-5` for large single-line rows).
 - Headers outside a workspace (the first-workspace screen): `h-20 border-b bg-card px-6 lg:px-16`.
 - Workspace pages use the full width beside the sidebar, with `px-4 py-8`.
@@ -153,6 +156,7 @@ Two columns from `lg` up on `bg-card`; only the form on smaller screens.
 ## Components
 
 - **Cursor**: everything clickable shows `cursor-pointer`. `Button`, select and menu items include it, and `globals.css` covers other buttons; add it yourself to any other clickable element. Disabled controls don't.
+- **People list**: one white card, rows with inset dividers: 44px avatar, name with badges (role, status), muted email, and a "⋯" menu holding every action for that row. Members and pending invitations share the list.
 - **Brand**: always `<Brand />` from `src/components/Brand.tsx`: the blue wordmark, with no icon or mark beside it.
 - **Buttons**: one `default` (primary) button per view for the main action. Use `outline` or `ghost` for the rest, `destructive` for deletion.
 - **Google sign-in**: `outline` button with the multicolour "G", never on a blue fill.
