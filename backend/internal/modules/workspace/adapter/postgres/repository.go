@@ -25,19 +25,10 @@ func (r *Repository) conn(ctx context.Context) *gorm.DB { return database.Conn(c
 
 // --- workspaces ---
 
-func (r *Repository) Create(ctx context.Context, w *entity.Workspace) error {
+func (r *Repository) Create(ctx context.Context, w *entity.Workspace) (*entity.Workspace, error) {
 	m := fromWorkspace(w)
 	if err := r.conn(ctx).Omit("Owner").Create(&m).Error; err != nil {
-		return database.MapError("workspace.Create", err)
-	}
-	*w = m.toEntity()
-	return nil
-}
-
-func (r *Repository) GetByID(ctx context.Context, id uuid.UUID) (*entity.Workspace, error) {
-	var m Workspace
-	if err := r.conn(ctx).Take(&m, "id = ?", id).Error; err != nil {
-		return nil, database.MapError("workspace.GetByID", err)
+		return nil, database.MapError("workspace.Create", err)
 	}
 	out := m.toEntity()
 	return &out, nil
@@ -54,13 +45,12 @@ func (r *Repository) SoftDelete(ctx context.Context, id uuid.UUID) error {
 
 // --- members ---
 
-func (r *Repository) AddMember(ctx context.Context, member *entity.Member) error {
+func (r *Repository) AddMember(ctx context.Context, member *entity.Member) (*entity.Member, error) {
 	m := fromMember(member)
 	if err := r.conn(ctx).Omit("Workspace", "User").Create(&m).Error; err != nil {
-		return database.MapError("workspace.AddMember", err)
+		return nil, database.MapError("workspace.AddMember", err)
 	}
-	member.CreatedAt, member.UpdatedAt = m.CreatedAt, m.UpdatedAt
-	return nil
+	return r.loadMember(ctx, m.WorkspaceID, m.UserID)
 }
 
 func (r *Repository) ListForUser(ctx context.Context, userID uuid.UUID) ([]entity.Member, error) {
@@ -116,11 +106,29 @@ func (r *Repository) GetMember(ctx context.Context, workspaceID, userID uuid.UUI
 	return &out, nil
 }
 
-func (r *Repository) UpdateMemberRole(ctx context.Context, workspaceID, userID uuid.UUID, role entity.Role) error {
+func (r *Repository) UpdateMemberRole(ctx context.Context, workspaceID, userID uuid.UUID, role entity.Role) (*entity.Member, error) {
 	res := r.conn(ctx).Model(&Member{}).
 		Where("workspace_id = ? AND user_id = ?", workspaceID, userID).
 		Update("role", role)
-	return requireRow("workspace.UpdateMemberRole", res)
+	if err := requireRow("workspace.UpdateMemberRole", res); err != nil {
+		return nil, err
+	}
+	return r.loadMember(ctx, workspaceID, userID)
+}
+
+// loadMember reads a membership with everything attached to it.
+func (r *Repository) loadMember(ctx context.Context, workspaceID, userID uuid.UUID) (*entity.Member, error) {
+	var m Member
+	err := r.conn(ctx).
+		InnerJoins("Workspace").
+		Joins("User").
+		Where("workspace_members.workspace_id = ? AND workspace_members.user_id = ?", workspaceID, userID).
+		Take(&m).Error
+	if err != nil {
+		return nil, database.MapError("workspace.loadMember", err)
+	}
+	out := m.toEntity()
+	return &out, nil
 }
 
 func (r *Repository) DeleteMember(ctx context.Context, workspaceID, userID uuid.UUID) error {
@@ -139,13 +147,27 @@ func (r *Repository) IsMemberByEmail(ctx context.Context, workspaceID uuid.UUID,
 
 // --- invitations ---
 
-func (r *Repository) CreateInvitation(ctx context.Context, inv *entity.Invitation) error {
+func (r *Repository) CreateInvitation(ctx context.Context, inv *entity.Invitation) (*entity.Invitation, error) {
 	m := fromInvitation(inv)
 	if err := r.conn(ctx).Omit("Workspace", "InvitedBy").Create(&m).Error; err != nil {
-		return database.MapError("workspace.CreateInvitation", err)
+		return nil, database.MapError("workspace.CreateInvitation", err)
 	}
-	inv.ID, inv.CreatedAt = m.ID, m.CreatedAt
-	return nil
+	return r.loadInvitation(ctx, m.ID)
+}
+
+// loadInvitation reads an invitation with everything attached to it.
+func (r *Repository) loadInvitation(ctx context.Context, id uuid.UUID) (*entity.Invitation, error) {
+	var m Invitation
+	err := r.conn(ctx).
+		InnerJoins("Workspace").
+		Joins("InvitedBy").
+		Where("workspace_invitations.id = ?", id).
+		Take(&m).Error
+	if err != nil {
+		return nil, database.MapError("workspace.loadInvitation", err)
+	}
+	out := m.toEntity()
+	return &out, nil
 }
 
 func (r *Repository) ListPendingInvitations(ctx context.Context, workspaceID uuid.UUID, now time.Time) ([]entity.Invitation, error) {
@@ -196,11 +218,14 @@ func (r *Repository) GetPendingInvitation(ctx context.Context, workspaceID, id u
 	return &out, nil
 }
 
-func (r *Repository) UpdateInvitationRole(ctx context.Context, workspaceID, id uuid.UUID, role entity.Role) error {
+func (r *Repository) UpdateInvitationRole(ctx context.Context, workspaceID, id uuid.UUID, role entity.Role) (*entity.Invitation, error) {
 	res := r.conn(ctx).Model(&Invitation{}).
 		Where("workspace_id = ? AND id = ? AND accepted_at IS NULL", workspaceID, id).
 		Update("role", role)
-	return requireRow("workspace.UpdateInvitationRole", res)
+	if err := requireRow("workspace.UpdateInvitationRole", res); err != nil {
+		return nil, err
+	}
+	return r.loadInvitation(ctx, id)
 }
 
 func (r *Repository) DeleteInvitation(ctx context.Context, workspaceID, id uuid.UUID) error {

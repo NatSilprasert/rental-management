@@ -17,7 +17,7 @@ type UseCase interface {
 	CreateWorkspace(ctx context.Context, owner *userentity.User, name string) (*entity.Member, error)
 	ListWorkspaces(ctx context.Context, userID uuid.UUID) ([]entity.Member, error)
 	GetMembership(ctx context.Context, workspaceID, userID uuid.UUID) (*entity.Member, error)
-	RenameWorkspace(ctx context.Context, workspaceID uuid.UUID, name string) (*entity.Workspace, error)
+	RenameWorkspace(ctx context.Context, actor *entity.Member, name string) (*entity.Member, error)
 	DeleteWorkspace(ctx context.Context, workspaceID uuid.UUID) error
 
 	ListMembers(ctx context.Context, workspaceID uuid.UUID) ([]entity.Member, error)

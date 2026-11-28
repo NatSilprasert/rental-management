@@ -9,7 +9,6 @@ import (
 	authrest "rental-management/backend/internal/modules/auth/adapter/rest"
 	"rental-management/backend/internal/modules/onboarding/entity"
 	"rental-management/backend/internal/modules/onboarding/port"
-	workspacerest "rental-management/backend/internal/modules/workspace/adapter/rest"
 	"rental-management/backend/internal/platform/httpx"
 )
 
@@ -64,7 +63,7 @@ func (h *Handler) Complete(c *gin.Context) {
 		res.Invitations[i] = OnboardingLinkItem{
 			Email:     sent.Invitation.Email,
 			Role:      sent.Invitation.Role,
-			InviteURL: workspacerest.InviteURL(h.frontendURL, sent.Token),
+			InviteURL: h.frontendURL + "/invite/" + sent.Token,
 		}
 	}
 	c.JSON(http.StatusCreated, res)

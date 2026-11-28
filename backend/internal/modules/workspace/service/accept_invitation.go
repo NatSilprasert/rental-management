@@ -37,7 +37,7 @@ func (s *Service) AcceptInvitation(ctx context.Context, rawToken string, u *user
 		return nil, err
 	}
 
-	m := &entity.Member{WorkspaceID: inv.WorkspaceID, UserID: u.ID, Role: inv.Role}
+	var membership *entity.Member
 	err = s.tx.WithTx(ctx, func(ctx context.Context) error {
 		if err := s.repo.MarkAccepted(ctx, inv.ID, u.ID, s.now()); err != nil {
 			return err
@@ -48,8 +48,8 @@ func (s *Service) AcceptInvitation(ctx context.Context, rawToken string, u *user
 		if err != nil {
 			return err
 		}
-		m.Role = current.Role
-		if err := s.repo.AddMember(ctx, m); err != nil {
+		membership, err = s.repo.AddMember(ctx, &entity.Member{WorkspaceID: current.WorkspaceID, UserID: u.ID, Role: current.Role})
+		if err != nil {
 			return err
 		}
 		return s.users.MarkOnboarded(ctx, u.ID, s.now())
@@ -57,6 +57,5 @@ func (s *Service) AcceptInvitation(ctx context.Context, rawToken string, u *user
 	if err != nil {
 		return nil, err
 	}
-	m.Workspace = inv.Workspace
-	return m, nil
+	return membership, nil
 }

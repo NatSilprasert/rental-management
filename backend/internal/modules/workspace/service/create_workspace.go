@@ -10,18 +10,17 @@ import (
 
 // CreateWorkspace makes a workspace and its owner membership atomically.
 func (s *Service) CreateWorkspace(ctx context.Context, owner *userentity.User, name string) (*entity.Member, error) {
-	w := &entity.Workspace{Name: strings.TrimSpace(name), OwnerID: owner.ID}
-	m := &entity.Member{UserID: owner.ID, Role: entity.RoleOwner}
+	var membership *entity.Member
 	err := s.tx.WithTx(ctx, func(ctx context.Context) error {
-		if err := s.repo.Create(ctx, w); err != nil {
+		w, err := s.repo.Create(ctx, &entity.Workspace{Name: strings.TrimSpace(name), OwnerID: owner.ID})
+		if err != nil {
 			return err
 		}
-		m.WorkspaceID = w.ID
-		return s.repo.AddMember(ctx, m)
+		membership, err = s.repo.AddMember(ctx, &entity.Member{WorkspaceID: w.ID, UserID: owner.ID, Role: entity.RoleOwner})
+		return err
 	})
 	if err != nil {
 		return nil, err
 	}
-	m.Workspace = *w
-	return m, nil
+	return membership, nil
 }

@@ -274,3 +274,31 @@ func TestChangeInvitationRole(t *testing.T) {
 		wantKind(t, err, apperr.KindNotFound)
 	})
 }
+
+func TestWritesReturnCompleteEntities(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	owner := e.user(t, "owner@example.com")
+
+	om, err := e.svc.CreateWorkspace(ctx, owner, "Hotel D")
+	if err != nil || om.Workspace.Name != "Hotel D" || om.User.Email != owner.Email || om.CreatedAt.IsZero() {
+		t.Fatalf("create workspace = %+v, %v", om, err)
+	}
+	_, inv, err := e.svc.CreateInvitation(ctx, om, "a@example.com", entity.RoleViewer)
+	if err != nil || inv.InvitedBy.Email != owner.Email || inv.Workspace.Name != "Hotel D" || inv.CreatedAt.IsZero() {
+		t.Fatalf("create invitation = %+v, %v", inv, err)
+	}
+	renamed, err := e.svc.RenameWorkspace(ctx, om, "  Hotel E  ")
+	if err != nil || renamed.Workspace.Name != "Hotel E" || renamed.Role != entity.RoleOwner {
+		t.Fatalf("rename = %+v, %v", renamed, err)
+	}
+	staff := e.user(t, "staff@example.com")
+	joined := e.join(t, om, staff, entity.RoleStaff)
+	if joined.Workspace.Name != "Hotel E" || joined.User.Email != staff.Email {
+		t.Fatalf("accept = %+v", joined)
+	}
+	changed, err := e.svc.ChangeMemberRole(ctx, om, staff.ID, entity.RoleManager)
+	if err != nil || changed.Role != entity.RoleManager || changed.User.Email != staff.Email || changed.Workspace.Name != "Hotel E" {
+		t.Fatalf("change role = %+v, %v", changed, err)
+	}
+}

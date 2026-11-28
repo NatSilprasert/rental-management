@@ -25,9 +25,5 @@ func (s *Service) ChangeMemberRole(ctx context.Context, actor *entity.Member, ta
 	if !actor.Can(entity.PermMembersManage) || !actor.Role.Outranks(target.Role) || !actor.Role.Outranks(newRole) {
 		return nil, apperr.Forbidden("You don't have permission to change this member's role")
 	}
-	if err := s.repo.UpdateMemberRole(ctx, actor.WorkspaceID, targetUserID, newRole); err != nil {
-		return nil, err
-	}
-	target.Role = newRole
-	return target, nil
+	return s.repo.UpdateMemberRole(ctx, actor.WorkspaceID, targetUserID, newRole)
 }

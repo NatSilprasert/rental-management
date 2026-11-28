@@ -120,15 +120,12 @@ func (h *Handler) Update(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	m := CurrentMember(c)
-	w, err := h.svc.RenameWorkspace(c.Request.Context(), m.WorkspaceID, req.Name)
+	m, err := h.svc.RenameWorkspace(c.Request.Context(), CurrentMember(c), req.Name)
 	if err != nil {
 		_ = c.Error(err)
 		return
 	}
-	updated := *m
-	updated.Workspace = *w
-	c.JSON(http.StatusOK, toMyWorkspaceResponse(&updated))
+	c.JSON(http.StatusOK, toMyWorkspaceResponse(m))
 }
 
 // Delete godoc
@@ -261,10 +258,9 @@ func (h *Handler) CreateInvitation(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	inv.InvitedBy = *authrest.CurrentUser(c)
 	c.JSON(http.StatusCreated, CreatedInvitationResponse{
 		InvitationResponse: toInvitationResponse(inv),
-		InviteURL:          InviteURL(h.frontendURL, raw),
+		InviteURL:          h.frontendURL + "/invite/" + raw,
 	})
 }
 
@@ -376,6 +372,3 @@ func parseID(c *gin.Context, param, notFoundMsg string) (uuid.UUID, bool) {
 	}
 	return id, true
 }
-
-// InviteURL is the link an invitee opens; the frontend serves it.
-func InviteURL(frontendURL, token string) string { return frontendURL + "/invite/" + token }

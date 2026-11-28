@@ -4,14 +4,13 @@ import (
 	"context"
 	"strings"
 
-	"github.com/google/uuid"
-
 	"rental-management/backend/internal/modules/workspace/entity"
 )
 
-func (s *Service) RenameWorkspace(ctx context.Context, workspaceID uuid.UUID, name string) (*entity.Workspace, error) {
-	if err := s.repo.UpdateName(ctx, workspaceID, strings.TrimSpace(name)); err != nil {
+// RenameWorkspace returns the actor's membership with the renamed workspace.
+func (s *Service) RenameWorkspace(ctx context.Context, actor *entity.Member, name string) (*entity.Member, error) {
+	if err := s.repo.UpdateName(ctx, actor.WorkspaceID, strings.TrimSpace(name)); err != nil {
 		return nil, err
 	}
-	return s.repo.GetByID(ctx, workspaceID)
+	return s.repo.GetMembership(ctx, actor.WorkspaceID, actor.UserID)
 }

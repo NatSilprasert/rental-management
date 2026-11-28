@@ -26,13 +26,10 @@ func (s *Service) ChangeInvitationRole(ctx context.Context, actor *entity.Member
 	if !actor.Can(entity.PermMembersManage) || !actor.Role.Outranks(inv.Role) || !actor.Role.Outranks(newRole) {
 		return nil, apperr.Forbidden("You don't have permission to change this invitation's role")
 	}
-	if err := s.repo.UpdateInvitationRole(ctx, actor.WorkspaceID, invitationID, newRole); err != nil {
-		// Accepted or revoked since we read it.
-		if errors.Is(err, apperr.ErrNotFound) {
-			return nil, apperr.NotFound("Invitation not found")
-		}
-		return nil, err
+	updated, err := s.repo.UpdateInvitationRole(ctx, actor.WorkspaceID, invitationID, newRole)
+	// Accepted or revoked since we read it.
+	if errors.Is(err, apperr.ErrNotFound) {
+		return nil, apperr.NotFound("Invitation not found")
 	}
-	inv.Role = newRole
-	return inv, nil
+	return updated, err
 }

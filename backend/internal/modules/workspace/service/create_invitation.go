@@ -29,15 +29,17 @@ func (s *Service) CreateInvitation(ctx context.Context, actor *entity.Member, em
 	}
 
 	raw, hash := token.New()
-	inv := &entity.Invitation{
+	draft := &entity.Invitation{
 		WorkspaceID: actor.WorkspaceID, Email: email, Role: role, TokenHash: hash,
 		InvitedByID: actor.UserID, ExpiresAt: s.now().Add(s.invitationTTL),
 	}
+	var inv *entity.Invitation
 	err = s.tx.WithTx(ctx, func(ctx context.Context) error {
 		if err := s.repo.DeletePendingByEmail(ctx, actor.WorkspaceID, email); err != nil {
 			return err
 		}
-		return s.repo.CreateInvitation(ctx, inv)
+		inv, err = s.repo.CreateInvitation(ctx, draft)
+		return err
 	})
 	if err != nil {
 		return "", nil, err
