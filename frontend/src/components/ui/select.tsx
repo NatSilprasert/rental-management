@@ -42,7 +42,7 @@ function SelectTrigger({
       data-size={size}
       className={cn(
         FIELD,
-        "flex w-full cursor-pointer items-center justify-between gap-2 px-3 text-left whitespace-nowrap select-none data-placeholder:text-muted-foreground data-popup-open:border-ring data-[size=default]:h-(--control-lg) data-[size=sm]:h-(--control-sm) data-[size=sm]:text-sm *:data-[slot=select-value]:line-clamp-1 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex w-full cursor-pointer items-center justify-between gap-2 px-2.5 text-left sm:px-3 whitespace-nowrap select-none data-placeholder:text-muted-foreground data-popup-open:border-ring data-[size=default]:h-(--control-lg) data-[size=sm]:h-(--control-sm) data-[size=sm]:text-sm *:data-[slot=select-value]:line-clamp-1 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       {...props}

@@ -17,7 +17,7 @@ export function SettingRow({
   className?: string;
 }) {
   return (
-    <div className={cn("grid gap-3 py-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] sm:items-center sm:gap-8", className)}>
+    <div className={cn("grid gap-3 py-4 sm:py-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] sm:items-center sm:gap-8", className)}>
       <div className="flex flex-col gap-1">
         {htmlFor ? <Label htmlFor={htmlFor}>{title}</Label> : <p className="text-base leading-none font-semibold">{title}</p>}
         <p className="text-sm text-muted-foreground">{description}</p>

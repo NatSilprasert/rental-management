@@ -88,11 +88,65 @@
   --sidebar-ring: var(--palette-blue-60);
 
   --radius: 8px;
+}
 
+/* Type and control sizes. Phones get the smaller set below; anything inside
+   [data-type="fixed"] (the sign-in page) keeps these at every width. */
+:root,
+[data-type="fixed"] {
   /* control heights: buttons, selects, inputs */
   --control-sm: 36px;
   --control-md: 41px;
   --control-lg: 48px;
+
+  /* type scale: size / line height */
+  --type-xs: 12px;
+  --type-xs-lh: 18px;
+  --type-sm: 14px;
+  --type-sm-lh: 21px;
+  --type-base: 16px;
+  --type-base-lh: 25px;
+  --type-lg: 18px;
+  --type-lg-lh: 25px;
+  --type-xl: 20px;
+  --type-xl-lh: 29px;
+  --type-2xl: 24px;
+  --type-2xl-lh: 35px;
+  --type-3xl: 30px;
+  --type-3xl-lh: 44px;
+  --type-field: 16px; /* text inside inputs and selects */
+}
+
+@media (width < 40rem) {
+  :root {
+    --control-sm: 30px;
+    --control-md: 34px;
+    --control-lg: 38px;
+    --type-field: 14px;
+
+    --type-sm: 13px;
+    --type-sm-lh: 19px;
+    --type-base: 14px;
+    --type-base-lh: 21px;
+    --type-lg: 15px;
+    --type-lg-lh: 22px;
+    --type-xl: 16px;
+    --type-xl-lh: 24px;
+    --type-2xl: 20px;
+    --type-2xl-lh: 28px;
+    --type-3xl: 24px;
+    --type-3xl-lh: 34px;
+  }
+}
+
+/* iOS Safari zooms the page when a field with text under 16px is focused, so
+   iPhones keep 16px. This query only matches on iOS. */
+@supports (-webkit-touch-callout: none) {
+  @media (width < 40rem) {
+    :root {
+      --type-field: 16px;
+    }
+  }
 }
 
 @theme inline {
@@ -143,21 +197,21 @@
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
 
-  /* type scale (size / line height) */
-  --text-xs: 12px;
-  --text-xs--line-height: 18px;
-  --text-sm: 14px;
-  --text-sm--line-height: 21px;
-  --text-base: 16px;
-  --text-base--line-height: 25px;
-  --text-lg: 18px;
-  --text-lg--line-height: 25px;
-  --text-xl: 20px;
-  --text-xl--line-height: 29px;
-  --text-2xl: 24px;
-  --text-2xl--line-height: 35px;
-  --text-3xl: 30px;
-  --text-3xl--line-height: 44px;
+  /* type scale: values are the --type-* variables above */
+  --text-xs: var(--type-xs);
+  --text-xs--line-height: var(--type-xs-lh);
+  --text-sm: var(--type-sm);
+  --text-sm--line-height: var(--type-sm-lh);
+  --text-base: var(--type-base);
+  --text-base--line-height: var(--type-base-lh);
+  --text-lg: var(--type-lg);
+  --text-lg--line-height: var(--type-lg-lh);
+  --text-xl: var(--type-xl);
+  --text-xl--line-height: var(--type-xl-lh);
+  --text-2xl: var(--type-2xl);
+  --text-2xl--line-height: var(--type-2xl-lh);
+  --text-3xl: var(--type-3xl);
+  --text-3xl--line-height: var(--type-3xl-lh);
   --text-4xl: 40px;
   --text-4xl--line-height: 58px;
   --text-6xl: 60px;

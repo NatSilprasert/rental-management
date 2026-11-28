@@ -20,7 +20,7 @@ export function NotificationsMenu() {
       <DropdownMenuContent align="end">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Notifications</DropdownMenuLabel>
-          <p className="px-3 pb-3 text-sm text-muted-foreground">No notifications yet.</p>
+          <p className="px-3 pb-3 text-sm text-muted-foreground">No notifications yet</p>
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>

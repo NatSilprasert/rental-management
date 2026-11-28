@@ -95,7 +95,7 @@ export function QuickSearch() {
             aria-activedescendant={results[selected] ? `quick-search-${selected}` : undefined}
             aria-label="Search pages and workspaces"
             placeholder="Search pages and workspaces"
-            className="h-(--control-md) w-full border-b bg-transparent px-3 text-sm outline-none placeholder:text-muted-foreground"
+            className="h-(--control-md) w-full border-b bg-transparent px-3 text-(length:--type-field) outline-none sm:text-sm placeholder:text-muted-foreground"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -129,7 +129,7 @@ export function QuickSearch() {
               </li>
             ))}
           </ul>
-          {!results.length && <p className="px-3 py-4 text-sm text-muted-foreground">Nothing matches “{query}”.</p>}
+          {!results.length && <p className="px-3 py-4 text-sm text-muted-foreground">Nothing matches “{query}”</p>}
         </DialogContent>
       </Dialog>
     </>

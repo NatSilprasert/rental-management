@@ -13,12 +13,14 @@ export default function MembersPage() {
   const canManage = can("members:manage");
 
   return (
-    <div className="flex flex-col gap-8">
-      <section className="flex flex-col gap-5">
-        <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-6 sm:gap-8">
+      <section className="flex flex-col gap-3 sm:gap-5">
+        <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-xl font-semibold">Members</h2>
-            <p className="text-base text-muted-foreground">Add members to collaborate within a workspace</p>
+            <p className="flex text-base text-muted-foreground">
+              Add members to <span className="hidden md:flex">collaborate within a </span> workspace
+            </p>
           </div>
           {canManage && (
             <Button onClick={() => setInviting(true)}>

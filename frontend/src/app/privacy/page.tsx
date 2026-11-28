@@ -4,7 +4,7 @@ import { Brand } from "@/components/Brand";
 
 export const metadata: Metadata = {
   title: "Privacy Policy · Rentique",
-  description: "What Rentique collects, why, and the choices you have.",
+  description: "What Rentique collects, why, and your choices",
 };
 
 // Keep this in step with what the system really stores. Update it before
@@ -137,18 +137,18 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
 export default function PrivacyPage() {
   return (
     <div className="flex flex-1 flex-col">
-      <header className="flex h-20 items-center justify-between border-b bg-card px-6 lg:px-16">
+      <header className="flex h-14 items-center justify-between border-b bg-card px-4 sm:h-20 sm:px-6 lg:px-16">
         <Brand href="/" />
         <Link href="/" className="text-sm font-semibold text-primary hover:underline">
           Back to Rentique
         </Link>
       </header>
-      <main className="mx-auto w-full max-w-3xl px-6 py-12">
-        <article className="rounded-xl border bg-card px-6 py-8 sm:px-10">
-          <h1 className="text-3xl">Privacy Policy</h1>
+      <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6 sm:py-12">
+        <article className="rounded-xl border bg-card px-4 py-5 sm:px-10 sm:py-8">
+          <h1 className="text-2xl">Privacy Policy</h1>
           <p className="mt-2 text-sm text-muted-foreground">Last updated: {LAST_UPDATED}</p>
           <p className="mt-4 rounded-md bg-highlight px-4 py-3 text-sm text-highlight-foreground">
-            Draft: this policy has not been reviewed yet and some contact details are missing.
+            Draft: not yet reviewed and missing contact details
           </p>
 
           {SECTIONS.map((section) => (

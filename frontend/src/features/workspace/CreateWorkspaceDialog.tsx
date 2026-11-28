@@ -22,7 +22,7 @@ export function CreateWorkspaceDialog({ open, onOpenChange }: { open: boolean; o
           <DialogHeader>
             <DialogTitle>New workspace</DialogTitle>
             <DialogDescription>
-              One workspace per business, e.g. a hotel or an apartment building. You can invite your team after.
+              One workspace per business, such as a hotel
             </DialogDescription>
           </DialogHeader>
           <WorkspaceNameField value={form.name} onChange={form.setName} />

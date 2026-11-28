@@ -54,8 +54,8 @@ export function WorkspaceDetails() {
         if (canSave) update.mutate({ wid: workspace.id, data: { name } });
       }}
     >
-      <div className="divide-y px-6 sm:px-8">
-        <SettingRow title="Workspace name" description="Shown to everyone in the workspace." htmlFor="ws-name">
+      <div className="divide-y px-4 sm:px-8">
+        <SettingRow title="Workspace name" description="Shown to everyone in the workspace" htmlFor="ws-name">
           <Input
             id="ws-name"
             required
@@ -65,14 +65,14 @@ export function WorkspaceDetails() {
             onChange={(e) => setName(e.target.value)}
           />
         </SettingRow>
-        <SettingRow title="Workspace ID" description="Quote this when you need support." htmlFor="ws-id">
+        <SettingRow title="Workspace ID" description="Use this when you need support" htmlFor="ws-id">
           <div className="flex gap-2">
             <Input
               id="ws-id"
               readOnly
               value={workspace.id}
               onFocus={(e) => e.currentTarget.select()}
-              className="font-mono text-sm"
+              className="font-mono sm:text-sm"
             />
             <Button type="button" variant="outline" size="icon-lg" onClick={copyId} aria-label="Copy workspace ID">
               <CopyIcon />
@@ -87,12 +87,12 @@ export function WorkspaceDetails() {
         >
           <Badge variant={workspace.role === "owner" ? "owner" : "muted"}>{ROLE_LABEL[workspace.role]}</Badge>
         </SettingRow>
-        <SettingRow title="Created" description="When this workspace was set up.">
+        <SettingRow title="Created" description="When this workspace was set up">
           <p className="text-base">{new Date(workspace.createdAt).toLocaleDateString("th-TH", { dateStyle: "medium" })}</p>
         </SettingRow>
       </div>
 
-      <div className="flex min-h-18 flex-wrap items-center justify-end gap-2 border-t bg-muted/50 px-6 py-3 sm:px-8">
+      <div className="flex min-h-16 sm:min-h-18 flex-wrap items-center justify-end gap-2 border-t bg-muted/50 px-4 py-3 sm:px-8">
         {canEdit ? (
           <>
             {changed && (
@@ -105,7 +105,7 @@ export function WorkspaceDetails() {
             </Button>
           </>
         ) : (
-          <p className="mr-auto text-sm text-muted-foreground">Only owners and admins can rename the workspace.</p>
+          <p className="mr-auto text-sm text-muted-foreground">Only owners and admins can rename the workspace</p>
         )}
       </div>
     </form>

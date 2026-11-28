@@ -83,7 +83,7 @@ export function MembersList() {
 
   return (
     <>
-      <div className="rounded-xl border bg-card px-6 sm:px-8">
+      <div className="rounded-xl border bg-card px-4 sm:px-8">
         <ul className="divide-y">
           {members.map((m) => {
             const self = m.user.id === me?.id;
@@ -134,8 +134,8 @@ export function MembersList() {
             <AlertDialogTitle>{isSelf ? `Leave ${workspace.name}?` : "Remove member?"}</AlertDialogTitle>
             <AlertDialogDescription>
               {isSelf
-                ? "You'll lose access until someone invites you again."
-                : `${removing?.user.name || removing?.user.email} will lose access to this workspace.`}
+                ? "You’ll need a new invite to return"
+                : `${removing?.user.name || removing?.user.email} will lose access to this workspace`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

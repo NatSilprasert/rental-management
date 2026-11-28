@@ -30,9 +30,9 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
     const notFound = error instanceof ApiError && error.status === 404;
     return (
       <main className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-        <p className="text-xl font-semibold">{notFound ? "Workspace not found" : "Couldn’t load this workspace"}</p>
+        <h1 className="text-2xl font-semibold">{notFound ? "Workspace not found" : "Couldn’t load this workspace"}</h1>
         <p className="text-base text-muted-foreground">
-          {notFound ? "It may have been deleted, or you’re no longer a member." : errorMessage(error)}
+          {notFound ? "It was deleted or you’re no longer a member" : errorMessage(error)}
         </p>
         <Button variant="outline" render={<Link href="/w" />} nativeButton={false}>
           Go to home
@@ -56,7 +56,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar pathname={pathname} />
-          <main className="w-full flex-1 px-4 md:px-8 py-8">{children}</main>
+          <main className="w-full flex-1 px-4 py-5 sm:py-8 md:px-8">{children}</main>
         </div>
       </div>
     </WorkspaceProvider>
@@ -78,7 +78,7 @@ export function WorkspaceShellSkeleton() {
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="h-14 border-b bg-card lg:h-16" />
-        <div className="w-full px-4 py-8">
+        <div className="w-full px-4 py-5 sm:py-8 md:px-8">
           <Skeleton className="h-11 w-48" />
         </div>
       </div>

@@ -15,7 +15,7 @@ export function FirstWorkspaceForm() {
           <h1>Create your first workspace</h1>
         </CardTitle>
         <CardDescription>
-          A workspace holds one business, e.g. a hotel or an apartment building. You need one to start.
+          One workspace per business, such as a hotel
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -26,7 +26,7 @@ export function FirstWorkspaceForm() {
           </Button>
         </form>
         <p className="text-sm text-muted-foreground">
-          Joining your team instead? Open the invite link they sent you.
+          Joining a team? Open the invite link they sent
         </p>
       </CardContent>
     </Card>

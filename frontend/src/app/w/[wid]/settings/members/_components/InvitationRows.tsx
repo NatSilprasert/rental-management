@@ -59,7 +59,10 @@ export function InvitationRows() {
         badges={
           <>
             <Badge variant="muted">{ROLE_LABEL[inv.role]}</Badge>
-            <Badge variant="warning">Invitation pending</Badge>
+            <Badge variant="warning">
+              <span className="sm:hidden">Pending</span>
+              <span className="max-sm:hidden">Invitation pending</span>
+            </Badge>
           </>
         }
         actions={

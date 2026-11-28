@@ -77,17 +77,23 @@ Smoobu also uses a lighter grey, `#878D96` (`--palette-gray-50`), for text. It r
 
 Body is 16px, weight 500. Headings and anything emphasised are weight 600. There is no other weight step, so use `font-semibold` for emphasis (`font-medium` equals body text).
 
-| Utility | Size / line height | Use |
-|---|---|---|
-| `text-6xl` | 60 / 80 | Marketing hero |
-| `text-4xl` | 40 / 58 | Marketing section title |
-| `text-3xl` | 30 / 44 | App page title, centred wordmark |
-| `text-2xl` | 24 / 35 | Card title, header wordmark |
-| `text-xl` | 20 / 29 | Section title, dialog title, empty state |
-| `text-lg` | 18 / 25 | Lead paragraph |
-| `text-base` | 16 / 25 | Body, inputs, tabs, descriptions |
-| `text-sm` | 14 / 21 | Buttons, navigation, captions |
-| `text-xs` | 12 / 18 | Badges, smallest labels |
+| Utility | From 640px | Phones | Use |
+|---|---|---|---|
+| `text-6xl` | 60 / 80 | 60 / 80 | Marketing hero |
+| `text-4xl` | 40 / 58 | 40 / 58 | Marketing section title |
+| `text-3xl` | 30 / 44 | 24 / 34 | Large wordmark |
+| `text-2xl` | 24 / 35 | 20 / 28 | **Every page title**, card title |
+| `text-xl` | 20 / 29 | 16 / 24 | Section title, dialog title |
+| `text-lg` | 18 / 25 | 15 / 22 | Lead paragraph |
+| `text-base` | 16 / 25 | 14 / 21 | Body, tabs, subtext |
+| `text-sm` | 14 / 21 | 13 / 19 | Buttons, navigation, captions |
+| `text-xs` | 12 / 18 | 12 / 18 | Badges, smallest labels |
+
+Sizes switch through the `--type-*` and `--control-*` variables in `globals.css`, so write one utility and don't add `sm:text-…` for it. Controls are 30 / 34 / 38px on phones. Text in form fields is `--type-field`: 14px on phones, except iOS where it stays 16px so the page doesn't zoom on focus. The sign-in page sets `data-type="fixed"` and keeps the larger sizes everywhere. On phones, side padding drops to 16px and gaps tighten.
+
+## Writing
+
+Subtext (the muted line under a title, row hints, dialog descriptions, empty states, notices) is **one short sentence with no full stop**. Join two ideas with a comma or drop one. Long-form text such as the privacy policy is normal prose.
 
 ## Radius
 
@@ -113,7 +119,7 @@ Icon buttons (`icon`, `icon-sm`, `icon-lg`) are squares of the same heights.
 - **Form fields** (input and select) share one look from `components/ui/styles.ts`: 48px, `rounded-md`, 1px `input` border, 12px side padding, 16px text; blue border and ring on focus. `size="sm"` select is 36px.
 - **Dropdowns** (menus, submenus, select lists) share one panel (`rounded-xl`, 1px `border`, 6px padding) and one row style (14px, `rounded-md`, `accent` highlight, blue check on the chosen one). Menus are 224–288px wide, or as wide as their trigger; select lists match the field.
 - **Choosing one value**: use `<SelectField options={…}>`; for the same choices inside a menu, render `OptionLabel` in radio items. Don't restyle dropdowns where you use them.
-- **Badge**: `rounded-sm`, padding 4px 10px, 12px semibold.
+- **Badge**: `rounded-sm`, padding 4px 10px, 12px semibold; on phones 2px 6px and 11px. In a list row they sit on one line beside a truncated name, with shorter wording if needed ("Pending").
 
 ## Layout and spacing
 

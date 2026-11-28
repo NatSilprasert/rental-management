@@ -39,10 +39,10 @@ export function DeleteWorkspace() {
   });
 
   return (
-    <div className="rounded-xl border border-destructive/30 bg-card px-6 sm:px-8">
+    <div className="rounded-xl border border-destructive/30 bg-card px-4 sm:px-8">
       <SettingRow
         title="Delete workspace"
-        description="Everyone loses access, and its properties, rooms and chatbot stop working."
+        description="Everyone loses access and the workspace stops working"
       >
         <div className="flex sm:justify-end">
           <AlertDialog onOpenChange={() => setConfirm("")}>
@@ -50,7 +50,7 @@ export function DeleteWorkspace() {
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>Delete {workspace.name}?</AlertDialogTitle>
-                <AlertDialogDescription>Type the workspace name to confirm.</AlertDialogDescription>
+                <AlertDialogDescription>Type the workspace name to confirm</AlertDialogDescription>
               </AlertDialogHeader>
               <Input
                 aria-label="Workspace name"

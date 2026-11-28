@@ -2,7 +2,7 @@
 
 /** Border, radius and states of every form field (input, select). */
 export const FIELD =
-  "rounded-md border border-input bg-card text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20";
+  "rounded-md border border-input bg-card text-(length:--type-field) transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20";
 
 /** The floating panel of every dropdown (menus, submenus, select lists). */
 export const POPUP =

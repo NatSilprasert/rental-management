@@ -63,7 +63,7 @@ export function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           >
             <DialogHeader>
               <DialogTitle>Invite to {workspace.name}</DialogTitle>
-              <DialogDescription>They’ll need to sign in with this Google account to accept.</DialogDescription>
+              <DialogDescription>They must sign in with this Google account</DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-2">
               <Label htmlFor="invite-email">Email</Label>
@@ -106,18 +106,17 @@ function InviteLink({ invitation, onDone }: { invitation: CreatedInvitation; onD
       <DialogHeader>
         <DialogTitle>Invite link ready</DialogTitle>
         <DialogDescription>
-          Send this link to {invitation.email} (LINE, email, anything). It works once, for{" "}
-          {ROLE_LABEL[invitation.role].toLowerCase()} access, until{" "}
-          {new Date(invitation.expiresAt).toLocaleDateString("th-TH", { dateStyle: "medium" })}.
+          For {invitation.email} as {ROLE_LABEL[invitation.role].toLowerCase()}, until{" "}
+          {new Date(invitation.expiresAt).toLocaleDateString("th-TH", { dateStyle: "medium" })}
         </DialogDescription>
       </DialogHeader>
       <div className="flex gap-2">
-        <Input readOnly value={invitation.inviteUrl} onFocus={(e) => e.currentTarget.select()} className="font-mono text-sm" />
+        <Input readOnly value={invitation.inviteUrl} onFocus={(e) => e.currentTarget.select()} className="font-mono sm:text-sm" />
         <Button variant="outline" size="icon-lg" onClick={copy} aria-label="Copy link">
           {copied ? <CheckIcon /> : <CopyIcon />}
         </Button>
       </div>
-      <p className="text-sm text-muted-foreground">This link won’t be shown again. You can revoke it below and create a new one.</p>
+      <p className="text-sm text-muted-foreground">Copy it now, it won’t be shown again</p>
       <DialogFooter>
         <Button onClick={onDone}>Done</Button>
       </DialogFooter>

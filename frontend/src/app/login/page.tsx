@@ -5,7 +5,7 @@ import { ShowcasePanel } from "./_components/ShowcasePanel";
 
 export default function LoginPage() {
   return (
-    <main className="grid flex-1 bg-card lg:grid-cols-2">
+    <main data-type="fixed" className="grid flex-1 bg-card lg:grid-cols-2">
       <section className="flex flex-col items-center justify-center px-6 py-12">
         <div className="flex w-full max-w-104 flex-col items-center md:items-start">
           <Brand className="self-center md:self-start text-xl md:text-3xl" />
