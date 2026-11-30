@@ -29,8 +29,8 @@ export const en = {
     signOut: "Sign out",
   },
   login: {
-    title: "Log in to your account.",
-    subtitle: "Continue with your Google account to log in.",
+    title: "Log in to your account",
+    subtitle: "Continue with your Google account to log in",
     google: "Continue with Google",
     readOur: "Read our",
     privacyPolicy: "Privacy Policy",
