@@ -12,6 +12,7 @@ import (
 
 	authpg "rental-management/backend/internal/modules/auth/adapter/postgres"
 	onboardingpg "rental-management/backend/internal/modules/onboarding/adapter/postgres"
+	roompg "rental-management/backend/internal/modules/room/adapter/postgres"
 	userpg "rental-management/backend/internal/modules/user/adapter/postgres"
 	workspacepg "rental-management/backend/internal/modules/workspace/adapter/postgres"
 )
@@ -24,6 +25,8 @@ func main() {
 		&workspacepg.Member{},
 		&workspacepg.Invitation{},
 		&onboardingpg.Referral{},
+		&roompg.Room{},
+		&roompg.Photo{},
 	}
 
 	stmts, err := gormschema.New("postgres").Load(models...)

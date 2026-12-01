@@ -5,3 +5,4 @@ backend/bin/
 frontend/node_modules/
 frontend/.next/
 frontend/out/
+backend/uploads/

@@ -12,6 +12,7 @@ const badgeVariants = cva(
         secondary:
           "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
         muted: "bg-muted text-foreground",
+        success: "bg-success text-success-foreground",
         owner: "bg-owner text-owner-foreground",
         warning: "bg-warning text-warning-foreground",
         destructive:

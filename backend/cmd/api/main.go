@@ -22,6 +22,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
 
@@ -36,13 +37,22 @@ import (
 	onboardingpg "rental-management/backend/internal/modules/onboarding/adapter/postgres"
 	onboardingrest "rental-management/backend/internal/modules/onboarding/adapter/rest"
 	onboardingservice "rental-management/backend/internal/modules/onboarding/service"
+	roompg "rental-management/backend/internal/modules/room/adapter/postgres"
+	roomrest "rental-management/backend/internal/modules/room/adapter/rest"
+	roomport "rental-management/backend/internal/modules/room/port"
+	roomservice "rental-management/backend/internal/modules/room/service"
 	userpg "rental-management/backend/internal/modules/user/adapter/postgres"
 	workspacepg "rental-management/backend/internal/modules/workspace/adapter/postgres"
 	workspacerest "rental-management/backend/internal/modules/workspace/adapter/rest"
 	workspaceservice "rental-management/backend/internal/modules/workspace/service"
 	"rental-management/backend/internal/platform/database"
 	"rental-management/backend/internal/platform/httpx"
+	localstorage "rental-management/backend/internal/platform/storage/local"
+	s3storage "rental-management/backend/internal/platform/storage/s3"
 )
+
+// filesPath is where the API serves locally stored uploads.
+const filesPath = "/api/files"
 
 func main() {
 	if err := run(); err != nil {
@@ -77,6 +87,7 @@ func run() error {
 	sessionRepo := authpg.NewRepository(db)
 	workspaceRepo := workspacepg.NewRepository(db)
 	onboardingRepo := onboardingpg.NewRepository(db)
+	roomRepo := roompg.NewRepository(db)
 
 	var googleIDP authport.IdentityProvider // stays nil (disabled) without credentials
 	if cfg.Google.Enabled() {
@@ -89,16 +100,23 @@ func run() error {
 		slog.Warn("GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET not set: Google sign-in is disabled")
 	}
 
+	photoStorage, localFiles, err := openStorage(cfg)
+	if err != nil {
+		return err
+	}
+
 	// --- services (use cases) ---
 	authSvc := authservice.New(userRepo, sessionRepo, googleIDP, cfg.Session.TTL)
 	workspaceSvc := workspaceservice.New(workspaceRepo, userRepo, txm, cfg.InvitationTTL)
 	onboardingSvc := onboardingservice.New(onboardingRepo, userRepo, workspaceSvc, txm)
+	roomSvc := roomservice.New(roomRepo, photoStorage, txm)
 
 	// --- inbound adapters ---
 	healthHandler := health.NewHandler(db)
 	authHandler := authrest.NewHandler(authSvc, cfg)
 	workspaceHandler := workspacerest.NewHandler(workspaceSvc, cfg.FrontendURL)
 	onboardingHandler := onboardingrest.NewHandler(onboardingSvc, cfg.FrontendURL)
+	roomHandler := roomrest.NewHandler(roomSvc)
 
 	// --- routes ---
 	r := httpx.NewEngine(cfg.IsProduction())
@@ -106,6 +124,10 @@ func run() error {
 	healthHandler.RegisterRoutes(r)
 	if !cfg.IsProduction() {
 		r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+	}
+
+	if localFiles != nil {
+		r.GET(filesPath+"/*path", gin.WrapH(http.StripPrefix(filesPath, localFiles.Handler())))
 	}
 
 	// Access levels: each group adds one guard on top of the previous one.
@@ -120,7 +142,7 @@ func run() error {
 	authHandler.RegisterRoutes(rt)
 	workspaceHandler.RegisterRoutes(rt)
 	onboardingHandler.RegisterRoutes(rt)
-	// propertyHandler.RegisterRoutes(rt), roomHandler.RegisterRoutes(rt), ...
+	roomHandler.RegisterRoutes(rt)
 
 	srv := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
@@ -149,6 +171,24 @@ func run() error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	return srv.Shutdown(shutdownCtx)
+}
+
+// openStorage picks where photos are kept. localFiles is set only for the
+// local driver, whose files the API itself must serve.
+func openStorage(cfg config.Config) (photos roomport.PhotoStorage, localFiles *localstorage.Storage, err error) {
+	sc := cfg.Storage
+	if sc.Driver == "s3" {
+		s, err := s3storage.New(s3storage.Config{
+			Endpoint: sc.S3Endpoint, Region: sc.S3Region, Bucket: sc.S3Bucket,
+			AccessKeyID: sc.S3AccessKeyID, SecretAccessKey: sc.S3SecretAccessKey, PublicURL: sc.S3PublicURL,
+		})
+		return s, nil, err
+	}
+	if cfg.IsProduction() {
+		slog.Warn("STORAGE_DRIVER=local in production: photos are kept on this server's disk only")
+	}
+	s, err := localstorage.New(sc.LocalDir, filesPath)
+	return s, s, err
 }
 
 func setupLogger(cfg config.Config) {

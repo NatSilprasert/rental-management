@@ -21,11 +21,16 @@ export default function WorkspaceOverviewPage() {
         <p className="mt-1 text-base text-muted-foreground">
           {t.overview.comingText}
         </p>
-        {can("members:manage") && (
-          <Button className="mt-4" variant="outline" render={<Link href={`/w/${workspace.id}/settings/members`} />} nativeButton={false}>
-            {t.overview.inviteTeam}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button render={<Link href={`/w/${workspace.id}/rooms`} />} nativeButton={false}>
+            {t.overview.goToRooms}
           </Button>
-        )}
+          {can("members:manage") && (
+            <Button variant="outline" render={<Link href={`/w/${workspace.id}/settings/members`} />} nativeButton={false}>
+              {t.overview.inviteTeam}
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );

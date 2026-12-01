@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './addRoomPhotoBody';
 export * from './completeOnboardingRequest';
 export * from './completeOnboardingRequestSource';
 export * from './createdInvitation';
@@ -25,6 +26,8 @@ export * from './invitationPreviewRole';
 export * from './invitationPreviewStatus';
 export * from './invitationRole';
 export * from './invitationStatus';
+export * from './listRoomsParams';
+export * from './listRoomsStatus';
 export * from './me';
 export * from './member';
 export * from './memberRole';
@@ -36,8 +39,23 @@ export * from './onboardingLink';
 export * from './onboardingLinkRole';
 export * from './onboardingResult';
 export * from './permission';
+export * from './photo';
 export * from './referralSource';
+export * from './reorderPhotosRequest';
 export * from './role';
+export * from './room';
+export * from './roomAmenitiesItem';
+export * from './roomFacilitiesItem';
+export * from './roomRequest';
+export * from './roomRequestAmenitiesItem';
+export * from './roomRequestFacilitiesItem';
+export * from './roomRequestStatus';
+export * from './roomRequestType';
+export * from './roomStatus';
+export * from './roomStatusProperty';
+export * from './roomStatusRequest';
+export * from './roomStatusRequestStatus';
+export * from './roomType';
 export * from './updateInvitationRequest';
 export * from './updateInvitationRequestRole';
 export * from './updateMemberRequest';

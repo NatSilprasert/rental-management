@@ -200,7 +200,13 @@ Two columns from `lg` up on `bg-card`; only the form on smaller screens.
 - **Buttons**: one `default` (primary) button per view for the main action. Use `outline` or `ghost` for the rest, `destructive` for deletion.
 - **Google sign-in**: `outline` button with the multicolour "G", never on a blue fill.
 - **Navigation**: see Workspace layout; selected tab uses `border-primary text-primary`.
-- **Status**: never rely on colour alone; pair it with a label.
+- **Status**: never rely on colour alone; pair it with a label. Room statuses: available `success`, reserved `warning`, occupied `secondary`, under repair `destructive`, not for rent `muted`. Where the member may change it, the badge opens a menu.
+- **Record pages** (a room): sections like the settings page, but each card holds a grid of labelled fields (3 columns from `lg`). One form for the page; a sticky bar with "Discard" and "Save" appears only when something changed.
+- **Adding a record** with many fields: one large dialog (`max-w-4xl`) with the same sections stacked under small headings, a scrolling body and a fixed footer.
+- **Picking several from a fixed list** (shared facilities, in-room amenities): pill toggle buttons that wrap; picked ones are `bg-secondary` with a `primary` border and a check.
+- **Photos**: a grid of 4:3 thumbnails (`rounded-lg`), the first one tagged "Cover", each with a "⋯" menu (make cover, remove), and a dashed tile to add more that shows the count (up to 20). Photos are shrunk to 2048px JPEG in the browser before upload, which also drops EXIF location data.
+- **Map**: one address box that searches as you type (Photon, OpenStreetMap data, kept to Thailand) with suggestions in a dropdown; picking one fills the address and drops the pin. Clicking or dragging on the map moves the pin and fills in the address found there. Leaflet with OpenStreetMap tiles (attribution kept), 288px high (320px from `sm`), `rounded-lg border`; the pin is a `primary` dot with a white ring. Scroll-wheel zoom is off so the page still scrolls.
+- **Money**: the API sends satang (1/100 baht); show it with `formatBaht`, edit it in baht.
 
 ## Adding a token
 

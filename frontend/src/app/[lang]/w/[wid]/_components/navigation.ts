@@ -1,5 +1,5 @@
 import type { Dictionary } from "@/i18n/dictionaries";
-import { BotIcon, HouseIcon, LayoutGridIcon, type LucideIcon, SettingsIcon } from "lucide-react";
+import { BotIcon, DoorOpenIcon, LayoutGridIcon, type LucideIcon, SettingsIcon } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; soon?: boolean; match?: string };
 
@@ -9,7 +9,7 @@ export function workspaceNav(workspaceId: string, t: Dictionary["nav"]): { main:
   return {
     main: [
       { href: base, label: t.overview, icon: LayoutGridIcon },
-      { href: `${base}/properties`, label: t.properties, icon: HouseIcon, soon: true },
+      { href: `${base}/rooms`, label: t.rooms, icon: DoorOpenIcon, match: `${base}/rooms` },
       { href: `${base}/chatbot`, label: t.chatbot, icon: BotIcon, soon: true },
     ],
     secondary: [

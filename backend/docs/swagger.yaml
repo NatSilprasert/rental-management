@@ -340,6 +340,16 @@ definitions:
     - PermRoomStatus
     - PermChatbotManage
     - PermConversationsRead
+  Photo:
+    properties:
+      id:
+        type: string
+      url:
+        type: string
+    required:
+    - id
+    - url
+    type: object
   ReferralSource:
     enum:
     - friend
@@ -356,6 +366,16 @@ definitions:
     - SourceSearch
     - SourceVideo
     - SourceOther
+  ReorderPhotosRequest:
+    properties:
+      photoIds:
+        items:
+          type: string
+        maxItems: 50
+        type: array
+    required:
+    - photoIds
+    type: object
   Role:
     enum:
     - owner
@@ -370,6 +390,362 @@ definitions:
     - RoleManager
     - RoleStaff
     - RoleViewer
+  Room:
+    properties:
+      address:
+        maxLength: 500
+        type: string
+      amenities:
+        items:
+          enum:
+          - fully_furnished
+          - air_conditioner
+          - water_heater
+          - refrigerator
+          - microwave
+          - stove
+          - washing_machine
+          - tv
+          - internet
+          - bed
+          - wardrobe
+          - sofa
+          - desk
+          - dining_table
+          - bathtub
+          - digital_lock
+          type: string
+        maxItems: 50
+        type: array
+      availableFrom:
+        format: date
+        type: string
+        x-nullable: true
+      bathrooms:
+        maximum: 50
+        minimum: 0
+        type: integer
+        x-nullable: true
+      bedrooms:
+        maximum: 50
+        minimum: 0
+        type: integer
+        x-nullable: true
+      building:
+        example: A
+        maxLength: 50
+        type: string
+      createdAt:
+        type: string
+      deposit:
+        example: 3000000
+        minimum: 0
+        type: integer
+        x-nullable: true
+      description:
+        maxLength: 5000
+        type: string
+      facilities:
+        items:
+          enum:
+          - security_24h
+          - cctv
+          - keycard
+          - parking
+          - ev_charger
+          - pool
+          - kids_pool
+          - jacuzzi
+          - sauna
+          - steam_room
+          - fitness
+          - garden
+          - playground
+          - jogging_track
+          - rooftop
+          - coworking
+          - library
+          - meeting_room
+          - laundry
+          - convenience_store
+          - restaurant
+          - shuttle
+          - bbq
+          - pet_area
+          type: string
+        maxItems: 50
+        type: array
+      floor:
+        example: "12"
+        maxLength: 20
+        type: string
+      id:
+        type: string
+      latitude:
+        example: 13.7051
+        maximum: 90
+        minimum: -90
+        type: number
+        x-nullable: true
+      longitude:
+        example: 100.6012
+        maximum: 180
+        minimum: -180
+        type: number
+        x-nullable: true
+      number:
+        example: "1203"
+        maxLength: 20
+        type: string
+      photos:
+        description: Photos are in display order; the first is the cover.
+        items:
+          $ref: '#/definitions/Photo'
+        type: array
+      projectName:
+        example: Ideo Mobi Sukhumvit
+        maxLength: 150
+        type: string
+      rent:
+        example: 1500000
+        minimum: 0
+        type: integer
+        x-nullable: true
+      sizeSqm:
+        type: number
+        x-nullable: true
+      status:
+        allOf:
+        - $ref: '#/definitions/RoomStatus'
+        enum:
+        - available
+        - reserved
+        - occupied
+        - maintenance
+        - unlisted
+      type:
+        enum:
+        - studio
+        - one_bedroom
+        - two_bedroom
+        - three_bedroom
+        - duplex
+        - penthouse
+        type: string
+      updatedAt:
+        type: string
+    required:
+    - address
+    - amenities
+    - availableFrom
+    - bathrooms
+    - bedrooms
+    - building
+    - createdAt
+    - deposit
+    - description
+    - facilities
+    - floor
+    - id
+    - latitude
+    - longitude
+    - number
+    - photos
+    - projectName
+    - rent
+    - sizeSqm
+    - status
+    - type
+    - updatedAt
+    type: object
+  RoomRequest:
+    properties:
+      address:
+        maxLength: 500
+        type: string
+      amenities:
+        items:
+          enum:
+          - fully_furnished
+          - air_conditioner
+          - water_heater
+          - refrigerator
+          - microwave
+          - stove
+          - washing_machine
+          - tv
+          - internet
+          - bed
+          - wardrobe
+          - sofa
+          - desk
+          - dining_table
+          - bathtub
+          - digital_lock
+          type: string
+        maxItems: 50
+        type: array
+      availableFrom:
+        format: date
+        type: string
+        x-nullable: true
+      bathrooms:
+        maximum: 50
+        minimum: 0
+        type: integer
+        x-nullable: true
+      bedrooms:
+        maximum: 50
+        minimum: 0
+        type: integer
+        x-nullable: true
+      building:
+        example: A
+        maxLength: 50
+        type: string
+      deposit:
+        example: 3000000
+        minimum: 0
+        type: integer
+        x-nullable: true
+      description:
+        maxLength: 5000
+        type: string
+      facilities:
+        items:
+          enum:
+          - security_24h
+          - cctv
+          - keycard
+          - parking
+          - ev_charger
+          - pool
+          - kids_pool
+          - jacuzzi
+          - sauna
+          - steam_room
+          - fitness
+          - garden
+          - playground
+          - jogging_track
+          - rooftop
+          - coworking
+          - library
+          - meeting_room
+          - laundry
+          - convenience_store
+          - restaurant
+          - shuttle
+          - bbq
+          - pet_area
+          type: string
+        maxItems: 50
+        type: array
+      floor:
+        example: "12"
+        maxLength: 20
+        type: string
+      latitude:
+        example: 13.7051
+        maximum: 90
+        minimum: -90
+        type: number
+        x-nullable: true
+      longitude:
+        example: 100.6012
+        maximum: 180
+        minimum: -180
+        type: number
+        x-nullable: true
+      number:
+        example: "1203"
+        maxLength: 20
+        type: string
+      projectName:
+        example: Ideo Mobi Sukhumvit
+        maxLength: 150
+        type: string
+      rent:
+        example: 1500000
+        minimum: 0
+        type: integer
+        x-nullable: true
+      sizeSqm:
+        type: number
+        x-nullable: true
+      status:
+        allOf:
+        - $ref: '#/definitions/RoomStatus'
+        enum:
+        - available
+        - reserved
+        - occupied
+        - maintenance
+        - unlisted
+      type:
+        enum:
+        - studio
+        - one_bedroom
+        - two_bedroom
+        - three_bedroom
+        - duplex
+        - penthouse
+        type: string
+    required:
+    - address
+    - amenities
+    - availableFrom
+    - bathrooms
+    - bedrooms
+    - building
+    - deposit
+    - description
+    - facilities
+    - floor
+    - latitude
+    - longitude
+    - number
+    - projectName
+    - rent
+    - sizeSqm
+    - status
+    - type
+    type: object
+  RoomStatus:
+    enum:
+    - available
+    - reserved
+    - occupied
+    - maintenance
+    - unlisted
+    type: string
+    x-enum-comments:
+      StatusUnlisted: not open for rent
+    x-enum-varnames:
+    - StatusAvailable
+    - StatusReserved
+    - StatusOccupied
+    - StatusMaintenance
+    - StatusUnlisted
+  RoomStatusRequest:
+    properties:
+      availableFrom:
+        format: date
+        type: string
+        x-nullable: true
+      status:
+        allOf:
+        - $ref: '#/definitions/RoomStatus'
+        enum:
+        - available
+        - reserved
+        - occupied
+        - maintenance
+        - unlisted
+    required:
+    - availableFrom
+    - status
+    type: object
   UpdateInvitationRequest:
     properties:
       role:
@@ -886,6 +1262,318 @@ paths:
       summary: Change a member's role
       tags:
       - members
+  /api/workspaces/{wid}/rooms:
+    get:
+      operationId: listRooms
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      - in: query
+        maxLength: 150
+        name: projectName
+        type: string
+      - enum:
+        - available
+        - reserved
+        - occupied
+        - maintenance
+        - unlisted
+        in: query
+        name: status
+        type: string
+        x-enum-comments:
+          StatusUnlisted: not open for rent
+        x-enum-varnames:
+        - StatusAvailable
+        - StatusReserved
+        - StatusOccupied
+        - StatusMaintenance
+        - StatusUnlisted
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/Room'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: List rooms
+      tags:
+      - rooms
+    post:
+      consumes:
+      - application/json
+      operationId: createRoom
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      - description: Room
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/RoomRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/Room'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Add a room
+      tags:
+      - rooms
+  /api/workspaces/{wid}/rooms/{rid}:
+    delete:
+      operationId: deleteRoom
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      - description: Room ID
+        in: path
+        name: rid
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Delete a room
+      tags:
+      - rooms
+    get:
+      operationId: getRoom
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      - description: Room ID
+        in: path
+        name: rid
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/Room'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Get a room
+      tags:
+      - rooms
+    put:
+      consumes:
+      - application/json
+      operationId: updateRoom
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      - description: Room ID
+        in: path
+        name: rid
+        required: true
+        type: string
+      - description: Every field
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/RoomRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/Room'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Replace a room's details
+      tags:
+      - rooms
+  /api/workspaces/{wid}/rooms/{rid}/photos:
+    post:
+      consumes:
+      - multipart/form-data
+      description: JPEG, PNG or WebP up to 10 MB; a room holds up to 20 photos.
+      operationId: addRoomPhoto
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      - description: Room ID
+        in: path
+        name: rid
+        required: true
+        type: string
+      - description: The image
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/Room'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Add a photo to a room
+      tags:
+      - rooms
+  /api/workspaces/{wid}/rooms/{rid}/photos/{pid}:
+    delete:
+      operationId: removeRoomPhoto
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      - description: Room ID
+        in: path
+        name: rid
+        required: true
+        type: string
+      - description: Photo ID
+        in: path
+        name: pid
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/Room'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Remove a photo from a room
+      tags:
+      - rooms
+  /api/workspaces/{wid}/rooms/{rid}/photos/order:
+    put:
+      consumes:
+      - application/json
+      operationId: reorderRoomPhotos
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      - description: Room ID
+        in: path
+        name: rid
+        required: true
+        type: string
+      - description: Every photo ID, in order
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/ReorderPhotosRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/Room'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Reorder a room's photos (the first is the cover)
+      tags:
+      - rooms
+  /api/workspaces/{wid}/rooms/{rid}/status:
+    put:
+      consumes:
+      - application/json
+      description: Staff may do this even though they can't edit the rest of the room.
+      operationId: updateRoomStatus
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      - description: Room ID
+        in: path
+        name: rid
+        required: true
+        type: string
+      - description: New status
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/RoomStatusRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/Room'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Change a room's status
+      tags:
+      - rooms
   /healthz:
     get:
       operationId: health

@@ -691,6 +691,468 @@
                 }
             }
         },
+        "/api/workspaces/{wid}/rooms": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "rooms"
+                ],
+                "summary": "List rooms",
+                "operationId": "listRooms",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Workspace ID",
+                        "name": "wid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "maxLength": 150,
+                        "type": "string",
+                        "name": "projectName",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "available",
+                            "reserved",
+                            "occupied",
+                            "maintenance",
+                            "unlisted"
+                        ],
+                        "type": "string",
+                        "x-enum-comments": {
+                            "StatusUnlisted": "not open for rent"
+                        },
+                        "x-enum-varnames": [
+                            "StatusAvailable",
+                            "StatusReserved",
+                            "StatusOccupied",
+                            "StatusMaintenance",
+                            "StatusUnlisted"
+                        ],
+                        "name": "status",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/Room"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "rooms"
+                ],
+                "summary": "Add a room",
+                "operationId": "createRoom",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Workspace ID",
+                        "name": "wid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Room",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/RoomRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/Room"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/workspaces/{wid}/rooms/{rid}": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "rooms"
+                ],
+                "summary": "Get a room",
+                "operationId": "getRoom",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Workspace ID",
+                        "name": "wid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Room ID",
+                        "name": "rid",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/Room"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "rooms"
+                ],
+                "summary": "Replace a room's details",
+                "operationId": "updateRoom",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Workspace ID",
+                        "name": "wid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Room ID",
+                        "name": "rid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Every field",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/RoomRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/Room"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "rooms"
+                ],
+                "summary": "Delete a room",
+                "operationId": "deleteRoom",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Workspace ID",
+                        "name": "wid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Room ID",
+                        "name": "rid",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/workspaces/{wid}/rooms/{rid}/photos": {
+            "post": {
+                "description": "JPEG, PNG or WebP up to 10 MB; a room holds up to 20 photos.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "rooms"
+                ],
+                "summary": "Add a photo to a room",
+                "operationId": "addRoomPhoto",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Workspace ID",
+                        "name": "wid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Room ID",
+                        "name": "rid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "The image",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/Room"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/workspaces/{wid}/rooms/{rid}/photos/order": {
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "rooms"
+                ],
+                "summary": "Reorder a room's photos (the first is the cover)",
+                "operationId": "reorderRoomPhotos",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Workspace ID",
+                        "name": "wid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Room ID",
+                        "name": "rid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Every photo ID, in order",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ReorderPhotosRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/Room"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/workspaces/{wid}/rooms/{rid}/photos/{pid}": {
+            "delete": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "rooms"
+                ],
+                "summary": "Remove a photo from a room",
+                "operationId": "removeRoomPhoto",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Workspace ID",
+                        "name": "wid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Room ID",
+                        "name": "rid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Photo ID",
+                        "name": "pid",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/Room"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/workspaces/{wid}/rooms/{rid}/status": {
+            "put": {
+                "description": "Staff may do this even though they can't edit the rest of the room.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "rooms"
+                ],
+                "summary": "Change a room's status",
+                "operationId": "updateRoomStatus",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Workspace ID",
+                        "name": "wid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Room ID",
+                        "name": "rid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "New status",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/RoomStatusRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/Room"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/healthz": {
             "get": {
                 "produces": [
@@ -1208,6 +1670,21 @@
                 "PermConversationsRead"
             ]
         },
+        "Photo": {
+            "type": "object",
+            "required": [
+                "id",
+                "url"
+            ],
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
         "ReferralSource": {
             "type": "string",
             "enum": [
@@ -1227,6 +1704,21 @@
                 "SourceOther"
             ]
         },
+        "ReorderPhotosRequest": {
+            "type": "object",
+            "required": [
+                "photoIds"
+            ],
+            "properties": {
+                "photoIds": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "Role": {
             "type": "string",
             "enum": [
@@ -1243,6 +1735,440 @@
                 "RoleStaff",
                 "RoleViewer"
             ]
+        },
+        "Room": {
+            "type": "object",
+            "required": [
+                "address",
+                "amenities",
+                "availableFrom",
+                "bathrooms",
+                "bedrooms",
+                "building",
+                "createdAt",
+                "deposit",
+                "description",
+                "facilities",
+                "floor",
+                "id",
+                "latitude",
+                "longitude",
+                "number",
+                "photos",
+                "projectName",
+                "rent",
+                "sizeSqm",
+                "status",
+                "type",
+                "updatedAt"
+            ],
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "maxLength": 500
+                },
+                "amenities": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "fully_furnished",
+                            "air_conditioner",
+                            "water_heater",
+                            "refrigerator",
+                            "microwave",
+                            "stove",
+                            "washing_machine",
+                            "tv",
+                            "internet",
+                            "bed",
+                            "wardrobe",
+                            "sofa",
+                            "desk",
+                            "dining_table",
+                            "bathtub",
+                            "digital_lock"
+                        ]
+                    }
+                },
+                "availableFrom": {
+                    "type": "string",
+                    "format": "date",
+                    "x-nullable": true
+                },
+                "bathrooms": {
+                    "type": "integer",
+                    "maximum": 50,
+                    "minimum": 0,
+                    "x-nullable": true
+                },
+                "bedrooms": {
+                    "type": "integer",
+                    "maximum": 50,
+                    "minimum": 0,
+                    "x-nullable": true
+                },
+                "building": {
+                    "type": "string",
+                    "maxLength": 50,
+                    "example": "A"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "deposit": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "example": 3000000
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 5000
+                },
+                "facilities": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "security_24h",
+                            "cctv",
+                            "keycard",
+                            "parking",
+                            "ev_charger",
+                            "pool",
+                            "kids_pool",
+                            "jacuzzi",
+                            "sauna",
+                            "steam_room",
+                            "fitness",
+                            "garden",
+                            "playground",
+                            "jogging_track",
+                            "rooftop",
+                            "coworking",
+                            "library",
+                            "meeting_room",
+                            "laundry",
+                            "convenience_store",
+                            "restaurant",
+                            "shuttle",
+                            "bbq",
+                            "pet_area"
+                        ]
+                    }
+                },
+                "floor": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "example": "12"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "latitude": {
+                    "type": "number",
+                    "maximum": 90,
+                    "minimum": -90,
+                    "x-nullable": true,
+                    "example": 13.7051
+                },
+                "longitude": {
+                    "type": "number",
+                    "maximum": 180,
+                    "minimum": -180,
+                    "x-nullable": true,
+                    "example": 100.6012
+                },
+                "number": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "example": "1203"
+                },
+                "photos": {
+                    "description": "Photos are in display order; the first is the cover.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/Photo"
+                    }
+                },
+                "projectName": {
+                    "type": "string",
+                    "maxLength": 150,
+                    "example": "Ideo Mobi Sukhumvit"
+                },
+                "rent": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "example": 1500000
+                },
+                "sizeSqm": {
+                    "type": "number",
+                    "x-nullable": true
+                },
+                "status": {
+                    "enum": [
+                        "available",
+                        "reserved",
+                        "occupied",
+                        "maintenance",
+                        "unlisted"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/RoomStatus"
+                        }
+                    ]
+                },
+                "type": {
+                    "type": "string",
+                    "enum": [
+                        "studio",
+                        "one_bedroom",
+                        "two_bedroom",
+                        "three_bedroom",
+                        "duplex",
+                        "penthouse"
+                    ]
+                },
+                "updatedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "RoomRequest": {
+            "type": "object",
+            "required": [
+                "address",
+                "amenities",
+                "availableFrom",
+                "bathrooms",
+                "bedrooms",
+                "building",
+                "deposit",
+                "description",
+                "facilities",
+                "floor",
+                "latitude",
+                "longitude",
+                "number",
+                "projectName",
+                "rent",
+                "sizeSqm",
+                "status",
+                "type"
+            ],
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "maxLength": 500
+                },
+                "amenities": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "fully_furnished",
+                            "air_conditioner",
+                            "water_heater",
+                            "refrigerator",
+                            "microwave",
+                            "stove",
+                            "washing_machine",
+                            "tv",
+                            "internet",
+                            "bed",
+                            "wardrobe",
+                            "sofa",
+                            "desk",
+                            "dining_table",
+                            "bathtub",
+                            "digital_lock"
+                        ]
+                    }
+                },
+                "availableFrom": {
+                    "type": "string",
+                    "format": "date",
+                    "x-nullable": true
+                },
+                "bathrooms": {
+                    "type": "integer",
+                    "maximum": 50,
+                    "minimum": 0,
+                    "x-nullable": true
+                },
+                "bedrooms": {
+                    "type": "integer",
+                    "maximum": 50,
+                    "minimum": 0,
+                    "x-nullable": true
+                },
+                "building": {
+                    "type": "string",
+                    "maxLength": 50,
+                    "example": "A"
+                },
+                "deposit": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "example": 3000000
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 5000
+                },
+                "facilities": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "security_24h",
+                            "cctv",
+                            "keycard",
+                            "parking",
+                            "ev_charger",
+                            "pool",
+                            "kids_pool",
+                            "jacuzzi",
+                            "sauna",
+                            "steam_room",
+                            "fitness",
+                            "garden",
+                            "playground",
+                            "jogging_track",
+                            "rooftop",
+                            "coworking",
+                            "library",
+                            "meeting_room",
+                            "laundry",
+                            "convenience_store",
+                            "restaurant",
+                            "shuttle",
+                            "bbq",
+                            "pet_area"
+                        ]
+                    }
+                },
+                "floor": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "example": "12"
+                },
+                "latitude": {
+                    "type": "number",
+                    "maximum": 90,
+                    "minimum": -90,
+                    "x-nullable": true,
+                    "example": 13.7051
+                },
+                "longitude": {
+                    "type": "number",
+                    "maximum": 180,
+                    "minimum": -180,
+                    "x-nullable": true,
+                    "example": 100.6012
+                },
+                "number": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "example": "1203"
+                },
+                "projectName": {
+                    "type": "string",
+                    "maxLength": 150,
+                    "example": "Ideo Mobi Sukhumvit"
+                },
+                "rent": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "x-nullable": true,
+                    "example": 1500000
+                },
+                "sizeSqm": {
+                    "type": "number",
+                    "x-nullable": true
+                },
+                "status": {
+                    "enum": [
+                        "available",
+                        "reserved",
+                        "occupied",
+                        "maintenance",
+                        "unlisted"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/RoomStatus"
+                        }
+                    ]
+                },
+                "type": {
+                    "type": "string",
+                    "enum": [
+                        "studio",
+                        "one_bedroom",
+                        "two_bedroom",
+                        "three_bedroom",
+                        "duplex",
+                        "penthouse"
+                    ]
+                }
+            }
+        },
+        "RoomStatus": {
+            "type": "string",
+            "enum": [
+                "available",
+                "reserved",
+                "occupied",
+                "maintenance",
+                "unlisted"
+            ],
+            "x-enum-comments": {
+                "StatusUnlisted": "not open for rent"
+            },
+            "x-enum-varnames": [
+                "StatusAvailable",
+                "StatusReserved",
+                "StatusOccupied",
+                "StatusMaintenance",
+                "StatusUnlisted"
+            ]
+        },
+        "RoomStatusRequest": {
+            "type": "object",
+            "required": [
+                "availableFrom",
+                "status"
+            ],
+            "properties": {
+                "availableFrom": {
+                    "type": "string",
+                    "format": "date",
+                    "x-nullable": true
+                },
+                "status": {
+                    "enum": [
+                        "available",
+                        "reserved",
+                        "occupied",
+                        "maintenance",
+                        "unlisted"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/RoomStatus"
+                        }
+                    ]
+                }
+            }
         },
         "UpdateInvitationRequest": {
             "type": "object",
