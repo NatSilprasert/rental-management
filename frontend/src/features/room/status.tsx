@@ -29,9 +29,17 @@ const VARIANT = {
   unlisted: "muted",
 } as const satisfies Record<RoomStatus, string>;
 
+/** The dot in front of a status, in the badge's own text colour. */
+const Dot = () => <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />;
+
 export function RoomStatusBadge({ status }: { status: RoomStatus }) {
   const { t } = useI18n();
-  return <Badge variant={VARIANT[status]}>{t.rooms.status[status]}</Badge>;
+  return (
+    <Badge variant={VARIANT[status]} className="gap-1.5">
+      <Dot />
+      {t.rooms.status[status]}
+    </Badge>
+  );
 }
 
 /** The status badge, which opens a menu to change it for those allowed to. */
@@ -60,7 +68,8 @@ export function RoomStatusMenu({ room }: { room: Room }) {
         disabled={update.isPending}
         className="cursor-pointer rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       >
-        <Badge variant={VARIANT[room.status]} render={<span />}>
+        <Badge variant={VARIANT[room.status]} className="gap-1.5" render={<span />}>
+          <Dot />
           {t.rooms.status[room.status]}
           <ChevronDownIcon data-icon="inline-end" />
         </Badge>

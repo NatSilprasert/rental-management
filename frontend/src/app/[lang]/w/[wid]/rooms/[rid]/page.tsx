@@ -1,23 +1,12 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import { ChevronLeftIcon, MoreHorizontalIcon, Trash2Icon } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { invalidateRooms } from "@/features/room/queries";
+import { DeleteRoomDialog } from "@/features/room/DeleteRoomDialog";
 import { RoomEditor } from "@/features/room/RoomEditor";
 import { EmptyState } from "@/features/room/RoomsTable";
 import { RoomStatusMenu } from "@/features/room/status";
@@ -25,15 +14,14 @@ import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import { Link, useRouter } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api/fetcher";
-import type { Room } from "@/lib/api/generated/model";
-import { useDeleteRoom, useGetRoom } from "@/lib/api/generated/rooms/rooms";
+import { useGetRoom } from "@/lib/api/generated/rooms/rooms";
 import { useErrorMessage } from "@/lib/errors";
-import { useToast } from "@/lib/useToast";
 
 export default function RoomPage() {
   const { t } = useI18n();
   const errorMessage = useErrorMessage();
   const { rid } = useParams<{ rid: string }>();
+  const router = useRouter();
   const { workspace, can } = useWorkspace();
   const { data: room, error } = useGetRoom(workspace.id, rid);
   const [deleting, setDeleting] = useState(false);
@@ -99,48 +87,12 @@ export default function RoomPage() {
       {/* A saved change gives the room a new updatedAt, which starts the form over from it. */}
       <RoomEditor key={room.updatedAt} room={room} />
 
-      <DeleteRoomDialog room={room} open={deleting} onOpenChange={setDeleting} />
+      <DeleteRoomDialog
+        room={room}
+        open={deleting}
+        onOpenChange={setDeleting}
+        onDeleted={() => router.replace(`/w/${workspace.id}/rooms`)}
+      />
     </div>
-  );
-}
-
-function DeleteRoomDialog({ room, open, onOpenChange }: { room: Room; open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { t } = useI18n();
-  const toast = useToast();
-  const errorMessage = useErrorMessage();
-  const { workspace } = useWorkspace();
-  const queryClient = useQueryClient();
-  const router = useRouter();
-  const remove = useDeleteRoom({
-    mutation: {
-      onSuccess: () => {
-        toast.success(t.rooms.deleted);
-        invalidateRooms(queryClient, workspace.id);
-        router.replace(`/w/${workspace.id}/rooms`);
-      },
-      onError: (e) => toast.error(errorMessage(e)),
-    },
-  });
-  const label = t.rooms.roomLabel(room.number, room.building);
-
-  return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t.rooms.deleteTitle(label)}</AlertDialogTitle>
-          <AlertDialogDescription>{t.rooms.deleteText}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t.common.cancel}</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={remove.isPending}
-            onClick={() => remove.mutate({ wid: workspace.id, rid: room.id })}
-          >
-            {t.rooms.delete}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
   );
 }

@@ -10,6 +10,7 @@ export function SelectField<T extends string>({
   onChange,
   id,
   placeholder,
+  icon,
   disabled,
   size,
   className,
@@ -20,6 +21,8 @@ export function SelectField<T extends string>({
   /** Pair with `<Label htmlFor>`. */
   id?: string;
   placeholder?: string;
+  /** Shown before the chosen value. */
+  icon?: React.ReactNode;
   disabled?: boolean;
   size?: "sm" | "default";
   className?: string;
@@ -27,6 +30,7 @@ export function SelectField<T extends string>({
   return (
     <Select items={options} value={value} onValueChange={(v) => v && onChange(v as T)} disabled={disabled}>
       <SelectTrigger id={id} size={size} className={className}>
+        {icon}
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>

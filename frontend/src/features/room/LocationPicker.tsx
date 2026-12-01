@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 import type { LatLng } from "./LocationMap";
+import { googleMapsUrl } from "./maps";
 
 const LocationMap = dynamic(() => import("./LocationMap"), {
   ssr: false,
@@ -233,7 +234,7 @@ export function LocationPicker({
         <p className="mr-auto text-muted-foreground">{location ? t.map.pinned : disabled ? t.map.empty : t.map.hint}</p>
         {location && (
           <a
-            href={`https://www.google.com/maps/search/?api=1&query=${location.lat},${location.lng}`}
+            href={googleMapsUrl(location.lat, location.lng)}
             target="_blank"
             rel="noreferrer"
             className="flex items-center gap-1 font-semibold text-primary hover:underline"
