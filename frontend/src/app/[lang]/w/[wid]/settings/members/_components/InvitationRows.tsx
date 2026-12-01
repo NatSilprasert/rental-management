@@ -2,7 +2,6 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { Trash2Icon } from "lucide-react";
-import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
@@ -15,6 +14,7 @@ import {
 import { useErrorMessage } from "@/lib/errors";
 import { outranks } from "@/lib/roles";
 import { useI18n } from "@/i18n/I18nProvider";
+import { useToast } from "@/lib/useToast";
 import { MemberListItem } from "./MemberListItem";
 import { RoleSubMenu } from "./RoleSubMenu";
 import { RowMenu } from "./RowMenu";
@@ -22,6 +22,7 @@ import { RowMenu } from "./RowMenu";
 /** Unaccepted invitations, listed after the members. Renders `<li>`s. */
 export function InvitationRows() {
   const { t } = useI18n();
+  const toast = useToast();
   const errorMessage = useErrorMessage();
   const { workspace } = useWorkspace();
   const { data: invitations, error } = useListInvitations(workspace.id);

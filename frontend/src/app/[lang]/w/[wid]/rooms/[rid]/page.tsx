@@ -4,7 +4,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ChevronLeftIcon, MoreHorizontalIcon, Trash2Icon } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { toast } from "sonner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,6 +28,7 @@ import { ApiError } from "@/lib/api/fetcher";
 import type { Room } from "@/lib/api/generated/model";
 import { useDeleteRoom, useGetRoom } from "@/lib/api/generated/rooms/rooms";
 import { useErrorMessage } from "@/lib/errors";
+import { useToast } from "@/lib/useToast";
 
 export default function RoomPage() {
   const { t } = useI18n();
@@ -56,7 +56,7 @@ export default function RoomPage() {
   }
   if (!room) {
     return (
-      <div className="flex flex-col gap-4 sm:gap-6">
+      <div className="flex flex-col gap-4">
         <Skeleton className="h-5 w-32" />
         <Skeleton className="h-9 w-48" />
         <Skeleton className="h-64 rounded-xl" />
@@ -67,7 +67,7 @@ export default function RoomPage() {
   const place = t.rooms.buildingFloor(room.building, room.floor);
 
   return (
-    <div className="flex flex-col gap-6 sm:gap-8">
+    <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         {back(`/w/${workspace.id}/rooms`, t.rooms.back)}
         <div className="flex items-start justify-between gap-3">
@@ -106,6 +106,7 @@ export default function RoomPage() {
 
 function DeleteRoomDialog({ room, open, onOpenChange }: { room: Room; open: boolean; onOpenChange: (open: boolean) => void }) {
   const { t } = useI18n();
+  const toast = useToast();
   const errorMessage = useErrorMessage();
   const { workspace } = useWorkspace();
   const queryClient = useQueryClient();

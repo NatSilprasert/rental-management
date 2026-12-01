@@ -31,7 +31,7 @@ export function Sidebar({ collapsed = false, onToggle, onNavigate }: Props) {
             collapsed && "opacity-0",
           )}
         >
-          <Brand className="ml-2 text-xl" />
+          <Brand className="ml-2 text-xl sm:text-2xl" />
         </div>
         {onToggle && (
           <Button

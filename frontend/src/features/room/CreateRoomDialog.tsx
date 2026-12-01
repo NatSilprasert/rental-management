@@ -2,7 +2,6 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
@@ -10,6 +9,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import type { Room } from "@/lib/api/generated/model";
 import { useCreateRoom } from "@/lib/api/generated/rooms/rooms";
 import { useErrorMessage } from "@/lib/errors";
+import { useToast } from "@/lib/useToast";
 import { MAX_PHOTOS, PhotoGrid } from "./PhotoGrid";
 import { invalidateRooms } from "./queries";
 import { BLANK_FORM, formToRequest, type RoomForm } from "./roomForm";
@@ -30,6 +30,7 @@ export function CreateRoomDialog({
   rooms: Room[];
 }) {
   const { t } = useI18n();
+  const toast = useToast();
   const errorMessage = useErrorMessage();
   const { workspace } = useWorkspace();
   const queryClient = useQueryClient();
@@ -126,11 +127,11 @@ export function CreateRoomDialog({
             void submit();
           }}
         >
-          <DialogHeader className="border-b px-4 py-4 sm:px-8 sm:py-5">
+          <DialogHeader className="border-b px-4 py-3 sm:px-5">
             <DialogTitle>{t.rooms.newTitle}</DialogTitle>
             <DialogDescription>{t.rooms.newText}</DialogDescription>
           </DialogHeader>
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-8 sm:py-6">
+          <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:px-5">
             <RoomFormFields
               variant="dialog"
               form={form}

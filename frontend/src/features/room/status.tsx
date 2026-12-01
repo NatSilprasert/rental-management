@@ -2,7 +2,6 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDownIcon } from "lucide-react";
-import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
@@ -18,6 +17,7 @@ import { useI18n } from "@/i18n/I18nProvider";
 import type { Room } from "@/lib/api/generated/model";
 import { useUpdateRoomStatus } from "@/lib/api/generated/rooms/rooms";
 import { useErrorMessage } from "@/lib/errors";
+import { useToast } from "@/lib/useToast";
 import { invalidateRooms } from "./queries";
 import { ROOM_STATUSES, type RoomStatus, takesDate } from "./roomForm";
 
@@ -37,6 +37,7 @@ export function RoomStatusBadge({ status }: { status: RoomStatus }) {
 /** The status badge, which opens a menu to change it for those allowed to. */
 export function RoomStatusMenu({ room }: { room: Room }) {
   const { t } = useI18n();
+  const toast = useToast();
   const errorMessage = useErrorMessage();
   const { workspace, can } = useWorkspace();
   const queryClient = useQueryClient();

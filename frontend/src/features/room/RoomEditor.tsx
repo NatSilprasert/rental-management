@@ -2,13 +2,13 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { Room } from "@/lib/api/generated/model";
 import { useListRooms, useUpdateRoom, useUpdateRoomStatus } from "@/lib/api/generated/rooms/rooms";
 import { useErrorMessage } from "@/lib/errors";
+import { useToast } from "@/lib/useToast";
 import { invalidateRooms } from "./queries";
 import { formToRequest, type RoomForm, roomToForm, sameForm } from "./roomForm";
 import { RoomFormFields } from "./RoomFormFields";
@@ -20,6 +20,7 @@ const STATUS_FIELDS: (keyof RoomForm)[] = ["status", "availableFrom"];
 /** The room's fields with a save bar that appears once something changed. */
 export function RoomEditor({ room }: { room: Room }) {
   const { t } = useI18n();
+  const toast = useToast();
   const errorMessage = useErrorMessage();
   const { workspace, can } = useWorkspace();
   const queryClient = useQueryClient();
@@ -57,7 +58,7 @@ export function RoomEditor({ room }: { room: Room }) {
   return (
     <form
       noValidate
-      className="flex flex-col gap-6 sm:gap-8"
+      className="flex flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault();
         save();
@@ -80,7 +81,7 @@ export function RoomEditor({ room }: { room: Room }) {
       />
 
       {dirty && (
-        <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-2 rounded-xl border bg-card px-4 py-3 shadow-lg sm:px-6">
+        <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-2 rounded-xl border bg-card px-4 py-3 shadow-lg sm:px-5">
           <p className="mr-auto text-sm font-semibold">{t.rooms.unsaved}</p>
           <Button
             type="button"

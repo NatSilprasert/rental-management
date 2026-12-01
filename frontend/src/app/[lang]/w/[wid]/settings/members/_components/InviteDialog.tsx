@@ -3,7 +3,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 import { SelectField } from "@/components/SelectField";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,9 +22,11 @@ import { useErrorMessage } from "@/lib/errors";
 import { assignableRoles, roleOptions } from "@/lib/roles";
 import { formatDate } from "@/i18n/format";
 import { useI18n } from "@/i18n/I18nProvider";
+import { useToast } from "@/lib/useToast";
 
 export function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { t } = useI18n();
+  const toast = useToast();
   const errorMessage = useErrorMessage();
   const { workspace } = useWorkspace();
   const options = assignableRoles(workspace.role);
@@ -69,7 +70,7 @@ export function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChan
               <DialogTitle>{t.inviteDialog.title(workspace.name)}</DialogTitle>
               <DialogDescription>{t.inviteDialog.description}</DialogDescription>
             </DialogHeader>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="invite-email">{t.inviteDialog.email}</Label>
               <Input
                 id="invite-email"
@@ -81,7 +82,7 @@ export function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-1.5">
               <Label htmlFor="invite-role">{t.inviteDialog.role}</Label>
               <SelectField id="invite-role" value={role} options={roleOptions(t, options)} onChange={setRole} />
             </div>

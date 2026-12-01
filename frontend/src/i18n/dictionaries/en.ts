@@ -18,6 +18,11 @@ export const en = {
     language: "Language",
     loading: "Loading",
   },
+  toast: {
+    success: "Success",
+    error: "Action failed",
+    warning: "Heads up",
+  },
   errors: {
     generic: "Something went wrong. Please try again.",
     /** The API answers in English, so there is nothing to translate here. */

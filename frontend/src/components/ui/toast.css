@@ -1,0 +1,117 @@
+/* Toasts: a rounded white card with a tinted status dot, a heading over the
+   message and a quiet close button. These rules sit outside Tailwind's layers
+   because sonner's own styles do, and would win otherwise. */
+
+[data-sonner-toaster].toaster {
+  font-family: var(--font-latin), var(--font-thai), ui-sans-serif, system-ui, sans-serif;
+}
+
+.toaster .app-toast {
+  --toast-accent: var(--primary);
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: var(--width);
+  padding: 12px 44px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--toast-shadow);
+}
+
+.toaster .app-toast[data-type="success"] {
+  --toast-accent: var(--toast-success);
+}
+
+.toaster .app-toast[data-type="error"] {
+  --toast-accent: var(--toast-error);
+}
+
+.toaster .app-toast[data-type="warning"] {
+  --toast-accent: var(--toast-warning);
+}
+
+.toaster .app-toast:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Cards stacked behind the front one show only their edge. */
+.toaster .app-toast[data-expanded="false"][data-front="false"] > * {
+  opacity: 0;
+}
+
+.toaster .app-toast [data-icon] {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--toast-accent) 14%, var(--popover));
+  color: var(--toast-accent);
+  font-size: var(--type-xs);
+  font-weight: 700;
+}
+
+.toaster .app-toast [data-icon] svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.5;
+}
+
+.toaster .app-toast [data-content] {
+  flex: 1;
+  min-width: 0;
+}
+
+.toaster .app-toast [data-title] {
+  font-size: var(--type-sm);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.toaster .app-toast [data-description] {
+  color: var(--muted-foreground);
+  font-size: var(--type-xs);
+  line-height: 1.5;
+}
+
+.toaster .app-toast [data-close-button] {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  color: var(--toast-close);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.toaster .app-toast [data-close-button]:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.toaster .app-toast [data-close-button]:focus-visible {
+  outline: 2px solid var(--ring);
+}
+
+.toaster .app-toast [data-close-button] svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* sonner's phone width: full width less its side offsets. */
+@media (max-width: 600px) {
+  [data-sonner-toaster].toaster .app-toast {
+    width: calc(100% - var(--mobile-offset-left) * 2);
+  }
+}

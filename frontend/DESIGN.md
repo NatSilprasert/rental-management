@@ -89,6 +89,17 @@ Body is 16px, weight 500. Headings and anything emphasised are weight 600. There
 | `text-sm` | 14 / 21 | 13 / 19 | Buttons, navigation, captions |
 | `text-xs` | 12 / 18 | 12 / 18 | Badges, smallest labels |
 
+**The workspace is smaller.** Under `/w/[wid]` body text is the size of the sidebar's labels, from 640px up. `useCompactType` sets `data-type="compact"` on `<html>`, so dialogs and menus match; sign-in, onboarding and invitations keep the sizes above. Phones are the same everywhere.
+
+| In the workspace, from 640px | Size |
+|---|---|
+| `text-3xl` | 24 / 35 |
+| `text-2xl` (page title) | 20 / 29 |
+| `text-xl` (section title), `text-lg` | 16 |
+| `text-base`, `text-sm`, field text | 14 / 21 |
+| `lg` controls and form fields | 40px |
+| `default` and `sm` controls | 36px |
+
 Sizes switch through the `--type-*` and `--control-*` variables in `globals.css`, so write one utility and don't add `sm:text-…` for it. Controls are 30 / 34 / 38px on phones. Text in form fields is `--type-field`: 14px on phones, except iOS where it stays 16px so the page doesn't zoom on focus. The sign-in page sets `data-type="fixed"` and keeps the larger sizes everywhere. On phones, side padding drops to 16px and gaps tighten.
 
 ## Writing
@@ -129,7 +140,7 @@ Thai and English, each under its own path: `/th/…` and `/en/…`. Paths in thi
 
 Icon buttons (`icon`, `icon-sm`, `icon-lg`) are squares of the same heights.
 
-- **Form fields** (input and select) share one look from `components/ui/styles.ts`: 48px, `rounded-md`, 1px `input` border, 12px side padding, 16px text; blue border and ring on focus. `size="sm"` select is 36px.
+- **Form fields** (input and select) share one look from `components/ui/styles.ts`: 48px, `rounded-md`, 1px `input` border, 12px side padding, 16px text (smaller in the workspace, see Typography); blue border and ring on focus. `size="sm"` select is 36px.
 - **Dropdowns** (menus, submenus, select lists) share one panel (`rounded-xl`, 1px `border`, 6px padding) and one row style (14px, `rounded-md`, `accent` highlight, blue check on the chosen one). Menus are 224–288px wide, or as wide as their trigger; select lists match the field.
 - **Choosing one value**: use `<SelectField options={…}>`; for the same choices inside a menu, render `OptionLabel` in radio items. Don't restyle dropdowns where you use them.
 - **Badge**: `rounded-sm`, padding 4px 10px, 12px semibold; on phones 2px 6px and 11px. In a list row they sit on one line beside a truncated name, with shorter wording if needed ("Pending").
@@ -137,9 +148,10 @@ Icon buttons (`icon`, `icon-sm`, `icon-lg`) are squares of the same heights.
 ## Layout and spacing
 
 - The page is `bg-surface` (set on `body`). Anything that groups content sits on `bg-card`.
-- Cards and lists: `rounded-xl border bg-card` (1px; flatter than Smoobu on purpose). Padding 24px vertical, 32px horizontal (24px on small screens). The `Card` component already does this.
-- List rows: `px-6 sm:px-8 py-4` (`py-5` for large single-line rows).
-- Workspace pages use the full width beside the sidebar, with `px-4 py-4` on phones and `md:px-6 sm:py-4` above.
+- Cards, lists and dialogs: `rounded-xl border bg-card` (1px; flatter than Smoobu on purpose). Padding 16px, 20px from 640px (`p-4 sm:p-5`). The `Card` and `Dialog` components already do this.
+- List rows: `px-4 sm:px-5 py-3` (`py-2` for table rows).
+- Gaps: 20px between sections (`gap-5`), 16px between a page title and its content (`gap-4`), 12px between a section heading and its card and between form fields (`gap-3`), 6px between a label and its field (`gap-1.5`).
+- Workspace pages use the full width beside the sidebar, with `px-4 py-4` on phones, `sm:py-6` (24px top and bottom) and `md:px-6` above.
 
 ## Workspace layout
 
@@ -153,7 +165,7 @@ Everything under `/w/[wid]` has a sidebar on the left and a top bar over the con
 - Middle: items 40px high, `rounded-lg`, 18px icon and 14px label. Selected: `bg-sidebar-accent text-sidebar-accent-foreground` (7.1:1) with a 4px `sidebar-primary` bar on the sidebar edge. Unbuilt pages are dimmed and tagged "Soon". Main pages at the top, Settings at the bottom.
 - Bottom, under a divider: workspace switcher, a bordered `rounded-lg` row with a 32px `bg-secondary rounded-md` building-icon tile, name, your role and an up/down chevron. Its menu opens upward with the workspaces and "New workspace".
 
-**Top bar** (56px, 64px from `lg`; controls are 36px; `bg-card` with a bottom border, `px-4` so it lines up with the page content)
+**Top bar** (56px, 64px from `lg`; controls are 36px; `bg-card` with a bottom border, `px-4`, `md:px-6`, so it lines up with the page content)
 
 - Left: pill search box with the shortcut hint (an icon button below `sm`). It jumps to pages and workspaces; ⌘K or Ctrl+K opens it.
 - Right: the language button, notifications (outline round icon button) and the account menu.
@@ -193,13 +205,14 @@ Two columns from `lg` up on `bg-card`; only the form on smaller screens.
 ## Components
 
 - **Cursor**: everything clickable shows `cursor-pointer`. `Button`, select and menu items include it, and `globals.css` covers other buttons; add it yourself to any other clickable element. Disabled controls don't.
-- **People list**: one white card, rows with inset dividers: 44px avatar, name with badges (role, status), muted email, and a "⋯" menu holding every action for that row. Members and pending invitations share the list.
+- **People list**: one white card, rows with inset dividers: 36px avatar, name with badges (role, status), muted email, and a "⋯" menu holding every action for that row. Members and pending invitations share the list.
 - **Settings page**: each section is a `text-xl` heading with one muted line, then a card of rows (`SettingRow`: title and help on the left, control on the right, stacked on small screens). Save and Cancel sit in the card's `bg-muted/50` footer. Destructive actions go last, under "Danger zone", in a card with a faint destructive border.
 - **Loader**: `<Loader />`, a 40px grid of blocks rippling in blue, centred on a screen that is still loading (onboarding and the way into a workspace, through `LoadingScreen`). Nothing else shows beside it: the sidebar and top bar appear with the workspace. Content areas keep skeletons.
 - **Brand**: always `<Brand />` from `src/components/Brand.tsx`: the blue wordmark, with no icon or mark beside it.
 - **Buttons**: one `default` (primary) button per view for the main action. Use `outline` or `ghost` for the rest, `destructive` for deletion.
 - **Google sign-in**: `outline` button with the multicolour "G", never on a blue fill.
 - **Navigation**: see Workspace layout; selected tab uses `border-primary text-primary`.
+- **Toasts**: call `useToast()` (`src/lib/useToast.ts`), never sonner's `toast`. A white card, 320px wide, 20px corners, 1px `border` and a faint shadow, top centre: a 28px round dot tinted with the status colour around its glyph, a semibold 14px heading that says how it went over a muted 12px message, and a grey close button. No countdown bar. Colours are the `--toast-*` tokens; they carry no text, as the heading says the status. Styles are in `components/ui/toast.css`.
 - **Status**: never rely on colour alone; pair it with a label. Room statuses: available `success`, reserved `warning`, occupied `secondary`, under repair `destructive`, not for rent `muted`. Where the member may change it, the badge opens a menu.
 - **Record pages** (a room): sections like the settings page, but each card holds a grid of labelled fields (3 columns from `lg`). One form for the page; a sticky bar with "Discard" and "Save" appears only when something changed.
 - **Adding a record** with many fields: one large dialog (`max-w-4xl`) with the same sections stacked under small headings, a scrolling body and a fixed footer.

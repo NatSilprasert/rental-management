@@ -31,12 +31,15 @@
 
   --palette-green-10: #c9ffc4;
   --palette-green-40: #3bd02f;
+  --palette-green-45: #5bd39b;
   --palette-green-70: #0e6027;
   --palette-lime-10: #f2ffbd;
+  --palette-red-45: #ec7a75;
   --palette-red-65: #ba1b23;
   --palette-purple-10: #e8daff;
   --palette-purple-70: #6929c4;
   --palette-orange-10: #ffe9b8;
+  --palette-orange-45: #f0a63a;
   --palette-orange-70: #8a4b00;
 
   /* ---- 2. semantic ---- */
@@ -71,6 +74,13 @@
   --border: var(--palette-gray-30);
   --input: var(--palette-gray-30); /* form field border, as light as other borders */
   --ring: var(--palette-blue-60);
+
+  /* toasts: status colours are for the icon only, never text */
+  --toast-success: var(--palette-green-45);
+  --toast-error: var(--palette-red-45);
+  --toast-warning: var(--palette-orange-45);
+  --toast-close: var(--palette-gray-50);
+  --toast-shadow: 0 4px 16px color-mix(in srgb, var(--palette-gray-90) 8%, transparent);
 
   --chart-1: var(--palette-blue-60);
   --chart-2: var(--palette-blue-80);
@@ -139,9 +149,36 @@
   }
 }
 
+/* The workspace is a working tool: from 640px its body text is the size of the
+   sidebar's labels (14px) and the rest steps down with it. Set on <html> by
+   WorkspaceShell so dialogs and menus, which render in <body>, match. */
+@media (width >= 40rem) {
+  :root[data-type="compact"] {
+    --control-md: 36px;
+    --control-lg: 40px;
+    --type-field: 14px;
+
+    --type-base: 14px;
+    --type-base-lh: 21px;
+    --type-lg: 16px;
+    --type-lg-lh: 23px;
+    --type-xl: 16px;
+    --type-xl-lh: 24px;
+    --type-2xl: 20px;
+    --type-2xl-lh: 29px;
+    --type-3xl: 24px;
+    --type-3xl-lh: 35px;
+  }
+}
+
 /* iOS Safari zooms the page when a field with text under 16px is focused, so
-   iPhones keep 16px. This query only matches on iOS. */
+   iPhones keep 16px, and so does the workspace on iPads. This query only
+   matches on iOS. */
 @supports (-webkit-touch-callout: none) {
+  :root[data-type="compact"] {
+    --type-field: 16px;
+  }
+
   @media (width < 40rem) {
     :root {
       --type-field: 16px;

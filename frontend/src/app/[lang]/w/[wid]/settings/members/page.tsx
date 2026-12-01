@@ -15,8 +15,8 @@ export default function MembersPage() {
   const canManage = can("members:manage");
 
   return (
-    <div className="flex flex-col gap-6 sm:gap-8">
-      <section className="flex flex-col gap-3 sm:gap-5">
+    <div className="flex flex-col gap-5">
+      <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-xl font-semibold">{t.members.title}</h2>

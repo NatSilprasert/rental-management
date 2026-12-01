@@ -15,6 +15,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { Sidebar } from "./Sidebar";
 import { useSidebarCollapsed } from "./sidebarState";
 import { TopBar } from "./TopBar";
+import { useCompactType } from "./useCompactType";
 
 export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const { t } = useI18n();
@@ -24,6 +25,8 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const [collapsed, toggleCollapsed] = useSidebarCollapsed();
   const { data: workspace, error } = useGetWorkspace(wid);
   const loadedId = workspace?.id;
+
+  useCompactType();
 
   useEffect(() => {
     if (loadedId) rememberWorkspace(loadedId);
@@ -59,7 +62,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar pathname={pathname} />
-          <main className="w-full flex-1 px-4 py-4 sm:py-6 md:px-8">{children}</main>
+          <main className="w-full flex-1 px-4 py-4 sm:py-6 md:px-6">{children}</main>
         </div>
       </div>
     </WorkspaceProvider>

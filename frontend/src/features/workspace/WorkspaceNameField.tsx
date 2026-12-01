@@ -8,7 +8,7 @@ export function WorkspaceNameField({ value, onChange }: { value: string; onChang
   const { t } = useI18n();
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-1.5">
       <Label htmlFor="new-ws-name">{t.workspace.name}</Label>
       <Input
         id="new-ws-name"

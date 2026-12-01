@@ -3,7 +3,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { CopyIcon } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,10 +15,12 @@ import {
 import { useErrorMessage } from "@/lib/errors";
 import { formatDate } from "@/i18n/format";
 import { useI18n } from "@/i18n/I18nProvider";
+import { useToast } from "@/lib/useToast";
 import { SettingRow } from "./SettingRow";
 
 export function WorkspaceDetails() {
   const { locale, t } = useI18n();
+  const toast = useToast();
   const errorMessage = useErrorMessage();
   const { workspace, can } = useWorkspace();
   const [name, setName] = useState(workspace.name);
@@ -57,7 +58,7 @@ export function WorkspaceDetails() {
         if (canSave) update.mutate({ wid: workspace.id, data: { name } });
       }}
     >
-      <div className="divide-y px-4 sm:px-8">
+      <div className="divide-y px-4 sm:px-5">
         <SettingRow title={t.general.name} description={t.general.nameHint} htmlFor="ws-name">
           <Input
             id="ws-name"
@@ -90,7 +91,7 @@ export function WorkspaceDetails() {
         </SettingRow>
       </div>
 
-      <div className="flex min-h-16 sm:min-h-18 flex-wrap items-center justify-end gap-2 border-t bg-muted/50 px-4 py-3 sm:px-8">
+      <div className="flex min-h-14 flex-wrap items-center justify-end gap-2 border-t bg-muted/50 px-4 py-2 sm:px-5">
         {canEdit ? (
           <>
             {changed && (

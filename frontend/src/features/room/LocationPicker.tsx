@@ -139,7 +139,7 @@ export function LocationPicker({
 
   return (
     <div className="flex flex-col gap-3">
-      <div ref={box} className="relative flex flex-col gap-2">
+      <div ref={box} className="relative flex flex-col gap-1.5">
         <Label htmlFor={id}>{t.rooms.fields.address}</Label>
         <div className="relative">
           <Input

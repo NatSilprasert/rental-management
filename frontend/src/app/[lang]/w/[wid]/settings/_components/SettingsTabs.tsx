@@ -16,13 +16,13 @@ export function SettingsTabs() {
   ];
 
   return (
-    <div className="flex gap-6 border-b text-base font-semibold">
+    <div className="flex gap-5 border-b text-base font-semibold">
       {tabs.map((tab) => (
         <Link
           key={tab.href}
           href={tab.href}
           className={cn(
-            "-mb-px border-b-2 border-transparent pb-3 text-muted-foreground hover:text-foreground",
+            "-mb-px border-b-2 border-transparent pb-2 text-muted-foreground hover:text-foreground",
             pathname === tab.href && "border-primary text-primary hover:text-primary",
           )}
         >

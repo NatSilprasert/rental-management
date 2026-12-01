@@ -16,8 +16,8 @@ export function MemberListItem({
   actions: React.ReactNode;
 }) {
   return (
-    <li className="flex items-center gap-3 py-3 sm:gap-4 sm:py-4">
-      <Avatar className="size-9 sm:size-11">
+    <li className="flex items-center gap-3 py-3">
+      <Avatar className="size-9">
         <AvatarImage src={avatarUrl || undefined} alt="" />
         <AvatarFallback>{initials(name)}</AvatarFallback>
       </Avatar>

@@ -20,12 +20,12 @@ export function RoomsTable({ rooms }: { rooms: Room[] }) {
       <Table className="text-base">
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead className="pl-4 sm:pl-8">{c.room}</TableHead>
+            <TableHead className="pl-4 sm:pl-5">{c.room}</TableHead>
             <TableHead className="max-md:hidden">{c.project}</TableHead>
             <TableHead className="max-sm:hidden">{c.type}</TableHead>
             <TableHead className="max-lg:hidden">{c.size}</TableHead>
             <TableHead className="max-sm:hidden">{c.rent}</TableHead>
-            <TableHead className="pr-4 sm:pr-8">{c.status}</TableHead>
+            <TableHead className="pr-4 sm:pr-5">{c.status}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -33,7 +33,7 @@ export function RoomsTable({ rooms }: { rooms: Room[] }) {
             const place = t.rooms.buildingFloor(room.building, room.floor);
             return (
               <TableRow key={room.id} className="relative">
-                <TableCell className="py-3 pl-4 sm:pl-8">
+                <TableCell className="py-2 pl-4 sm:pl-5">
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted text-muted-foreground">
                       {room.photos[0] ? (
@@ -72,7 +72,7 @@ export function RoomsTable({ rooms }: { rooms: Room[] }) {
                     "–"
                   )}
                 </TableCell>
-                <TableCell className="pr-4 sm:pr-8">
+                <TableCell className="pr-4 sm:pr-5">
                   {/* Above the row's link, so it opens its own menu. */}
                   <div className="relative z-10 w-fit">
                     <RoomStatusMenu room={room} />
@@ -90,7 +90,7 @@ export function RoomsTable({ rooms }: { rooms: Room[] }) {
 /** A card with a title, one line and an optional action, for lists with nothing in them. */
 export function EmptyState({ title, text, action }: { title: string; text: string; action?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-1 rounded-xl border bg-card px-4 py-10 text-center sm:px-8">
+    <div className="flex flex-col items-center gap-1 rounded-xl border bg-card px-4 py-8 text-center sm:px-5">
       <p className="text-xl font-semibold">{title}</p>
       <p className="text-base text-muted-foreground">{text}</p>
       {action && <div className="mt-4">{action}</div>}

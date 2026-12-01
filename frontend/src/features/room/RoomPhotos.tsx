@@ -2,12 +2,12 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { toast } from "sonner";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { Room } from "@/lib/api/generated/model";
 import { useRemoveRoomPhoto, useReorderRoomPhotos } from "@/lib/api/generated/rooms/rooms";
 import { useErrorMessage } from "@/lib/errors";
+import { useToast } from "@/lib/useToast";
 import { MAX_PHOTOS, PhotoGrid } from "./PhotoGrid";
 import { invalidateRooms } from "./queries";
 import { takeWhatFits, uploadPhotos } from "./uploadPhotos";
@@ -15,6 +15,7 @@ import { takeWhatFits, uploadPhotos } from "./uploadPhotos";
 /** A saved room's photos: changes are saved straight away. */
 export function RoomPhotos({ room }: { room: Room }) {
   const { t } = useI18n();
+  const toast = useToast();
   const errorMessage = useErrorMessage();
   const { workspace, can } = useWorkspace();
   const queryClient = useQueryClient();

@@ -1,14 +1,15 @@
 "use client";
 
 import { CopyIcon } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { OnboardingLink } from "@/lib/api/generated/model";
 import { useI18n } from "@/i18n/I18nProvider";
+import { useToast } from "@/lib/useToast";
 
 /** Links just created. The server only returns each one once. */
 export function InviteLinks({ links }: { links: OnboardingLink[] }) {
   const { t } = useI18n();
+  const toast = useToast();
   const copy = async (url: string) => {
     try {
       await navigator.clipboard.writeText(url);

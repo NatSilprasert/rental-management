@@ -12,7 +12,7 @@ export function TopBar({ pathname }: { pathname: string }) {
 
   return (
     <header className="sticky top-0 z-40 h-14 shrink-0 border-b bg-card lg:h-16">
-      <div className="flex h-full w-full items-center gap-3 px-4 md:px-8">
+      <div className="flex h-full w-full items-center gap-3 px-4 md:px-6">
         <div className="flex min-w-0 items-center gap-2 lg:hidden">
           {/* Remounting on navigation closes the drawer. */}
           <MobileSidebar key={pathname} />

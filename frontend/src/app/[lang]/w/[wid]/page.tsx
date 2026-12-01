@@ -10,13 +10,13 @@ export default function WorkspaceOverviewPage() {
   const { workspace, can } = useWorkspace();
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-6">
+    <div className="flex flex-col gap-4">
       <div>
         <h1 className="text-2xl font-semibold">{workspace.name}</h1>
         <p className="text-base text-muted-foreground">{t.overview.signedInAs(t.roles.label[workspace.role])}</p>
       </div>
 
-      <div className="rounded-xl border bg-card px-4 py-4 sm:px-8 sm:py-6">
+      <div className="rounded-xl border bg-card p-4 sm:p-5">
         <p className="text-xl font-semibold">{t.overview.comingTitle}</p>
         <p className="mt-1 text-base text-muted-foreground">
           {t.overview.comingText}

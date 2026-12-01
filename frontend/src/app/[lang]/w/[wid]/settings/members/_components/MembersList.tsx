@@ -2,7 +2,6 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { toast } from "sonner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,6 +33,7 @@ import { useErrorMessage } from "@/lib/errors";
 import { outranks } from "@/lib/roles";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useRouter } from "@/i18n/navigation";
+import { useToast } from "@/lib/useToast";
 import { InvitationRows } from "./InvitationRows";
 import { MemberListItem } from "./MemberListItem";
 import { RoleSubMenu } from "./RoleSubMenu";
@@ -41,6 +41,7 @@ import { RowMenu } from "./RowMenu";
 
 export function MembersList() {
   const { t } = useI18n();
+  const toast = useToast();
   const errorMessage = useErrorMessage();
   const { workspace, can } = useWorkspace();
   const { data: me } = useGetMe();
@@ -86,7 +87,7 @@ export function MembersList() {
 
   return (
     <>
-      <div className="rounded-xl border bg-card px-4 sm:px-8">
+      <div className="rounded-xl border bg-card px-4 sm:px-5">
         <ul className="divide-y">
           {members.map((m) => {
             const self = m.user.id === me?.id;

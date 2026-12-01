@@ -46,7 +46,7 @@ export function RoomFormFields({
   const text = (field: TextField, opts: { hint?: string; placeholder?: string; numeric?: "decimal" | "numeric"; date?: boolean; wide?: boolean; list?: string } = {}) => {
     const id = `room-${field}`;
     return (
-      <div className={cn("flex flex-col gap-2", opts.wide && "sm:col-span-2")}>
+      <div className={cn("flex flex-col gap-1.5", opts.wide && "sm:col-span-2")}>
         <Label htmlFor={id}>{f[field]}</Label>
         <Input
           id={id}
@@ -66,7 +66,7 @@ export function RoomFormFields({
   };
 
   const choice = <K extends "type" | "status">(field: K, options: { value: RoomForm[K]; label: string }[]) => (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-1.5">
       <Label htmlFor={`room-${field}`}>{f[field]}</Label>
       <SelectField
         id={`room-${field}`}
@@ -80,7 +80,7 @@ export function RoomFormFields({
 
   const section = (key: Section, children: React.ReactNode, grid = true) => {
     const s = t.rooms.sections[key];
-    const body = grid ? <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">{children}</div> : children;
+    const body = grid ? <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">{children}</div> : children;
     if (variant === "dialog") {
       return (
         <section className="flex flex-col gap-3">
@@ -93,18 +93,18 @@ export function RoomFormFields({
       );
     }
     return (
-      <section className="flex flex-col gap-3 sm:gap-5">
+      <section className="flex flex-col gap-3">
         <div>
           <h2 id={`section-${key}`} className="text-xl font-semibold">{s.title}</h2>
           <p className="text-base text-muted-foreground">{s.text}</p>
         </div>
-        <div className="rounded-xl border bg-card px-4 py-4 sm:px-8 sm:py-6">{body}</div>
+        <div className="rounded-xl border bg-card p-4 sm:p-5">{body}</div>
       </section>
     );
   };
 
   return (
-    <div className={cn("flex flex-col", variant === "dialog" ? "gap-6" : "gap-6 sm:gap-8")}>
+    <div className={"flex flex-col gap-5"}>
       {photos && section("photos", photos, false)}
       {section(
         "info",

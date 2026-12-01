@@ -97,6 +97,11 @@ export const th: Dictionary = {
     language: "ภาษา",
     loading: "กำลังโหลด",
   },
+  toast: {
+    success: "สำเร็จ",
+    error: "ทำรายการไม่สำเร็จ",
+    warning: "โปรดทราบ",
+  },
   errors: {
     generic: "เกิดข้อผิดพลาด กรุณาลองใหม่",
     fromApi,

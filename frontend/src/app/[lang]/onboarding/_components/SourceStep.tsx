@@ -1,6 +1,5 @@
 "use client";
 
-import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api/fetcher";
 import { CompleteOnboardingRequestSource as Source, type OnboardingResult } from "@/lib/api/generated/model";
@@ -8,6 +7,7 @@ import { useCompleteOnboarding } from "@/lib/api/generated/onboarding/onboarding
 import { useErrorMessage } from "@/lib/errors";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useRouter } from "@/i18n/navigation";
+import { useToast } from "@/lib/useToast";
 import { filledInvites } from "./invites";
 import { StepLayout } from "./StepLayout";
 import type { Draft } from "./useDraft";
@@ -26,6 +26,7 @@ export function SourceStep({
   onDone: (result: OnboardingResult) => void;
 }) {
   const { t } = useI18n();
+  const toast = useToast();
   const errorMessage = useErrorMessage();
   const router = useRouter();
   const { source, detail } = draft;

@@ -1,45 +1,32 @@
 "use client"
 
-import { useTheme } from "next-themes"
+import type { CSSProperties } from "react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
-import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
+import { CheckIcon, Loader2Icon, XIcon } from "lucide-react"
+import { useI18n } from "@/i18n/I18nProvider"
+import { cn } from "@/lib/utils"
+import "./toast.css"
 
-const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
+const Toaster = ({ className, ...props }: ToasterProps) => {
+  const { t } = useI18n()
 
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
-      className="toaster group"
+      className={cn("toaster", className)}
+      closeButton
       icons={{
-        success: (
-          <CircleCheckIcon className="size-4" />
-        ),
-        info: (
-          <InfoIcon className="size-4" />
-        ),
-        warning: (
-          <TriangleAlertIcon className="size-4" />
-        ),
-        error: (
-          <OctagonXIcon className="size-4" />
-        ),
-        loading: (
-          <Loader2Icon className="size-4 animate-spin" />
-        ),
+        success: <CheckIcon />,
+        error: <XIcon />,
+        warning: <span aria-hidden>!</span>,
+        info: <span aria-hidden>i</span>,
+        loading: <Loader2Icon className="animate-spin" />,
+        close: <XIcon />,
       }}
-      style={
-        {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
-        } as React.CSSProperties
-      }
+      style={{ "--width": "320px" } as CSSProperties}
       toastOptions={{
-        classNames: {
-          toast: "cn-toast",
-        },
+        unstyled: true,
+        closeButtonAriaLabel: t.common.close,
+        classNames: { toast: "app-toast" },
       }}
       {...props}
     />

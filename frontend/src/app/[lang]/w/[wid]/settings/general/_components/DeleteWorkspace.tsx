@@ -2,7 +2,6 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { toast } from "sonner";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,10 +20,12 @@ import { getListWorkspacesQueryKey, useDeleteWorkspace } from "@/lib/api/generat
 import { useErrorMessage } from "@/lib/errors";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useRouter } from "@/i18n/navigation";
+import { useToast } from "@/lib/useToast";
 import { SettingRow } from "./SettingRow";
 
 export function DeleteWorkspace() {
   const { t } = useI18n();
+  const toast = useToast();
   const errorMessage = useErrorMessage();
   const { workspace } = useWorkspace();
   const [confirm, setConfirm] = useState("");
@@ -42,7 +43,7 @@ export function DeleteWorkspace() {
   });
 
   return (
-    <div className="rounded-xl border border-destructive/30 bg-card px-4 sm:px-8">
+    <div className="rounded-xl border border-destructive/30 bg-card px-4 sm:px-5">
       <SettingRow
         title={t.general.delete}
         description={t.general.deleteHint}

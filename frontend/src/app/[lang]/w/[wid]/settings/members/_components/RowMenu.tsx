@@ -1,7 +1,6 @@
 "use client";
 
 import { CopyIcon, EllipsisIcon } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -10,10 +9,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useI18n } from "@/i18n/I18nProvider";
+import { useToast } from "@/lib/useToast";
 
 /** The "⋯" menu at the end of a row. Every row can copy its email; pass the rest as children. */
 export function RowMenu({ name, email, children }: { name: string; email: string; children?: React.ReactNode }) {
   const { t } = useI18n();
+  const toast = useToast();
   const copyEmail = async () => {
     try {
       await navigator.clipboard.writeText(email);
