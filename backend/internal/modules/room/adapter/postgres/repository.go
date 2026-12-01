@@ -100,12 +100,6 @@ func (r *Repository) LockRoom(ctx context.Context, workspaceID, id uuid.UUID) er
 	return database.MapError("room.LockRoom", err)
 }
 
-func (r *Repository) CountPhotos(ctx context.Context, roomID uuid.UUID) (int, error) {
-	var n int64
-	err := database.Conn(ctx, r.db).Model(&Photo{}).Where("room_id = ?", roomID).Count(&n).Error
-	return int(n), database.MapError("room.CountPhotos", err)
-}
-
 func (r *Repository) AddPhoto(ctx context.Context, p *entity.Photo) error {
 	db := database.Conn(ctx, r.db)
 	var next int

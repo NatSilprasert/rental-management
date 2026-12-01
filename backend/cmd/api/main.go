@@ -22,7 +22,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
 
@@ -39,7 +38,6 @@ import (
 	onboardingservice "rental-management/backend/internal/modules/onboarding/service"
 	roompg "rental-management/backend/internal/modules/room/adapter/postgres"
 	roomrest "rental-management/backend/internal/modules/room/adapter/rest"
-	roomport "rental-management/backend/internal/modules/room/port"
 	roomservice "rental-management/backend/internal/modules/room/service"
 	userpg "rental-management/backend/internal/modules/user/adapter/postgres"
 	workspacepg "rental-management/backend/internal/modules/workspace/adapter/postgres"
@@ -47,12 +45,8 @@ import (
 	workspaceservice "rental-management/backend/internal/modules/workspace/service"
 	"rental-management/backend/internal/platform/database"
 	"rental-management/backend/internal/platform/httpx"
-	localstorage "rental-management/backend/internal/platform/storage/local"
 	s3storage "rental-management/backend/internal/platform/storage/s3"
 )
-
-// filesPath is where the API serves locally stored uploads.
-const filesPath = "/api/files"
 
 func main() {
 	if err := run(); err != nil {
@@ -100,7 +94,11 @@ func run() error {
 		slog.Warn("GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET not set: Google sign-in is disabled")
 	}
 
-	photoStorage, localFiles, err := openStorage(cfg)
+	sc := cfg.Storage
+	photoStorage, err := s3storage.New(s3storage.Config{
+		Endpoint: sc.S3Endpoint, Region: sc.S3Region, Bucket: sc.S3Bucket,
+		AccessKeyID: sc.S3AccessKeyID, SecretAccessKey: sc.S3SecretAccessKey, PublicURL: sc.S3PublicURL,
+	})
 	if err != nil {
 		return err
 	}
@@ -124,10 +122,6 @@ func run() error {
 	healthHandler.RegisterRoutes(r)
 	if !cfg.IsProduction() {
 		r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
-	}
-
-	if localFiles != nil {
-		r.GET(filesPath+"/*path", gin.WrapH(http.StripPrefix(filesPath, localFiles.Handler())))
 	}
 
 	// Access levels: each group adds one guard on top of the previous one.
@@ -171,24 +165,6 @@ func run() error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	return srv.Shutdown(shutdownCtx)
-}
-
-// openStorage picks where photos are kept. localFiles is set only for the
-// local driver, whose files the API itself must serve.
-func openStorage(cfg config.Config) (photos roomport.PhotoStorage, localFiles *localstorage.Storage, err error) {
-	sc := cfg.Storage
-	if sc.Driver == "s3" {
-		s, err := s3storage.New(s3storage.Config{
-			Endpoint: sc.S3Endpoint, Region: sc.S3Region, Bucket: sc.S3Bucket,
-			AccessKeyID: sc.S3AccessKeyID, SecretAccessKey: sc.S3SecretAccessKey, PublicURL: sc.S3PublicURL,
-		})
-		return s, nil, err
-	}
-	if cfg.IsProduction() {
-		slog.Warn("STORAGE_DRIVER=local in production: photos are kept on this server's disk only")
-	}
-	s, err := localstorage.New(sc.LocalDir, filesPath)
-	return s, s, err
 }
 
 func setupLogger(cfg config.Config) {

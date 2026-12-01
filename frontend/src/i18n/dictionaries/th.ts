@@ -42,6 +42,7 @@ const API_ERRORS: Record<string, string> = {
   "Upload a JPEG, PNG or WebP image": "กรุณาอัปโหลดรูป JPEG, PNG หรือ WebP",
   "The photo is larger than 10 MB": "รูปใหญ่เกิน 10 MB",
   "Choose a photo to upload": "กรุณาเลือกรูปที่จะอัปโหลด",
+  "The upload didn't finish, try again": "อัปโหลดไม่สำเร็จ กรุณาลองอีกครั้ง",
   "A room can have up to 20 photos": "ห้องหนึ่งมีรูปได้สูงสุด 20 รูป",
   "The photos changed, reload and try again": "รูปมีการเปลี่ยนแปลง กรุณาโหลดหน้าใหม่แล้วลองอีกครั้ง",
   "Photo not found": "ไม่พบรูป",

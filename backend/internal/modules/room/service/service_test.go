@@ -1,10 +1,8 @@
 package service_test
 
 import (
-	"bytes"
 	"context"
-	"os"
-	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -22,7 +20,7 @@ import (
 	"rental-management/backend/internal/platform/apperr"
 	"rental-management/backend/internal/platform/database"
 	"rental-management/backend/internal/platform/dbtest"
-	localstorage "rental-management/backend/internal/platform/storage/local"
+	"rental-management/backend/internal/platform/storage"
 )
 
 // setup returns the service and two workspaces, to check neither can reach the other's rooms.
@@ -31,8 +29,60 @@ func setup(t *testing.T) (*service.Service, uuid.UUID, uuid.UUID) {
 	return svc, a, b
 }
 
-// setupWithFiles also returns the directory photos are stored in.
-func setupWithFiles(t *testing.T) (*service.Service, uuid.UUID, uuid.UUID, string) {
+// memory stands in for the bucket: files by key, with uploads put in directly.
+type memory struct{ files map[string]memoryFile }
+
+type memoryFile struct {
+	body    []byte
+	version int
+}
+
+func (m *memory) PresignPut(_ context.Context, key, contentType string, _ int64, _ time.Duration) (storage.Upload, error) {
+	return storage.Upload{URL: key, Headers: map[string]string{"Content-Type": contentType}}, nil
+}
+
+// put sends bytes to an upload URL, as the browser does.
+func (m *memory) put(url string, body []byte) {
+	m.files[url] = memoryFile{body: body, version: m.files[url].version + 1}
+}
+
+func (m *memory) Stat(_ context.Context, key string) (storage.Object, error) {
+	f, ok := m.files[key]
+	if !ok {
+		return storage.Object{}, storage.ErrNotFound
+	}
+	return storage.Object{Size: int64(len(f.body)), Version: strconv.Itoa(f.version)}, nil
+}
+
+func (m *memory) ReadStart(_ context.Context, key string, n int) ([]byte, error) {
+	f, ok := m.files[key]
+	if !ok {
+		return nil, storage.ErrNotFound
+	}
+	return f.body[:min(n, len(f.body))], nil
+}
+
+func (m *memory) Publish(ctx context.Context, from, to, _, version string) error {
+	obj, err := m.Stat(ctx, from)
+	if err != nil {
+		return err
+	}
+	if obj.Version != version {
+		return storage.ErrChanged
+	}
+	m.put(to, m.files[from].body)
+	return nil
+}
+
+func (m *memory) Delete(_ context.Context, key string) error {
+	delete(m.files, key)
+	return nil
+}
+
+func (m *memory) URL(key string) string { return "https://files.test/" + key }
+
+// setupWithFiles also returns the stored photos.
+func setupWithFiles(t *testing.T) (*service.Service, uuid.UUID, uuid.UUID, *memory) {
 	t.Helper()
 	ctx := context.Background()
 	db := dbtest.New(t)
@@ -50,12 +100,8 @@ func setupWithFiles(t *testing.T) (*service.Service, uuid.UUID, uuid.UUID, strin
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir := t.TempDir()
-	files, err := localstorage.New(dir, "/files")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return service.New(roompg.NewRepository(db), files, database.NewTxManager(db)), a.WorkspaceID, b.WorkspaceID, dir
+	files := &memory{files: map[string]memoryFile{}}
+	return service.New(roompg.NewRepository(db), files, database.NewTxManager(db)), a.WorkspaceID, b.WorkspaceID, files
 }
 
 func wantKind(t *testing.T, err error, kind apperr.Kind) {
@@ -156,33 +202,51 @@ func TestWorkspaceIsolation(t *testing.T) {
 }
 
 // jpeg is enough of a JPEG for content sniffing.
-func jpeg() port.PhotoUpload {
-	b := append([]byte{0xFF, 0xD8, 0xFF, 0xE0}, make([]byte, 60)...)
-	return port.PhotoUpload{Body: bytes.NewReader(b), Size: int64(len(b)), ContentType: "image/jpeg"}
+func jpeg() []byte { return append([]byte{0xFF, 0xD8, 0xFF, 0xE0}, make([]byte, 60)...) }
+
+// addPhoto does all three steps for one file that claims to be a JPEG.
+func addPhoto(t *testing.T, svc *service.Service, files *memory, ws, rid uuid.UUID, body []byte) (*entity.Room, error) {
+	t.Helper()
+	ctx := context.Background()
+	up, err := svc.CreatePhotoUpload(ctx, ws, rid, "image/jpeg", int64(len(body)))
+	if err != nil {
+		return nil, err
+	}
+	files.put(up.URL, body)
+	return svc.AddPhoto(ctx, ws, rid, up.ID)
 }
 
 func TestPhotos(t *testing.T) {
-	svc, ws, other, dir := setupWithFiles(t)
+	svc, ws, other, files := setupWithFiles(t)
 	ctx := context.Background()
 	r, err := svc.CreateRoom(ctx, ws, room("Ideo", "1203"))
 	if err != nil {
 		t.Fatal(err)
 	}
+	rid := r.ID
 
 	for i := range entity.MaxPhotos {
-		if r, err = svc.AddPhoto(ctx, ws, r.ID, jpeg()); err != nil {
+		if r, err = addPhoto(t, svc, files, ws, rid, jpeg()); err != nil {
 			t.Fatalf("photo %d: %v", i+1, err)
 		}
 	}
-	if len(r.Photos) != entity.MaxPhotos || !strings.HasPrefix(r.Photos[0].URL, "/files/workspaces/") {
+	if len(r.Photos) != entity.MaxPhotos || !strings.HasPrefix(r.Photos[0].URL, "https://files.test/workspaces/") {
 		t.Fatalf("got %d photos, first URL %q", len(r.Photos), r.Photos[0].URL)
 	}
-	_, err = svc.AddPhoto(ctx, ws, r.ID, jpeg())
+	if n := len(files.files); n != entity.MaxPhotos {
+		t.Errorf("%d files stored; pending uploads should be gone", n)
+	}
+	_, err = svc.CreatePhotoUpload(ctx, ws, rid, "image/jpeg", 10)
 	wantKind(t, err, apperr.KindValidation) // over the limit
 
 	first, last := r.Photos[0], r.Photos[len(r.Photos)-1]
-	if _, err := os.Stat(filepath.Join(dir, first.Key)); err != nil {
-		t.Fatalf("file not stored: %v", err)
+	if _, ok := files.files[first.Key]; !ok {
+		t.Fatal("file not stored")
+	}
+
+	// Adding the same upload again changes nothing.
+	if again, err := svc.AddPhoto(ctx, ws, rid, last.ID); err != nil || len(again.Photos) != entity.MaxPhotos {
+		t.Fatalf("repeated add: %v", err)
 	}
 
 	// Moving the last photo to the front makes it the cover.
@@ -190,33 +254,67 @@ func TestPhotos(t *testing.T) {
 	for _, p := range r.Photos[:len(r.Photos)-1] {
 		ids = append(ids, p.ID)
 	}
-	if r, err = svc.ReorderPhotos(ctx, ws, r.ID, ids); err != nil {
+	if r, err = svc.ReorderPhotos(ctx, ws, rid, ids); err != nil {
 		t.Fatal(err)
 	}
 	if r.Photos[0].ID != last.ID {
 		t.Errorf("cover is %v, want %v", r.Photos[0].ID, last.ID)
 	}
-	_, err = svc.ReorderPhotos(ctx, ws, r.ID, ids[1:])
+	_, err = svc.ReorderPhotos(ctx, ws, rid, ids[1:])
 	wantKind(t, err, apperr.KindValidation) // a photo missing from the order
 
-	if r, err = svc.RemovePhoto(ctx, ws, r.ID, first.ID); err != nil {
+	if r, err = svc.RemovePhoto(ctx, ws, rid, first.ID); err != nil {
 		t.Fatal(err)
 	}
 	if len(r.Photos) != entity.MaxPhotos-1 {
 		t.Errorf("%d photos after removing one", len(r.Photos))
 	}
-	if _, err := os.Stat(filepath.Join(dir, first.Key)); !os.IsNotExist(err) {
-		t.Errorf("file should be gone, stat says %v", err)
+	if _, ok := files.files[first.Key]; ok {
+		t.Error("the removed photo's file should be gone")
 	}
 
-	// Not an image.
-	text := port.PhotoUpload{Body: strings.NewReader("hello"), Size: 5, ContentType: "text/plain"}
-	_, err = svc.AddPhoto(ctx, ws, r.ID, text)
+	// Not an image, whatever it was announced as: refused and removed.
+	before := len(files.files)
+	_, err = addPhoto(t, svc, files, ws, rid, []byte("<html>not a photo</html>"))
 	wantKind(t, err, apperr.KindValidation)
+	if n := len(files.files); n != before {
+		t.Errorf("a refused upload left files behind: %d, was %d", n, before)
+	}
+
+	// Types and sizes that are never accepted get no URL.
+	for _, bad := range []struct {
+		contentType string
+		size        int64
+	}{{"text/plain", 5}, {"image/jpeg", 0}, {"image/jpeg", entity.MaxPhotoBytes + 1}} {
+		_, err = svc.CreatePhotoUpload(ctx, ws, rid, bad.contentType, bad.size)
+		wantKind(t, err, apperr.KindValidation)
+	}
+
+	// Adding before the file has arrived.
+	up, err := svc.CreatePhotoUpload(ctx, ws, rid, "image/jpeg", int64(len(jpeg())))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = svc.AddPhoto(ctx, ws, rid, up.ID)
+	wantKind(t, err, apperr.KindValidation)
+	files.put(up.URL, jpeg())
 
 	// Another workspace can't touch them.
-	_, err = svc.AddPhoto(ctx, other, r.ID, jpeg())
+	_, err = svc.CreatePhotoUpload(ctx, other, rid, "image/jpeg", 10)
 	wantKind(t, err, apperr.KindNotFound)
-	_, err = svc.RemovePhoto(ctx, other, r.ID, last.ID)
+	_, err = svc.AddPhoto(ctx, other, rid, up.ID)
 	wantKind(t, err, apperr.KindNotFound)
+	_, err = svc.RemovePhoto(ctx, other, rid, last.ID)
+	wantKind(t, err, apperr.KindNotFound)
+
+	// Nor can the upload be moved to another room.
+	second, err := svc.CreateRoom(ctx, ws, room("Ideo", "1204"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = svc.AddPhoto(ctx, ws, second.ID, up.ID)
+	wantKind(t, err, apperr.KindValidation)
+	if r, err = svc.AddPhoto(ctx, ws, rid, up.ID); err != nil || len(r.Photos) != entity.MaxPhotos {
+		t.Fatalf("adding the finished upload: %v", err)
+	}
 }

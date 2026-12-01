@@ -25,9 +25,11 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  AddRoomPhotoBody,
+  AddPhotoRequest,
   ErrorResponse,
   ListRoomsParams,
+  PhotoUpload,
+  PhotoUploadRequest,
   ReorderPhotosRequest,
   Room,
   RoomRequest,
@@ -528,33 +530,20 @@ export const useDeleteRoom = <TError = ErrorResponse,
 }
 
 /**
- * JPEG, PNG or WebP up to 10 MB; a room holds up to 20 photos.
- * @summary Add a photo to a room
+ * The file's own bytes decide whether it's accepted. A room holds up to 20 photos.
+ * @summary Add an uploaded photo to a room
  */
 export const addRoomPhoto = async (wid: string,
     rid: string,
-    addRoomPhotoBody?: AddRoomPhotoBody, options?: Parameters<typeof apiFetch>[1]): Promise<Room> => {
-    const formData = addRoomPhotoBody === undefined ? undefined : (() => {
-const formData = new FormData();
-if(addRoomPhotoBody?.file !== undefined) {
- formData.append(`file`, addRoomPhotoBody.file);
- }
-return formData;
-})();
+    addPhotoRequest: AddPhotoRequest, options?: Parameters<typeof apiFetch>[1]): Promise<Room> => {
 
-  const requestInit: { body?: unknown } & NonNullable<Parameters<typeof apiFetch>[1]> = {
-    ...options,
-    method: 'POST'
-
-
-  };
-  if (formData === undefined) {
-    delete requestInit.body;
-  } else {
-    requestInit.body = formData;
-  }
   return apiFetch<Room>(getAddRoomPhotoUrl(wid,rid),
-  requestInit
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(addPhotoRequest)
+  }
 );}
 
 
@@ -591,13 +580,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type AddRoomPhotoMutationResult = NonNullable<Awaited<ReturnType<typeof addRoomPhoto>>>
-    export type AddRoomPhotoMutationBody = AddRoomPhotoBody | undefined
+    export type AddRoomPhotoMutationBody = AddPhotoRequest
     export type AddRoomPhotoMutationError = ErrorResponse
-    export type AddRoomPhotoMutationVariables = {wid: string;rid: string;data?: AddRoomPhotoBody}
+    export type AddRoomPhotoMutationVariables = {wid: string;rid: string;data: AddPhotoRequest}
 
     /**
- * JPEG, PNG or WebP up to 10 MB; a room holds up to 20 photos.
- * @summary Add a photo to a room
+ * The file's own bytes decide whether it's accepted. A room holds up to 20 photos.
+ * @summary Add an uploaded photo to a room
  */
 export const useAddRoomPhoto = <TError = ErrorResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addRoomPhoto>>, TError,AddRoomPhotoMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
@@ -682,6 +671,84 @@ export const useReorderRoomPhotos = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getReorderRoomPhotosMutationOptions(options), queryClient);
+    }
+    export const getCreateRoomPhotoUploadUrl = (wid: string,
+    rid: string,) => {
+
+
+
+
+  return `/api/workspaces/${wid}/rooms/${rid}/photos/uploads`
+}
+
+/**
+ * JPEG, PNG or WebP up to 10 MB. PUT the file to the URL, then add it with addRoomPhoto.
+ * @summary Get a URL to upload a photo to
+ */
+export const createRoomPhotoUpload = async (wid: string,
+    rid: string,
+    photoUploadRequest: PhotoUploadRequest, options?: Parameters<typeof apiFetch>[1]): Promise<PhotoUpload> => {
+
+  return apiFetch<PhotoUpload>(getCreateRoomPhotoUploadUrl(wid,rid),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(photoUploadRequest)
+  }
+);}
+
+
+
+
+
+export const getCreateRoomPhotoUploadMutationKey = () => ['createRoomPhotoUpload'] as const;
+
+export const getCreateRoomPhotoUploadMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createRoomPhotoUpload>>, TError,CreateRoomPhotoUploadMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createRoomPhotoUpload>>, TError,CreateRoomPhotoUploadMutationVariables, TContext> => {
+
+const mutationKey = getCreateRoomPhotoUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createRoomPhotoUpload>>, CreateRoomPhotoUploadMutationVariables> = (props) => {
+          const {wid,rid,data} = props ?? {};
+
+          return  createRoomPhotoUpload(wid,rid,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateRoomPhotoUploadMutationResult = NonNullable<Awaited<ReturnType<typeof createRoomPhotoUpload>>>
+    export type CreateRoomPhotoUploadMutationBody = PhotoUploadRequest
+    export type CreateRoomPhotoUploadMutationError = ErrorResponse
+    export type CreateRoomPhotoUploadMutationVariables = {wid: string;rid: string;data: PhotoUploadRequest}
+
+    /**
+ * JPEG, PNG or WebP up to 10 MB. PUT the file to the URL, then add it with addRoomPhoto.
+ * @summary Get a URL to upload a photo to
+ */
+export const useCreateRoomPhotoUpload = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createRoomPhotoUpload>>, TError,CreateRoomPhotoUploadMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createRoomPhotoUpload>>,
+        TError,
+        CreateRoomPhotoUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateRoomPhotoUploadMutationOptions(options), queryClient);
     }
     export const getRemoveRoomPhotoUrl = (wid: string,
     rid: string,

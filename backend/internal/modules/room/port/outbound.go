@@ -2,12 +2,12 @@ package port
 
 import (
 	"context"
-	"io"
 	"time"
 
 	"github.com/google/uuid"
 
 	"rental-management/backend/internal/modules/room/entity"
+	"rental-management/backend/internal/platform/storage"
 )
 
 // Repository stores rooms and their photos. Every method is scoped to
@@ -25,7 +25,6 @@ type Repository interface {
 	// LockRoom holds the room's row until the transaction ends, so photo
 	// changes for one room happen one at a time. NotFound if there's no room.
 	LockRoom(ctx context.Context, workspaceID, id uuid.UUID) error
-	CountPhotos(ctx context.Context, roomID uuid.UUID) (int, error)
 	// AddPhoto stores p after the room's last photo.
 	AddPhoto(ctx context.Context, p *entity.Photo) error
 	// SetPhotoPositions numbers the photos 0, 1, 2… in the order given.
@@ -34,9 +33,17 @@ type Repository interface {
 	DeletePhoto(ctx context.Context, workspaceID, roomID, photoID uuid.UUID) (*entity.Photo, error)
 }
 
-// PhotoStorage keeps photo files (local disk in development, R2 in production).
+// PhotoStorage keeps photo files (an S3-compatible bucket such as R2).
+// Browsers upload to it directly; missing files are storage.ErrNotFound.
 type PhotoStorage interface {
-	Put(ctx context.Context, key, contentType string, body io.Reader, size int64) error
+	// PresignPut lets a browser upload exactly size bytes of contentType to key.
+	PresignPut(ctx context.Context, key, contentType string, size int64, ttl time.Duration) (storage.Upload, error)
+	Stat(ctx context.Context, key string) (storage.Object, error)
+	// ReadStart returns up to the first n bytes.
+	ReadStart(ctx context.Context, key string, n int) ([]byte, error)
+	// Publish copies a file to its long-lived key, or answers
+	// storage.ErrChanged if it's no longer at version.
+	Publish(ctx context.Context, from, to, contentType, version string) error
 	Delete(ctx context.Context, key string) error
 	// URL is where a browser can load the file.
 	URL(key string) string

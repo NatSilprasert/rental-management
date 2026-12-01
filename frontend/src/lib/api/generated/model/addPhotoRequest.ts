@@ -6,7 +6,6 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type AddRoomPhotoBody = {
-  /** The image */
-  file: Blob | File;
-};
+export interface AddPhotoRequest {
+  uploadId: string;
+}

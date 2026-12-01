@@ -1,7 +1,20 @@
 import type { Dictionary } from "@/i18n/dictionaries";
-import { addRoomPhoto } from "@/lib/api/generated/rooms/rooms";
+import { addRoomPhoto, createRoomPhotoUpload } from "@/lib/api/generated/rooms/rooms";
 import type { Room } from "@/lib/api/generated/model";
 import { shrinkPhoto } from "./shrinkPhoto";
+
+/**
+ * Sends one photo straight to storage: the API gives a short-lived upload URL,
+ * the file goes there, then the API checks it and adds it to the room.
+ */
+async function uploadPhoto(wid: string, rid: string, photo: Blob): Promise<Room> {
+  // shrinkPhoto always makes a JPEG.
+  const { uploadId, url, headers } = await createRoomPhotoUpload(wid, rid, { contentType: "image/jpeg", size: photo.size });
+  // The URL carries its own permission, so no cookies go with it.
+  const sent = await fetch(url, { method: "PUT", headers, body: photo, credentials: "omit" });
+  if (!sent.ok) throw new Error(`upload failed: ${sent.status}`);
+  return addRoomPhoto(wid, rid, { uploadId });
+}
 
 /**
  * Shrinks and uploads files one after another (in order, so the cover stays
@@ -18,7 +31,7 @@ export async function uploadPhotos(
     try {
       const blob = await shrinkPhoto(file);
       if (!blob) throw new Error("unreadable");
-      onUploaded(await addRoomPhoto(wid, rid, { file: blob }));
+      onUploaded(await uploadPhoto(wid, rid, blob));
     } catch {
       failed++;
     }

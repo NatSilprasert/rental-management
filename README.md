@@ -11,7 +11,7 @@ Multi-workspace rental management with a Thai LINE OA chatbot.
 
 ```bash
 make db                                  # Postgres 17 on localhost:5432
-cp backend/.env.example backend/.env
+cp backend/.env.example backend/.env    # then fill in photo storage, see below
 make dev-backend                         # http://localhost:8080  (swagger: /swagger/index.html)
 make dev-frontend                        # http://localhost:3000  (/api/* is proxied to the backend)
 ```
@@ -25,6 +25,20 @@ Rentique signs in with Google only, so local development needs an OAuth client:
 1. Google Cloud Console → APIs & Services → Credentials → Create credentials → OAuth client ID → Web application.
 2. Add the authorized redirect URI `http://localhost:3000/api/auth/google/callback`.
 3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `backend/.env`, then restart the backend.
+
+### Photo storage
+
+Photos live in a Cloudflare R2 bucket (any S3-compatible one works), in development too: set the `STORAGE_S3_*` values in `backend/.env`, or the API won't start. Use a separate bucket per environment.
+
+Photos go straight from the browser to the bucket: the API hands out a 10-minute upload URL, then checks the file's bytes and moves it from `pending/` to its public key. Besides an API token limited to the bucket and a public URL, each bucket needs, in its settings:
+
+- **CORS policy**, or the browser refuses to upload (list the web app's own origin):
+
+  ```json
+  [{ "AllowedOrigins": ["http://localhost:3000"], "AllowedMethods": ["PUT"], "AllowedHeaders": ["content-type"], "MaxAgeSeconds": 3600 }]
+  ```
+
+- **Object lifecycle rule** deleting objects with the prefix `pending/` after 1 day, which clears away unfinished uploads.
 
 ## Everyday commands
 

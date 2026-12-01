@@ -6,7 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export * from './addRoomPhotoBody';
+export * from './addPhotoRequest';
 export * from './completeOnboardingRequest';
 export * from './completeOnboardingRequestSource';
 export * from './createdInvitation';
@@ -40,6 +40,10 @@ export * from './onboardingLinkRole';
 export * from './onboardingResult';
 export * from './permission';
 export * from './photo';
+export * from './photoUpload';
+export * from './photoUploadHeaders';
+export * from './photoUploadRequest';
+export * from './photoUploadRequestContentType';
 export * from './referralSource';
 export * from './reorderPhotosRequest';
 export * from './role';

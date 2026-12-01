@@ -34,6 +34,7 @@ func (h *Handler) RegisterRoutes(rt httpx.Routes) {
 	ws.PUT("/rooms/:rid/status", workspacerest.RequirePerm(wsentity.PermRoomStatus), h.UpdateStatus)
 	ws.DELETE("/rooms/:rid", write, h.Delete)
 
+	ws.POST("/rooms/:rid/photos/uploads", write, h.CreatePhotoUpload)
 	ws.POST("/rooms/:rid/photos", write, h.AddPhoto)
 	ws.PUT("/rooms/:rid/photos/order", write, h.ReorderPhotos)
 	ws.DELETE("/rooms/:rid/photos/:pid", write, h.RemovePhoto)

@@ -1,5 +1,12 @@
 basePath: /
 definitions:
+  AddPhotoRequest:
+    properties:
+      uploadId:
+        type: string
+    required:
+    - uploadId
+    type: object
   CompleteOnboardingRequest:
     properties:
       invitations:
@@ -349,6 +356,38 @@ definitions:
     required:
     - id
     - url
+    type: object
+  PhotoUpload:
+    properties:
+      headers:
+        additionalProperties:
+          type: string
+        type: object
+      uploadId:
+        type: string
+      url:
+        type: string
+    required:
+    - headers
+    - uploadId
+    - url
+    type: object
+  PhotoUploadRequest:
+    properties:
+      contentType:
+        enum:
+        - image/jpeg
+        - image/png
+        - image/webp
+        maxLength: 100
+        type: string
+      size:
+        example: 482133
+        minimum: 1
+        type: integer
+    required:
+    - contentType
+    - size
     type: object
   ReferralSource:
     enum:
@@ -1435,8 +1474,9 @@ paths:
   /api/workspaces/{wid}/rooms/{rid}/photos:
     post:
       consumes:
-      - multipart/form-data
-      description: JPEG, PNG or WebP up to 10 MB; a room holds up to 20 photos.
+      - application/json
+      description: The file's own bytes decide whether it's accepted. A room holds
+        up to 20 photos.
       operationId: addRoomPhoto
       parameters:
       - description: Workspace ID
@@ -1449,11 +1489,12 @@ paths:
         name: rid
         required: true
         type: string
-      - description: The image
-        in: formData
-        name: file
+      - description: The finished upload
+        in: body
+        name: body
         required: true
-        type: file
+        schema:
+          $ref: '#/definitions/AddPhotoRequest'
       produces:
       - application/json
       responses:
@@ -1465,7 +1506,7 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/ErrorResponse'
-      summary: Add a photo to a room
+      summary: Add an uploaded photo to a room
       tags:
       - rooms
   /api/workspaces/{wid}/rooms/{rid}/photos/{pid}:
@@ -1535,6 +1576,44 @@ paths:
           schema:
             $ref: '#/definitions/ErrorResponse'
       summary: Reorder a room's photos (the first is the cover)
+      tags:
+      - rooms
+  /api/workspaces/{wid}/rooms/{rid}/photos/uploads:
+    post:
+      consumes:
+      - application/json
+      description: JPEG, PNG or WebP up to 10 MB. PUT the file to the URL, then add
+        it with addRoomPhoto.
+      operationId: createRoomPhotoUpload
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      - description: Room ID
+        in: path
+        name: rid
+        required: true
+        type: string
+      - description: The file to be uploaded
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/PhotoUploadRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/PhotoUpload'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Get a URL to upload a photo to
       tags:
       - rooms
   /api/workspaces/{wid}/rooms/{rid}/status:

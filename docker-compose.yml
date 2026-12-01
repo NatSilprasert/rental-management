@@ -18,6 +18,10 @@ services:
   backend:
     profiles: [full]
     build: ./backend
+    # Secrets such as the photo storage keys; the values below win over the file's.
+    env_file:
+      - path: ./backend/.env
+        required: false
     environment:
       APP_ENV: development
       PORT: 8080

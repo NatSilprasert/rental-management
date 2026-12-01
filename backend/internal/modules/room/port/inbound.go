@@ -5,7 +5,6 @@ package port
 
 import (
 	"context"
-	"io"
 	"time"
 
 	"github.com/google/uuid"
@@ -30,17 +29,19 @@ type UseCase interface {
 	ChangeRoomStatus(ctx context.Context, workspaceID, id uuid.UUID, status entity.RoomStatus, availableFrom *time.Time) (*entity.Room, error)
 	DeleteRoom(ctx context.Context, workspaceID, id uuid.UUID) error
 
-	// AddPhoto stores an image and appends it to the room's photos.
-	AddPhoto(ctx context.Context, workspaceID, roomID uuid.UUID, upload PhotoUpload) (*entity.Room, error)
+	// CreatePhotoUpload says where the browser should send an image.
+	CreatePhotoUpload(ctx context.Context, workspaceID, roomID uuid.UUID, contentType string, size int64) (*PhotoUpload, error)
+	// AddPhoto checks an uploaded image and appends it to the room's photos.
+	AddPhoto(ctx context.Context, workspaceID, roomID, uploadID uuid.UUID) (*entity.Room, error)
 	// ReorderPhotos puts the room's photos in the given order; the first is the cover.
 	ReorderPhotos(ctx context.Context, workspaceID, roomID uuid.UUID, photoIDs []uuid.UUID) (*entity.Room, error)
 	RemovePhoto(ctx context.Context, workspaceID, roomID, photoID uuid.UUID) (*entity.Room, error)
 }
 
-// PhotoUpload is an image as received. ContentType is what the bytes are
-// (sniffed by the adapter), not what the client claimed.
+// PhotoUpload is a short-lived permit to upload one image: PUT the bytes to
+// URL with Headers, then pass ID to AddPhoto.
 type PhotoUpload struct {
-	Body        io.Reader
-	Size        int64
-	ContentType string
+	ID      uuid.UUID
+	URL     string
+	Headers map[string]string
 }

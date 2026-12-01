@@ -951,9 +951,9 @@ const docTemplate = `{
         },
         "/api/workspaces/{wid}/rooms/{rid}/photos": {
             "post": {
-                "description": "JPEG, PNG or WebP up to 10 MB; a room holds up to 20 photos.",
+                "description": "The file's own bytes decide whether it's accepted. A room holds up to 20 photos.",
                 "consumes": [
-                    "multipart/form-data"
+                    "application/json"
                 ],
                 "produces": [
                     "application/json"
@@ -961,7 +961,7 @@ const docTemplate = `{
                 "tags": [
                     "rooms"
                 ],
-                "summary": "Add a photo to a room",
+                "summary": "Add an uploaded photo to a room",
                 "operationId": "addRoomPhoto",
                 "parameters": [
                     {
@@ -979,11 +979,13 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "type": "file",
-                        "description": "The image",
-                        "name": "file",
-                        "in": "formData",
-                        "required": true
+                        "description": "The finished upload",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/AddPhotoRequest"
+                        }
                     }
                 ],
                 "responses": {
@@ -1045,6 +1047,61 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/Room"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/workspaces/{wid}/rooms/{rid}/photos/uploads": {
+            "post": {
+                "description": "JPEG, PNG or WebP up to 10 MB. PUT the file to the URL, then add it with addRoomPhoto.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "rooms"
+                ],
+                "summary": "Get a URL to upload a photo to",
+                "operationId": "createRoomPhotoUpload",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Workspace ID",
+                        "name": "wid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Room ID",
+                        "name": "rid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The file to be uploaded",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/PhotoUploadRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/PhotoUpload"
                         }
                     },
                     "400": {
@@ -1188,6 +1245,17 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "AddPhotoRequest": {
+            "type": "object",
+            "required": [
+                "uploadId"
+            ],
+            "properties": {
+                "uploadId": {
+                    "type": "string"
+                }
+            }
+        },
         "CompleteOnboardingRequest": {
             "type": "object",
             "required": [
@@ -1689,6 +1757,51 @@ const docTemplate = `{
                 },
                 "url": {
                     "type": "string"
+                }
+            }
+        },
+        "PhotoUpload": {
+            "type": "object",
+            "required": [
+                "headers",
+                "uploadId",
+                "url"
+            ],
+            "properties": {
+                "headers": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "uploadId": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "PhotoUploadRequest": {
+            "type": "object",
+            "required": [
+                "contentType",
+                "size"
+            ],
+            "properties": {
+                "contentType": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "enum": [
+                        "image/jpeg",
+                        "image/png",
+                        "image/webp"
+                    ]
+                },
+                "size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 482133
                 }
             }
         },

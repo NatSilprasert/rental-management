@@ -1,30 +1,58 @@
 package rest
 
 import (
-	"bufio"
-	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
-	"rental-management/backend/internal/modules/room/entity"
-	"rental-management/backend/internal/modules/room/port"
 	workspacerest "rental-management/backend/internal/modules/workspace/adapter/rest"
 	"rental-management/backend/internal/platform/apperr"
 )
 
+// CreatePhotoUpload godoc
+//
+//	@Summary		Get a URL to upload a photo to
+//	@Description	JPEG, PNG or WebP up to 10 MB. PUT the file to the URL, then add it with addRoomPhoto.
+//	@ID				createRoomPhotoUpload
+//	@Tags			rooms
+//	@Accept			json
+//	@Produce		json
+//	@Param			wid		path		string				true	"Workspace ID"
+//	@Param			rid		path		string				true	"Room ID"
+//	@Param			body	body		PhotoUploadRequest	true	"The file to be uploaded"
+//	@Success		201		{object}	PhotoUploadResponse
+//	@Failure		400		{object}	httpx.ErrorResponse
+//	@Router			/api/workspaces/{wid}/rooms/{rid}/photos/uploads [post]
+func (h *Handler) CreatePhotoUpload(c *gin.Context) {
+	rid, ok := roomID(c)
+	if !ok {
+		return
+	}
+	var req PhotoUploadRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		_ = c.Error(err)
+		return
+	}
+	up, err := h.svc.CreatePhotoUpload(c.Request.Context(), workspacerest.CurrentWorkspaceID(c), rid, req.ContentType, req.Size)
+	if err != nil {
+		_ = c.Error(err)
+		return
+	}
+	c.JSON(http.StatusCreated, PhotoUploadResponse{UploadID: up.ID.String(), URL: up.URL, Headers: up.Headers})
+}
+
 // AddPhoto godoc
 //
-//	@Summary		Add a photo to a room
-//	@Description	JPEG, PNG or WebP up to 10 MB; a room holds up to 20 photos.
+//	@Summary		Add an uploaded photo to a room
+//	@Description	The file's own bytes decide whether it's accepted. A room holds up to 20 photos.
 //	@ID				addRoomPhoto
 //	@Tags			rooms
-//	@Accept			multipart/form-data
+//	@Accept			json
 //	@Produce		json
-//	@Param			wid		path		string	true	"Workspace ID"
-//	@Param			rid		path		string	true	"Room ID"
-//	@Param			file	formData	file	true	"The image"
+//	@Param			wid		path		string			true	"Workspace ID"
+//	@Param			rid		path		string			true	"Room ID"
+//	@Param			body	body		AddPhotoRequest	true	"The finished upload"
 //	@Success		201		{object}	RoomResponse
 //	@Failure		400		{object}	httpx.ErrorResponse
 //	@Router			/api/workspaces/{wid}/rooms/{rid}/photos [post]
@@ -33,31 +61,13 @@ func (h *Handler) AddPhoto(c *gin.Context) {
 	if !ok {
 		return
 	}
-	// Room for the multipart framing around the largest allowed file.
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, entity.MaxPhotoBytes+1<<20)
-	header, err := c.FormFile("file")
-	if err != nil {
-		var tooBig *http.MaxBytesError
-		if errors.As(err, &tooBig) {
-			_ = c.Error(apperr.Validation("The photo is larger than 10 MB"))
-		} else {
-			_ = c.Error(apperr.Validation("Choose a photo to upload"))
-		}
-		return
-	}
-	file, err := header.Open()
-	if err != nil {
+	var req AddPhotoRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
 		_ = c.Error(err)
 		return
 	}
-	defer file.Close()
-
-	// Trust the bytes, not the file name or the browser's claimed type.
-	body := bufio.NewReaderSize(file, 512)
-	head, _ := body.Peek(512)
-	upload := port.PhotoUpload{Body: body, Size: header.Size, ContentType: http.DetectContentType(head)}
-
-	room, err := h.svc.AddPhoto(c.Request.Context(), workspacerest.CurrentWorkspaceID(c), rid, upload)
+	uploadID := uuid.MustParse(req.UploadID) // checked by binding
+	room, err := h.svc.AddPhoto(c.Request.Context(), workspacerest.CurrentWorkspaceID(c), rid, uploadID)
 	if err != nil {
 		_ = c.Error(err)
 		return

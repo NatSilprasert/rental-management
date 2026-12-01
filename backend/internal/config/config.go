@@ -50,12 +50,9 @@ type SessionConfig struct {
 	TTL        time.Duration `env:"TTL" envDefault:"720h"`
 }
 
-// StorageConfig says where uploaded photos go: "local" keeps them on disk
-// (development), "s3" puts them in an S3-compatible bucket such as R2.
+// StorageConfig is the S3-compatible bucket, such as Cloudflare R2, that
+// uploaded photos go to. All but the region are required to start.
 type StorageConfig struct {
-	Driver   string `env:"DRIVER" envDefault:"local"`
-	LocalDir string `env:"LOCAL_DIR" envDefault:"./uploads"`
-
 	S3Endpoint        string `env:"S3_ENDPOINT"`
 	S3Region          string `env:"S3_REGION" envDefault:"auto"`
 	S3Bucket          string `env:"S3_BUCKET"`
@@ -72,9 +69,6 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("load config: %w", err)
 	}
 	cfg.FrontendURL = strings.TrimRight(cfg.FrontendURL, "/")
-	if cfg.Storage.Driver != "local" && cfg.Storage.Driver != "s3" {
-		return Config{}, fmt.Errorf("load config: STORAGE_DRIVER must be local or s3, got %q", cfg.Storage.Driver)
-	}
 	if cfg.Google.RedirectURL == "" {
 		cfg.Google.RedirectURL = cfg.FrontendURL + "/api/auth/google/callback"
 	}

@@ -50,6 +50,23 @@ type PhotoResponse struct {
 	URL string `json:"url" binding:"required"`
 } //	@name	Photo
 
+type PhotoUploadRequest struct {
+	ContentType string `json:"contentType" binding:"required,max=100" enums:"image/jpeg,image/png,image/webp"`
+	Size        int64  `json:"size" binding:"required,min=1" example:"482133"`
+} //	@name	PhotoUploadRequest
+
+// PhotoUploadResponse says where to send the file: PUT it to url with headers
+// within 10 minutes, then add the photo with uploadId.
+type PhotoUploadResponse struct {
+	UploadID string            `json:"uploadId" binding:"required"`
+	URL      string            `json:"url" binding:"required"`
+	Headers  map[string]string `json:"headers" binding:"required"`
+} //	@name	PhotoUpload
+
+type AddPhotoRequest struct {
+	UploadID string `json:"uploadId" binding:"required,uuid"`
+} //	@name	AddPhotoRequest
+
 type RoomResponse struct {
 	ID string `json:"id" binding:"required"`
 	RoomFields
