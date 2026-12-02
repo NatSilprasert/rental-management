@@ -399,6 +399,305 @@
                 }
             }
         },
+        "/api/workspaces/{wid}/chatbot/intents": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "chatbot"
+                ],
+                "summary": "List the chatbot's custom replies",
+                "operationId": "listChatbotIntents",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Workspace ID",
+                        "name": "wid",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/Intent"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "chatbot"
+                ],
+                "summary": "Add a custom reply",
+                "operationId": "createChatbotIntent",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Workspace ID",
+                        "name": "wid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The custom reply",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/IntentRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/Intent"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/workspaces/{wid}/chatbot/intents/{iid}": {
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "chatbot"
+                ],
+                "summary": "Change a custom reply",
+                "operationId": "updateChatbotIntent",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Workspace ID",
+                        "name": "wid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Custom reply ID",
+                        "name": "iid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Every field",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/IntentRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/Intent"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "chatbot"
+                ],
+                "summary": "Delete a custom reply",
+                "operationId": "deleteChatbotIntent",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Workspace ID",
+                        "name": "wid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Custom reply ID",
+                        "name": "iid",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/workspaces/{wid}/chatbot/settings": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "chatbot"
+                ],
+                "summary": "Get the chatbot's settings",
+                "operationId": "getChatbotSettings",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Workspace ID",
+                        "name": "wid",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ChatbotSettings"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "chatbot"
+                ],
+                "summary": "Change the chatbot's settings",
+                "operationId": "updateChatbotSettings",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Workspace ID",
+                        "name": "wid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Every setting",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ChatbotSettingsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ChatbotSettings"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/workspaces/{wid}/chatbot/test": {
+            "post": {
+                "description": "The message is sent to the AI services. Nothing is saved.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "chatbot"
+                ],
+                "summary": "See how the chatbot would answer a message",
+                "operationId": "testChatbotMessage",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Workspace ID",
+                        "name": "wid",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "A tenant's message",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/ChatbotTestRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ChatbotTestResult"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/workspaces/{wid}/invitations": {
             "get": {
                 "produces": [
@@ -1249,6 +1548,379 @@
                 }
             }
         },
+        "ChatbotPick": {
+            "type": "object",
+            "required": [
+                "confidence",
+                "value"
+            ],
+            "properties": {
+                "confidence": {
+                    "type": "number"
+                },
+                "value": {
+                    "type": "string"
+                }
+            }
+        },
+        "ChatbotQuickReply": {
+            "type": "object",
+            "required": [
+                "label",
+                "text"
+            ],
+            "properties": {
+                "label": {
+                    "type": "string"
+                },
+                "text": {
+                    "type": "string"
+                }
+            }
+        },
+        "ChatbotReply": {
+            "type": "object",
+            "required": [
+                "quickReplies",
+                "rooms",
+                "text",
+                "totalRooms"
+            ],
+            "properties": {
+                "quickReplies": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ChatbotQuickReply"
+                    }
+                },
+                "rooms": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ChatbotReplyRoom"
+                    }
+                },
+                "text": {
+                    "type": "string"
+                },
+                "totalRooms": {
+                    "type": "integer"
+                }
+            }
+        },
+        "ChatbotReplyRoom": {
+            "type": "object",
+            "required": [
+                "availableFrom",
+                "building",
+                "floor",
+                "id",
+                "number",
+                "photoUrl",
+                "projectName",
+                "rent",
+                "sizeSqm",
+                "status",
+                "type"
+            ],
+            "properties": {
+                "availableFrom": {
+                    "type": "string",
+                    "format": "date",
+                    "x-nullable": true
+                },
+                "building": {
+                    "type": "string"
+                },
+                "floor": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "number": {
+                    "type": "string"
+                },
+                "photoUrl": {
+                    "type": "string"
+                },
+                "projectName": {
+                    "type": "string"
+                },
+                "rent": {
+                    "type": "integer",
+                    "x-nullable": true
+                },
+                "sizeSqm": {
+                    "type": "number",
+                    "x-nullable": true
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "available",
+                        "reserved",
+                        "occupied",
+                        "maintenance",
+                        "unlisted"
+                    ]
+                },
+                "type": {
+                    "type": "string",
+                    "enum": [
+                        "studio",
+                        "one_bedroom",
+                        "two_bedroom",
+                        "three_bedroom",
+                        "duplex",
+                        "penthouse"
+                    ]
+                }
+            }
+        },
+        "ChatbotSettings": {
+            "type": "object",
+            "required": [
+                "aiProvider",
+                "canAnswer",
+                "confidenceThreshold",
+                "greetingText",
+                "handoffText",
+                "knowledge",
+                "offTopicText"
+            ],
+            "properties": {
+                "aiProvider": {
+                    "description": "AIProvider names the AI that reads messages; empty when none is set up,\nso messages can't be tested.",
+                    "type": "string",
+                    "enum": [
+                        "jev",
+                        "gemini",
+                        ""
+                    ]
+                },
+                "canAnswer": {
+                    "description": "CanAnswer is whether Gemini is set up to answer other questions.",
+                    "type": "boolean"
+                },
+                "confidenceThreshold": {
+                    "type": "number",
+                    "maximum": 1,
+                    "minimum": 0,
+                    "example": 0.7
+                },
+                "greetingText": {
+                    "type": "string",
+                    "maxLength": 10000
+                },
+                "handoffText": {
+                    "type": "string",
+                    "maxLength": 10000
+                },
+                "knowledge": {
+                    "type": "string",
+                    "maxLength": 20000
+                },
+                "offTopicText": {
+                    "type": "string",
+                    "maxLength": 10000
+                }
+            }
+        },
+        "ChatbotSettingsRequest": {
+            "type": "object",
+            "required": [
+                "confidenceThreshold",
+                "greetingText",
+                "handoffText",
+                "knowledge",
+                "offTopicText"
+            ],
+            "properties": {
+                "confidenceThreshold": {
+                    "type": "number",
+                    "maximum": 1,
+                    "minimum": 0,
+                    "example": 0.7
+                },
+                "greetingText": {
+                    "type": "string",
+                    "maxLength": 10000
+                },
+                "handoffText": {
+                    "type": "string",
+                    "maxLength": 10000
+                },
+                "knowledge": {
+                    "type": "string",
+                    "maxLength": 20000
+                },
+                "offTopicText": {
+                    "type": "string",
+                    "maxLength": 10000
+                }
+            }
+        },
+        "ChatbotTestRequest": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "message": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "example": "มีห้องว่างไหม"
+                }
+            }
+        },
+        "ChatbotTestResult": {
+            "type": "object",
+            "required": [
+                "answerModel",
+                "custom",
+                "customName",
+                "filterBedrooms",
+                "filterFloorMax",
+                "filterFloorMin",
+                "filterProject",
+                "filterRelaxed",
+                "filterRentAbout",
+                "filterRentMax",
+                "filterRentMin",
+                "filterRoomType",
+                "filterRooms",
+                "filterSizeSqm",
+                "flexJson",
+                "latencyMs",
+                "model",
+                "path",
+                "project",
+                "reason",
+                "reply",
+                "route",
+                "threshold"
+            ],
+            "properties": {
+                "answerModel": {
+                    "description": "AnswerModel is Gemini's model, when it was asked.",
+                    "type": "string"
+                },
+                "custom": {
+                    "description": "What the AI made of the message.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ChatbotPick"
+                        }
+                    ]
+                },
+                "customName": {
+                    "description": "CustomName is the custom reply used, for path custom.",
+                    "type": "string"
+                },
+                "filterBedrooms": {
+                    "type": "integer",
+                    "x-nullable": true
+                },
+                "filterFloorMax": {
+                    "type": "integer",
+                    "x-nullable": true
+                },
+                "filterFloorMin": {
+                    "type": "integer",
+                    "x-nullable": true
+                },
+                "filterProject": {
+                    "description": "What a room search looked for, for path search: the project the AI\npicked and what the code read from the message. Rent is in satang.",
+                    "type": "string"
+                },
+                "filterRelaxed": {
+                    "description": "FilterRelaxed are the conditions dropped to find the nearest rooms.",
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "rent",
+                            "size",
+                            "floor",
+                            "bedrooms"
+                        ]
+                    }
+                },
+                "filterRentAbout": {
+                    "description": "FilterRentAbout is a price given, which rooms at exactly are preferred.",
+                    "type": "integer",
+                    "x-nullable": true
+                },
+                "filterRentMax": {
+                    "type": "integer",
+                    "x-nullable": true
+                },
+                "filterRentMin": {
+                    "type": "integer",
+                    "x-nullable": true
+                },
+                "filterRoomType": {
+                    "type": "string"
+                },
+                "filterRooms": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "filterSizeSqm": {
+                    "type": "number",
+                    "x-nullable": true
+                },
+                "flexJson": {
+                    "description": "FlexJSON is the LINE message that would carry the room cards; empty when\nthere are none. Paste it into LINE's Flex Message Simulator to see it.",
+                    "type": "string"
+                },
+                "latencyMs": {
+                    "type": "integer"
+                },
+                "model": {
+                    "type": "string"
+                },
+                "path": {
+                    "description": "Path is how the bot came to its reply.",
+                    "type": "string",
+                    "enum": [
+                        "custom",
+                        "greeting",
+                        "search",
+                        "ai_answer",
+                        "off_topic",
+                        "handoff"
+                    ]
+                },
+                "project": {
+                    "$ref": "#/definitions/ChatbotPick"
+                },
+                "reason": {
+                    "description": "Reason says why, when it isn't obvious from the path.",
+                    "type": "string",
+                    "enum": [
+                        "unsure",
+                        "no_answerer",
+                        "answer_fails",
+                        "no_answer",
+                        "made_up",
+                        "room_not_found",
+                        ""
+                    ]
+                },
+                "reply": {
+                    "$ref": "#/definitions/ChatbotReply"
+                },
+                "route": {
+                    "$ref": "#/definitions/ChatbotPick"
+                },
+                "threshold": {
+                    "type": "number"
+                }
+            }
+        },
         "CompleteOnboardingRequest": {
             "type": "object",
             "required": [
@@ -1428,6 +2100,70 @@
                 "status": {
                     "type": "string",
                     "example": "ok"
+                }
+            }
+        },
+        "Intent": {
+            "type": "object",
+            "required": [
+                "active",
+                "examples",
+                "id",
+                "name",
+                "replyText"
+            ],
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "examples": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "example": "สัตว์เลี้ยง"
+                },
+                "replyText": {
+                    "type": "string",
+                    "maxLength": 10000
+                }
+            }
+        },
+        "IntentRequest": {
+            "type": "object",
+            "required": [
+                "active",
+                "examples",
+                "name",
+                "replyText"
+            ],
+            "properties": {
+                "active": {
+                    "type": "boolean"
+                },
+                "examples": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "example": "สัตว์เลี้ยง"
+                },
+                "replyText": {
+                    "type": "string",
+                    "maxLength": 10000
                 }
             }
         },

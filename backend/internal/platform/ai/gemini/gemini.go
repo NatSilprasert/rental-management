@@ -3,11 +3,10 @@ package gemini
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"slices"
+	"strings"
 	"time"
 
 	"google.golang.org/genai"
@@ -49,56 +48,52 @@ func New(ctx context.Context, cfg Config) (*Client, error) {
 	return &Client{client: client, model: cfg.Model, sleep: sleep}, nil
 }
 
-// ChoiceRequest asks which one of the choices fits a text.
-type ChoiceRequest struct {
-	Instructions string // what to decide, including what the choices mean
-	// Input is the text the question is about. It's sent apart from the
-	// instructions, so it's read as data and not as more of them.
-	Input   string
-	Choices []string // the answers allowed
+// Thinking is how much the model reasons before answering. More is slower and
+// costs more tokens.
+type Thinking string
+
+const (
+	ThinkingMinimal Thinking = "minimal" // enough for choosing from a list
+	ThinkingLow     Thinking = "low"     // for answering from given facts
+)
+
+// Request asks for a JSON answer in the shape of a JSON Schema.
+type Request struct {
+	Instructions string // what to do and with what facts
+	// Input is the text to work on. It's sent apart from the instructions, so
+	// it's read as data and not as more of them.
+	Input    string
+	Schema   map[string]any // a JSON Schema the answer must follow
+	Thinking Thinking       // ThinkingMinimal when empty
 }
 
-type Choice struct {
-	Choice string // one of the request's choices
-	// Confidence is the model's own estimate, from 0 to 1.
-	Confidence   float64
+type Output struct {
+	JSON         string // the answer, as JSON in the shape of the schema
 	Model        string // the model that answered
 	InputTokens  int
 	OutputTokens int
 }
 
-// Choose has the model answer with one of the choices, enforced by a response schema.
-func (c *Client) Choose(ctx context.Context, req ChoiceRequest) (Choice, error) {
-	config := &genai.GenerateContentConfig{
-		SystemInstruction: genai.NewContentFromText(req.Instructions, genai.RoleUser),
-		ResponseMIMEType:  "application/json",
-		ResponseSchema: &genai.Schema{
-			Type: genai.TypeObject,
-			Properties: map[string]*genai.Schema{
-				"choice":     {Type: genai.TypeString, Enum: req.Choices},
-				"confidence": {Type: genai.TypeNumber, Minimum: genai.Ptr(0.0), Maximum: genai.Ptr(1.0)},
-			},
-			Required: []string{"choice", "confidence"},
-		},
-		// Choosing from a list needs little thought, and thinking costs time and tokens.
-		ThinkingConfig: &genai.ThinkingConfig{ThinkingLevel: genai.ThinkingLevelMinimal},
+func (c *Client) Generate(ctx context.Context, req Request) (Output, error) {
+	level := genai.ThinkingLevelMinimal
+	if req.Thinking == ThinkingLow {
+		level = genai.ThinkingLevelLow
 	}
-
+	config := &genai.GenerateContentConfig{
+		SystemInstruction:  genai.NewContentFromText(req.Instructions, genai.RoleUser),
+		ResponseMIMEType:   "application/json",
+		ResponseJsonSchema: req.Schema,
+		ThinkingConfig:     &genai.ThinkingConfig{ThinkingLevel: level},
+	}
 	res, err := c.generate(ctx, req.Input, config)
 	if err != nil {
-		return Choice{}, err
+		return Output{}, err
 	}
-	var answer struct {
-		Choice     string  `json:"choice"`
-		Confidence float64 `json:"confidence"`
+	text := strings.TrimSpace(res.Text())
+	if text == "" {
+		return Output{}, errors.New("gemini: empty answer")
 	}
-	if err := json.Unmarshal([]byte(res.Text()), &answer); err != nil {
-		return Choice{}, fmt.Errorf("gemini: unusable answer %.200q: %w", res.Text(), err)
-	}
-	if !slices.Contains(req.Choices, answer.Choice) {
-		return Choice{}, fmt.Errorf("gemini: unknown choice %q", answer.Choice)
-	}
-	out := Choice{Choice: answer.Choice, Confidence: min(max(answer.Confidence, 0), 1), Model: res.ModelVersion}
+	out := Output{JSON: text, Model: res.ModelVersion}
 	if u := res.UsageMetadata; u != nil {
 		out.InputTokens = int(u.PromptTokenCount)
 		out.OutputTokens = int(u.CandidatesTokenCount + u.ThoughtsTokenCount) // both are billed as output

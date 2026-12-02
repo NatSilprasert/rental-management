@@ -10,7 +10,7 @@ export function workspaceNav(workspaceId: string, t: Dictionary["nav"]): { main:
     main: [
       { href: base, label: t.overview, icon: LayoutGridIcon },
       { href: `${base}/rooms`, label: t.rooms, icon: DoorOpenIcon, match: `${base}/rooms` },
-      { href: `${base}/chatbot`, label: t.chatbot, icon: BotIcon, soon: true },
+      { href: `${base}/chatbot`, label: t.chatbot, icon: BotIcon, match: `${base}/chatbot` },
     ],
     secondary: [
       { href: `${base}/settings/members`, label: t.settings, icon: SettingsIcon, match: `${base}/settings` },

@@ -2,71 +2,77 @@
 package entity
 
 import (
-	"errors"
-	"fmt"
-	"regexp"
+	"slices"
 	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+
+	"rental-management/backend/internal/platform/apperr"
 )
 
-// OtherIntent means "none of the workspace's intents"; such messages go to
-// the fallback instead of a prepared answer.
 const (
-	OtherIntent      = "other"
-	otherDescription = "ข้อความที่ไม่ตรงกับหัวข้อใดเลย เช่น คุยเรื่องอื่น หรือไม่เกี่ยวกับการเช่าห้อง"
+	MaxIntents     = 50
+	MaxIntentName  = 60
+	MaxExamples    = 20
+	MaxExample     = 200
+	MaxReplyText   = 2000
+	MaxMessageText = 500 // characters of a message the bot reads
+
+	// Blank marks a gap in a prepared message that the owner has to fill in.
+	Blank = "__"
 )
 
-// Intent is one kind of question the bot has a prepared answer for.
+// Intent is a question the owner has set an exact answer for. It's a custom
+// reply: when a message is about it, the bot sends the owner's words.
 type Intent struct {
-	Key         string   `json:"key"`
-	Description string   `json:"description"`
-	Examples    []string `json:"examples"`
+	ID          uuid.UUID
+	WorkspaceID uuid.UUID
+	// Key names the intent to the AI and never changes.
+	Key string
+	IntentDetails
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
-// Criteria is what a classifier is told about the intent.
-func (i Intent) Criteria() string {
-	if len(i.Examples) == 0 {
-		return i.Description
-	}
-	return i.Description + " ตัวอย่าง: " + strings.Join(i.Examples, " | ")
+// IntentDetails are the fields people edit.
+type IntentDetails struct {
+	Name      string
+	Examples  []string // how people ask it
+	ReplyText string   // sent as written, with {name} and {business} filled in
+	Active    bool     // only active intents are recognised
 }
 
-// WithOther returns the intents followed by OtherIntent: everything a
-// classifier may choose from.
-func WithOther(intents []Intent) []Intent {
-	return append(append([]Intent{}, intents...), Intent{Key: OtherIntent, Description: otherDescription})
-}
-
-var intentKey = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
-
-// ValidateIntents checks that keys are usable and unique and each intent is described.
-func ValidateIntents(intents []Intent) error {
-	if len(intents) == 0 {
-		return errors.New("no intents")
-	}
-	seen := map[string]bool{}
-	for _, i := range intents {
-		switch {
-		case !intentKey.MatchString(i.Key):
-			return fmt.Errorf("intent key %q: use lowercase letters, digits and _", i.Key)
-		case i.Key == OtherIntent:
-			return fmt.Errorf("intent key %q is reserved", OtherIntent)
-		case seen[i.Key]:
-			return fmt.Errorf("intent %q appears twice", i.Key)
-		case strings.TrimSpace(i.Description) == "":
-			return fmt.Errorf("intent %q has no description", i.Key)
+// Normalize tidies the fields and checks them.
+func (d *IntentDetails) Normalize() error {
+	d.Name = strings.TrimSpace(d.Name)
+	d.ReplyText = strings.TrimSpace(d.ReplyText)
+	examples := []string{}
+	for _, e := range d.Examples {
+		if e = strings.TrimSpace(e); e != "" && !slices.Contains(examples, e) {
+			examples = append(examples, e)
 		}
-		seen[i.Key] = true
+	}
+	d.Examples = examples
+
+	long := func(s string, max int) bool { return utf8.RuneCountInString(s) > max }
+	switch {
+	case d.Name == "" || long(d.Name, MaxIntentName):
+		return apperr.Validation("Give the reply a name of up to 60 characters")
+	case len(d.Examples) == 0 || len(d.Examples) > MaxExamples || slices.ContainsFunc(d.Examples, func(e string) bool { return long(e, MaxExample) }):
+		return apperr.Validation("Give 1 to 20 example questions of up to 200 characters each")
+	case d.ReplyText == "":
+		return apperr.Validation("Write the reply to send")
+	case long(d.ReplyText, MaxReplyText):
+		return apperr.Validation("The reply can be up to 2,000 characters")
+	case d.Active && strings.Contains(d.ReplyText, Blank):
+		return apperr.Validation("Fill in the blanks (__) in the reply before switching it on")
 	}
 	return nil
 }
 
-// Classification is a classifier's answer for one message.
-type Classification struct {
-	Intent string // an intent's key, or OtherIntent
-	// Confidence is from 0 to 1. How much it can be trusted differs by
-	// classifier, so compare thresholds per classifier.
-	Confidence   float64
-	Model        string // the model that answered
-	InputTokens  int
-	OutputTokens int
+// Criteria is what the AI is told about the intent.
+func (i Intent) Criteria() string {
+	return i.Name + " ตัวอย่าง: " + strings.Join(i.Examples, " | ")
 }

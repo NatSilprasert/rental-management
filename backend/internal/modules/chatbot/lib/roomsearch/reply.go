@@ -1,0 +1,208 @@
+package roomsearch
+
+import (
+	"cmp"
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"rental-management/backend/internal/modules/chatbot/entity"
+	"rental-management/backend/internal/modules/chatbot/port"
+)
+
+// nothingFree says there's no free room, in the project if there's one, and
+// when the first frees up.
+func nothingFree(project string, rooms []port.RoomInfo, today time.Time) string {
+	text := "ตอนนี้ยังไม่มีห้องว่างค่ะ"
+	if project != "" {
+		text = "ตอนนี้ " + project + " ยังไม่มีห้องว่างค่ะ"
+	}
+	if soon := freesUp(rooms, today); soon != "" {
+		text += " " + soon
+	}
+	return text
+}
+
+// freesUp names the room that frees up first, if any says when.
+func freesUp(rooms []port.RoomInfo, today time.Time) string {
+	var first *port.RoomInfo
+	for i, r := range rooms {
+		if r.AvailableFrom != nil && !r.AvailableFrom.Before(today) && (first == nil || r.AvailableFrom.Before(*first.AvailableFrom)) {
+			first = &rooms[i]
+		}
+	}
+	if first == nil {
+		return ""
+	}
+	return fmt.Sprintf("ห้องที่จะว่างเร็วที่สุดคือห้อง %s วันที่ %s ค่ะ", first.Number, entity.ThaiDate(*first.AvailableFrom))
+}
+
+// whichProject asks which project, with a button for each.
+func whichProject(rooms []port.RoomInfo, projects []string) port.Reply {
+	// Projects with free rooms come first.
+	slices.SortStableFunc(projects, func(a, b string) int {
+		return cmp.Compare(freeIn(rooms, b), freeIn(rooms, a))
+	})
+	reply := port.Reply{Text: "สอบถามโครงการไหนคะ"}
+	for _, p := range projects[:min(len(projects), maxQuickReplies)] {
+		reply.QuickReplies = append(reply.QuickReplies, port.QuickReply{Label: label(p), Text: p + " ยังว่างไหม"})
+	}
+	return reply
+}
+
+func freeIn(rooms []port.RoomInfo, project string) int {
+	n := 0
+	for _, r := range rooms {
+		if r.ProjectName == project && r.Available() {
+			n++
+		}
+	}
+	return n
+}
+
+// kindButtons are a button for each kind of free room, when there's more than one kind.
+func kindButtons(project string, free []port.RoomInfo) []port.QuickReply {
+	var kinds []string
+	for _, r := range free {
+		if !slices.Contains(kinds, r.Type) {
+			kinds = append(kinds, r.Type)
+		}
+	}
+	if len(kinds) < 2 {
+		return nil
+	}
+	slices.SortFunc(kinds, func(a, b string) int {
+		return cmp.Compare(slices.Index(entity.RoomTypes, a), slices.Index(entity.RoomTypes, b))
+	})
+	var out []port.QuickReply
+	for _, k := range kinds[:min(len(kinds), maxQuickReplies)] {
+		name := entity.Thai(entity.RoomTypeThai, k)
+		out = append(out, port.QuickReply{Label: label(name), Text: strings.TrimSpace(project + " " + name + " ยังว่างไหม")})
+	}
+	return out
+}
+
+func label(s string) string {
+	if r := []rune(s); len(r) > quickLabelRunes {
+		return string(r[:quickLabelRunes-1]) + "…"
+	}
+	return s
+}
+
+// describe names what was asked for: "Ideo Mobi 1 ห้องนอน".
+func describe(project string, f port.Filters) string {
+	parts := []string{}
+	if project != "" {
+		parts = append(parts, project)
+	}
+	switch {
+	case f.RoomType != "":
+		parts = append(parts, entity.Thai(entity.RoomTypeThai, f.RoomType))
+	case f.Bedrooms != nil:
+		parts = append(parts, fmt.Sprintf("%d ห้องนอน", *f.Bedrooms))
+	}
+	if f.SizeSqm != nil {
+		parts = append(parts, fmt.Sprintf("%g ตร.ม.", *f.SizeSqm))
+	}
+	switch {
+	case f.RentAbout != nil:
+		parts = append(parts, "ราคาประมาณ "+formatBaht(*f.RentAbout)+" บาท")
+	case f.RentMin != nil && f.RentMax != nil:
+		parts = append(parts, "ราคา "+formatBaht(*f.RentMin)+"-"+formatBaht(*f.RentMax)+" บาท")
+	case f.RentMax != nil:
+		parts = append(parts, "ไม่เกิน "+formatBaht(*f.RentMax)+" บาท")
+	case f.RentMin != nil:
+		parts = append(parts, "ตั้งแต่ "+formatBaht(*f.RentMin)+" บาท")
+	}
+	if len(parts) == 0 {
+		return "ห้องที่ถามถึง"
+	}
+	return strings.Join(parts, " ")
+}
+
+// statusLine says how a room is: "ห้อง A202 (Ideo Mobi · 1 ห้องนอน · 12,000 บาท) ยังว่างอยู่ค่ะ".
+func statusLine(r port.RoomInfo, today time.Time) string {
+	what := []string{r.ProjectName}
+	if r.ForRent() {
+		what = append(what, entity.Thai(entity.RoomTypeThai, r.Type))
+		if r.Rent != nil {
+			what = append(what, formatBaht(*r.Rent)+" บาท")
+		}
+	}
+	line := fmt.Sprintf("ห้อง %s (%s) ", r.Number, strings.Join(what, " · "))
+	future := r.AvailableFrom != nil && r.AvailableFrom.After(today)
+	switch r.Status {
+	case "available":
+		if future {
+			return line + "ว่างตั้งแต่วันที่ " + entity.ThaiDate(*r.AvailableFrom) + " ค่ะ"
+		}
+		return line + "ยังว่างอยู่ค่ะ"
+	case "reserved":
+		return line + "ถูกจองแล้วค่ะ"
+	case "occupied":
+		if future {
+			return line + "มีผู้เช่าอยู่ จะว่างวันที่ " + entity.ThaiDate(*r.AvailableFrom) + " ค่ะ"
+		}
+		return line + "มีผู้เช่าอยู่ค่ะ"
+	case "maintenance":
+		return line + "อยู่ระหว่างซ่อมแซมค่ะ"
+	case "unlisted":
+		return line + "ไม่เปิดให้เช่าค่ะ"
+	}
+	return line + entity.Thai(entity.StatusThai, r.Status) + "ค่ะ"
+}
+
+// formatBaht writes satang as whole baht with separators: "12,000".
+func formatBaht(satang int64) string {
+	s := strconv.FormatInt(satang/100, 10)
+	for i := len(s) - 3; i > 0; i -= 3 {
+		s = s[:i] + "," + s[i:]
+	}
+	return s
+}
+
+func splitFree(rooms []port.RoomInfo) (free, taken []port.RoomInfo) {
+	for _, r := range rooms {
+		if r.Available() {
+			free = append(free, r)
+		} else {
+			taken = append(taken, r)
+		}
+	}
+	return sortByRent(free), sortByRent(taken)
+}
+
+// projectsOf lists the projects the rooms belong to, in the order they appear.
+func projectsOf(rooms []port.RoomInfo) []string {
+	var out []string
+	for _, r := range rooms {
+		if !slices.Contains(out, r.ProjectName) {
+			out = append(out, r.ProjectName)
+		}
+	}
+	return out
+}
+
+// roomsReply shows the cheapest rooms first, as many as a reply holds.
+func roomsReply(text string, rooms []port.RoomInfo) port.Reply {
+	rooms = sortByRent(slices.Clone(rooms))
+	return port.Reply{Text: text, TotalRooms: len(rooms), Rooms: rooms[:min(len(rooms), port.MaxListed)]}
+}
+
+// sortByRent puts the cheapest first, and rooms without a rent last.
+func sortByRent(rooms []port.RoomInfo) []port.RoomInfo {
+	slices.SortStableFunc(rooms, func(a, b port.RoomInfo) int {
+		switch {
+		case a.Rent == nil && b.Rent == nil:
+			return 0
+		case a.Rent == nil:
+			return 1
+		case b.Rent == nil:
+			return -1
+		}
+		return cmp.Compare(*a.Rent, *b.Rent)
+	})
+	return rooms
+}

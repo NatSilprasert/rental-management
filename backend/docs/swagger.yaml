@@ -7,6 +7,295 @@ definitions:
     required:
     - uploadId
     type: object
+  ChatbotPick:
+    properties:
+      confidence:
+        type: number
+      value:
+        type: string
+    required:
+    - confidence
+    - value
+    type: object
+  ChatbotQuickReply:
+    properties:
+      label:
+        type: string
+      text:
+        type: string
+    required:
+    - label
+    - text
+    type: object
+  ChatbotReply:
+    properties:
+      quickReplies:
+        items:
+          $ref: '#/definitions/ChatbotQuickReply'
+        type: array
+      rooms:
+        items:
+          $ref: '#/definitions/ChatbotReplyRoom'
+        type: array
+      text:
+        type: string
+      totalRooms:
+        type: integer
+    required:
+    - quickReplies
+    - rooms
+    - text
+    - totalRooms
+    type: object
+  ChatbotReplyRoom:
+    properties:
+      availableFrom:
+        format: date
+        type: string
+        x-nullable: true
+      building:
+        type: string
+      floor:
+        type: string
+      id:
+        type: string
+      number:
+        type: string
+      photoUrl:
+        type: string
+      projectName:
+        type: string
+      rent:
+        type: integer
+        x-nullable: true
+      sizeSqm:
+        type: number
+        x-nullable: true
+      status:
+        enum:
+        - available
+        - reserved
+        - occupied
+        - maintenance
+        - unlisted
+        type: string
+      type:
+        enum:
+        - studio
+        - one_bedroom
+        - two_bedroom
+        - three_bedroom
+        - duplex
+        - penthouse
+        type: string
+    required:
+    - availableFrom
+    - building
+    - floor
+    - id
+    - number
+    - photoUrl
+    - projectName
+    - rent
+    - sizeSqm
+    - status
+    - type
+    type: object
+  ChatbotSettings:
+    properties:
+      aiProvider:
+        description: |-
+          AIProvider names the AI that reads messages; empty when none is set up,
+          so messages can't be tested.
+        enum:
+        - jev
+        - gemini
+        - ""
+        type: string
+      canAnswer:
+        description: CanAnswer is whether Gemini is set up to answer other questions.
+        type: boolean
+      confidenceThreshold:
+        example: 0.7
+        maximum: 1
+        minimum: 0
+        type: number
+      greetingText:
+        maxLength: 10000
+        type: string
+      handoffText:
+        maxLength: 10000
+        type: string
+      knowledge:
+        maxLength: 20000
+        type: string
+      offTopicText:
+        maxLength: 10000
+        type: string
+    required:
+    - aiProvider
+    - canAnswer
+    - confidenceThreshold
+    - greetingText
+    - handoffText
+    - knowledge
+    - offTopicText
+    type: object
+  ChatbotSettingsRequest:
+    properties:
+      confidenceThreshold:
+        example: 0.7
+        maximum: 1
+        minimum: 0
+        type: number
+      greetingText:
+        maxLength: 10000
+        type: string
+      handoffText:
+        maxLength: 10000
+        type: string
+      knowledge:
+        maxLength: 20000
+        type: string
+      offTopicText:
+        maxLength: 10000
+        type: string
+    required:
+    - confidenceThreshold
+    - greetingText
+    - handoffText
+    - knowledge
+    - offTopicText
+    type: object
+  ChatbotTestRequest:
+    properties:
+      message:
+        example: มีห้องว่างไหม
+        maxLength: 2000
+        type: string
+    required:
+    - message
+    type: object
+  ChatbotTestResult:
+    properties:
+      answerModel:
+        description: AnswerModel is Gemini's model, when it was asked.
+        type: string
+      custom:
+        allOf:
+        - $ref: '#/definitions/ChatbotPick'
+        description: What the AI made of the message.
+      customName:
+        description: CustomName is the custom reply used, for path custom.
+        type: string
+      filterBedrooms:
+        type: integer
+        x-nullable: true
+      filterFloorMax:
+        type: integer
+        x-nullable: true
+      filterFloorMin:
+        type: integer
+        x-nullable: true
+      filterProject:
+        description: |-
+          What a room search looked for, for path search: the project the AI
+          picked and what the code read from the message. Rent is in satang.
+        type: string
+      filterRelaxed:
+        description: FilterRelaxed are the conditions dropped to find the nearest
+          rooms.
+        items:
+          enum:
+          - rent
+          - size
+          - floor
+          - bedrooms
+          type: string
+        type: array
+      filterRentAbout:
+        description: FilterRentAbout is a price given, which rooms at exactly are
+          preferred.
+        type: integer
+        x-nullable: true
+      filterRentMax:
+        type: integer
+        x-nullable: true
+      filterRentMin:
+        type: integer
+        x-nullable: true
+      filterRoomType:
+        type: string
+      filterRooms:
+        items:
+          type: string
+        type: array
+      filterSizeSqm:
+        type: number
+        x-nullable: true
+      flexJson:
+        description: |-
+          FlexJSON is the LINE message that would carry the room cards; empty when
+          there are none. Paste it into LINE's Flex Message Simulator to see it.
+        type: string
+      latencyMs:
+        type: integer
+      model:
+        type: string
+      path:
+        description: Path is how the bot came to its reply.
+        enum:
+        - custom
+        - greeting
+        - search
+        - ai_answer
+        - off_topic
+        - handoff
+        type: string
+      project:
+        $ref: '#/definitions/ChatbotPick'
+      reason:
+        description: Reason says why, when it isn't obvious from the path.
+        enum:
+        - unsure
+        - no_answerer
+        - answer_fails
+        - no_answer
+        - made_up
+        - room_not_found
+        - ""
+        type: string
+      reply:
+        $ref: '#/definitions/ChatbotReply'
+      route:
+        $ref: '#/definitions/ChatbotPick'
+      threshold:
+        type: number
+    required:
+    - answerModel
+    - custom
+    - customName
+    - filterBedrooms
+    - filterFloorMax
+    - filterFloorMin
+    - filterProject
+    - filterRelaxed
+    - filterRentAbout
+    - filterRentMax
+    - filterRentMin
+    - filterRoomType
+    - filterRooms
+    - filterSizeSqm
+    - flexJson
+    - latencyMs
+    - model
+    - path
+    - project
+    - reason
+    - reply
+    - route
+    - threshold
+    type: object
   CompleteOnboardingRequest:
     properties:
       invitations:
@@ -131,6 +420,53 @@ definitions:
       status:
         example: ok
         type: string
+    type: object
+  Intent:
+    properties:
+      active:
+        type: boolean
+      examples:
+        items:
+          type: string
+        maxItems: 100
+        type: array
+      id:
+        type: string
+      name:
+        example: สัตว์เลี้ยง
+        maxLength: 200
+        type: string
+      replyText:
+        maxLength: 10000
+        type: string
+    required:
+    - active
+    - examples
+    - id
+    - name
+    - replyText
+    type: object
+  IntentRequest:
+    properties:
+      active:
+        type: boolean
+      examples:
+        items:
+          type: string
+        maxItems: 100
+        type: array
+      name:
+        example: สัตว์เลี้ยง
+        maxLength: 200
+        type: string
+      replyText:
+        maxLength: 10000
+        type: string
+    required:
+    - active
+    - examples
+    - name
+    - replyText
     type: object
   Invitation:
     properties:
@@ -1106,6 +1442,205 @@ paths:
       summary: Rename a workspace
       tags:
       - workspaces
+  /api/workspaces/{wid}/chatbot/intents:
+    get:
+      operationId: listChatbotIntents
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/Intent'
+            type: array
+      summary: List the chatbot's custom replies
+      tags:
+      - chatbot
+    post:
+      consumes:
+      - application/json
+      operationId: createChatbotIntent
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      - description: The custom reply
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/IntentRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/Intent'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Add a custom reply
+      tags:
+      - chatbot
+  /api/workspaces/{wid}/chatbot/intents/{iid}:
+    delete:
+      operationId: deleteChatbotIntent
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      - description: Custom reply ID
+        in: path
+        name: iid
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Delete a custom reply
+      tags:
+      - chatbot
+    put:
+      consumes:
+      - application/json
+      operationId: updateChatbotIntent
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      - description: Custom reply ID
+        in: path
+        name: iid
+        required: true
+        type: string
+      - description: Every field
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/IntentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/Intent'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Change a custom reply
+      tags:
+      - chatbot
+  /api/workspaces/{wid}/chatbot/settings:
+    get:
+      operationId: getChatbotSettings
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ChatbotSettings'
+      summary: Get the chatbot's settings
+      tags:
+      - chatbot
+    put:
+      consumes:
+      - application/json
+      operationId: updateChatbotSettings
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      - description: Every setting
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/ChatbotSettingsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ChatbotSettings'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Change the chatbot's settings
+      tags:
+      - chatbot
+  /api/workspaces/{wid}/chatbot/test:
+    post:
+      consumes:
+      - application/json
+      description: The message is sent to the AI services. Nothing is saved.
+      operationId: testChatbotMessage
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: wid
+        required: true
+        type: string
+      - description: A tenant's message
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/ChatbotTestRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ChatbotTestResult'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: See how the chatbot would answer a message
+      tags:
+      - chatbot
   /api/workspaces/{wid}/invitations:
     get:
       operationId: listInvitations

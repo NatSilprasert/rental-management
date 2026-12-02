@@ -7,6 +7,20 @@
  */
 
 export * from './addPhotoRequest';
+export * from './chatbotPick';
+export * from './chatbotQuickReply';
+export * from './chatbotReply';
+export * from './chatbotReplyRoom';
+export * from './chatbotReplyRoomStatus';
+export * from './chatbotReplyRoomType';
+export * from './chatbotSettings';
+export * from './chatbotSettingsAiProvider';
+export * from './chatbotSettingsRequest';
+export * from './chatbotTestRequest';
+export * from './chatbotTestResult';
+export * from './chatbotTestResultFilterRelaxedItem';
+export * from './chatbotTestResultPath';
+export * from './chatbotTestResultReason';
 export * from './completeOnboardingRequest';
 export * from './completeOnboardingRequestSource';
 export * from './createdInvitation';
@@ -20,6 +34,8 @@ export * from './fieldError';
 export * from './googleCallbackParams';
 export * from './googleLoginParams';
 export * from './health';
+export * from './intent';
+export * from './intentRequest';
 export * from './invitation';
 export * from './invitationPreview';
 export * from './invitationPreviewRole';

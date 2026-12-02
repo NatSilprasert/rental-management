@@ -40,6 +40,17 @@ Photos go straight from the browser to the bucket: the API hands out a 10-minute
 
 - **Object lifecycle rule** deleting objects with the prefix `pending/` after 1 day, which clears away unfinished uploads.
 
+### Chatbot
+
+The bot answers tenants without any setup. One AI call reads each message (Jev, or Gemini as the alternative) and the code picks the path:
+
+1. a **custom reply** the owner wrote, sent exactly as written
+2. a **question about a room**, such as an agent asking whether "the 1-bedroom at Ideo for 12,000" is still free: the AI picks the project, the code reads the room number, kind, size, floor and rent from the message, finds the rooms that fit (or the nearest), and answers with each room's real status and LINE Flex cards, with no Gemini
+3. any other question about renting, or a message the AI is unsure of, answered in plain text by **Gemini** from the rooms, the owner's custom replies and a free-text "information about your business"; if the facts don't hold the answer, a person is asked to reply
+4. anything else is declined politely
+
+Reading messages needs `JEV_API_KEY` (preferred when both are set) or `GEMINI_API_KEY`; step 3 needs `GEMINI_API_KEY`. `CHATBOT_CLASSIFIER=jev|gemini` picks the reader explicitly. Without keys everything but the Chatbot page's test chat works. Messages and room details are sent to those providers; Gemini's free tier may use them for training, so turn billing on before real tenant messages go there. Room "details" can be quoted to customers, so keep private notes out of them.
+
 ## Everyday commands
 
 | Task | Command |
@@ -67,6 +78,7 @@ service/             one file per use case; service.go holds the struct and New(
 adapter/rest/        Gin handlers, DTOs, middleware, RegisterRoutes
 adapter/postgres/    GORM models, entity mapping, repository
 adapter/<other>/     other outbound adapters (e.g. auth/adapter/google)
+lib/<name>/          pure helpers the module owns that don't fit entity (e.g. chatbot/lib/thaitext reads Thai chat text); no I/O
 ```
 
 A module only creates the folders it needs. Dependencies point inward: `adapter -> service -> port -> entity`. Only `cmd/api/main.go` knows which adapter fills which port.

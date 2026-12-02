@@ -1,0 +1,283 @@
+// Package roomsearch answers a tenant's or agent's question about rooms from
+// the rooms themselves: it reads which room is meant from the message, finds the
+// rooms that fit, and words how they are. Nothing here calls a service or an AI.
+package roomsearch
+
+import (
+	"cmp"
+	"fmt"
+	"math"
+	"slices"
+	"strings"
+	"time"
+
+	"rental-management/backend/internal/modules/chatbot/port"
+)
+
+// Search finds the rooms a message is about and says how they are, in one of
+// these ways:
+//
+//  1. one room fits: whether it's free, and a card
+//  2. a room number several projects have: each room's state
+//  3. two or three rooms fit: how many are free, and their cards
+//  4. more fit: how many are free, the free ones' cards, and buttons by kind
+//  5. none of those that fit is free: when the first one frees up, and other
+//     free rooms in the project
+//  6. none fits every condition: the nearest, after dropping conditions
+//  7. a room number nobody has: a person is asked to check
+//  8. no project or description, and several projects: which project?
+//  9. nothing free at all
+//
+// Rooms not for rent appear only when asked about by number.
+
+// Search texts. The bot answers in Thai.
+const (
+	maxFew          = 3  // up to this many rooms are all shown, free or not
+	maxQuickReplies = 13 // LINE's limit
+	quickLabelRunes = 20 // LINE's limit
+)
+
+// Search answers a question about rooms from every room the workspace has,
+// and says which conditions it dropped to find the nearest.
+func Search(rooms []port.RoomInfo, f port.Filters, today time.Time) (port.Reply, []string, port.Reason) {
+	if len(f.RoomNumbers) > 0 {
+		reply, reason := byNumber(rooms, f, today)
+		return reply, nil, reason
+	}
+
+	forRent := slices.DeleteFunc(slices.Clone(rooms), func(r port.RoomInfo) bool { return !r.ForRent() })
+	projects := projectsOf(forRent)
+	project := f.Project
+	if project == "" && len(projects) == 1 {
+		project = projects[0]
+	}
+	if project == "" && !f.Any() && len(projects) > 1 {
+		return whichProject(forRent, projects), nil, port.ReasonNone // 8
+	}
+	scope := slices.DeleteFunc(forRent, func(r port.RoomInfo) bool { return project != "" && r.ProjectName != project })
+	if len(scope) == 0 {
+		return port.Reply{Text: nothingFree(project, nil, today)}, nil, port.ReasonNone // 9
+	}
+
+	fits := func(skip []string) []port.RoomInfo {
+		return slices.DeleteFunc(slices.Clone(scope), func(r port.RoomInfo) bool { return !matches(r, f, skip) })
+	}
+	found := fits(nil)
+	var relaxed []string
+	for _, drop := range []string{"rent", "size", "floor", "bedrooms"} {
+		if len(found) > 0 {
+			break
+		}
+		if !has(f, drop) {
+			continue
+		}
+		relaxed = append(relaxed, drop)
+		found = fits(relaxed)
+	}
+	about := describe(project, f)
+	switch {
+	case len(found) == 0:
+		return port.Reply{Text: nothingFree(project, scope, today)}, relaxed, port.ReasonNone // 9
+	case len(relaxed) > 0:
+		return nearest(found, f, relaxed, today), relaxed, port.ReasonNone // 6
+	}
+	found = preferExact(found, f)
+	free := slices.DeleteFunc(slices.Clone(found), func(r port.RoomInfo) bool { return !r.Available() })
+	switch {
+	case len(found) == 1 && (len(free) == 1 || !f.Any()):
+		return roomsReply(statusLine(found[0], today), found), nil, port.ReasonNone // 1
+	case len(found) == 1:
+		// The one room described is taken: say so, and offer what's free.
+		reply := othersFree(statusLine(found[0], today), project, found, scope)
+		reply.Rooms, reply.TotalRooms = append(found, reply.Rooms...), reply.TotalRooms+1
+		return reply, nil, port.ReasonNone // 1
+	case len(free) == 0 && !f.Any():
+		return port.Reply{Text: nothingFree(project, found, today)}, nil, port.ReasonNone // 9
+	case len(free) == 0:
+		text := about + " ไม่มีห้องว่างแล้วค่ะ"
+		if soon := freesUp(found, today); soon != "" {
+			text += " " + soon
+		}
+		return othersFree(text, project, found, scope), nil, port.ReasonNone // 5
+	case len(found) <= maxFew:
+		free, taken := splitFree(found)
+		reply := roomsReply(fmt.Sprintf("%s มี %d ห้อง ว่าง %d ห้องค่ะ", about, len(found), len(free)), nil)
+		reply.Rooms, reply.TotalRooms = append(free, taken...), len(found)
+		return reply, nil, port.ReasonNone // 3
+	default:
+		text := fmt.Sprintf("%s ยังมีห้องว่าง %d ห้องค่ะ", about, len(free))
+		if len(free) > port.MaxListed {
+			text = fmt.Sprintf("%s ยังมีห้องว่าง %d ห้อง แสดง %d ห้องที่ราคาถูกที่สุดค่ะ", about, len(free), port.MaxListed)
+		}
+		reply := roomsReply(text, free)
+		if f.RoomType == "" && f.Bedrooms == nil {
+			reply.QuickReplies = kindButtons(project, free)
+		}
+		return reply, nil, port.ReasonNone // 4
+	}
+}
+
+// byNumber answers about rooms the message names by number: in the project
+// asked about if there's one, else anywhere.
+func byNumber(rooms []port.RoomInfo, f port.Filters, today time.Time) (port.Reply, port.Reason) {
+	named := func(project string) []port.RoomInfo {
+		return slices.DeleteFunc(slices.Clone(rooms), func(r port.RoomInfo) bool {
+			return !slices.Contains(f.RoomNumbers, strings.ToUpper(r.Number)) || (project != "" && r.ProjectName != project)
+		})
+	}
+	found := named(f.Project)
+	if len(found) == 0 && f.Project != "" {
+		found = named("")
+	}
+	if len(found) > 0 {
+		var lines []string
+		if len(found) > 1 && len(f.RoomNumbers) == 1 {
+			lines = append(lines, fmt.Sprintf("ห้อง %s มี %d โครงการค่ะ", f.RoomNumbers[0], len(found))) // 2
+		}
+		for _, r := range found {
+			lines = append(lines, statusLine(r, today))
+		}
+		// A room not for rent is named, but not shown.
+		shown := slices.DeleteFunc(slices.Clone(found), func(r port.RoomInfo) bool { return !r.ForRent() })
+		return roomsReply(strings.Join(lines, "\n"), shown), port.ReasonNone // 1, 2
+	}
+
+	text := fmt.Sprintf("ไม่พบห้อง %s", strings.Join(f.RoomNumbers, ", ")) // 7
+	if f.Project != "" {
+		text += " ใน " + f.Project
+	}
+	text += " ค่ะ เดี๋ยวเจ้าหน้าที่ตรวจสอบให้นะคะ"
+	if f.Project == "" {
+		return port.Reply{Text: text}, port.ReasonNotFound
+	}
+	free := slices.DeleteFunc(slices.Clone(rooms), func(r port.RoomInfo) bool { return r.ProjectName != f.Project || !r.Available() })
+	if len(free) == 0 {
+		return port.Reply{Text: text}, port.ReasonNotFound
+	}
+	return roomsReply(text+"\nตอนนี้ "+f.Project+" มีห้องว่างดังนี้ค่ะ", free), port.ReasonNotFound
+}
+
+// matches is whether a room has what was asked for, apart from the conditions
+// skipped.
+func matches(r port.RoomInfo, f port.Filters, skip []string) bool {
+	use := func(c string) bool { return has(f, c) && !slices.Contains(skip, c) }
+	if use("bedrooms") {
+		if f.RoomType != "" && r.Type != f.RoomType {
+			return false
+		}
+		if f.Bedrooms != nil && bedroomsOf(r) != *f.Bedrooms {
+			return false
+		}
+	}
+	if use("size") && !sizeFits(r, *f.SizeSqm) {
+		return false
+	}
+	if use("floor") {
+		floor := floorOf(r)
+		if floor < 0 || (f.FloorMin != nil && floor < *f.FloorMin) || (f.FloorMax != nil && floor > *f.FloorMax) {
+			return false
+		}
+	}
+	if use("rent") {
+		if r.Rent == nil || (f.RentMin != nil && *r.Rent < *f.RentMin) || (f.RentMax != nil && *r.Rent > *f.RentMax) {
+			return false
+		}
+	}
+	return true
+}
+
+// has is whether the message gave a condition.
+func has(f port.Filters, condition string) bool {
+	switch condition {
+	case "bedrooms":
+		return f.RoomType != "" || f.Bedrooms != nil
+	case "size":
+		return f.SizeSqm != nil
+	case "floor":
+		return f.FloorMin != nil || f.FloorMax != nil
+	case "rent":
+		return f.RentMin != nil || f.RentMax != nil
+	}
+	return false
+}
+
+// nearest offers the rooms that fit once some conditions were dropped: free
+// ones first, then the closest in rent or size to what was asked.
+func nearest(found []port.RoomInfo, f port.Filters, relaxed []string, today time.Time) port.Reply {
+	// A room that doesn't say comes last.
+	distance := func(r port.RoomInfo) float64 {
+		switch {
+		case slices.Contains(relaxed, "rent"):
+			if r.Rent == nil {
+				return math.Inf(1)
+			}
+			return math.Abs(float64(*r.Rent) - float64(wantedRent(f)))
+		case slices.Contains(relaxed, "size"):
+			if r.SizeSqm == nil {
+				return math.Inf(1)
+			}
+			return math.Abs(*r.SizeSqm - *f.SizeSqm)
+		}
+		return 0
+	}
+	slices.SortStableFunc(found, func(a, b port.RoomInfo) int {
+		if a.Available() != b.Available() {
+			if a.Available() {
+				return -1
+			}
+			return 1
+		}
+		return cmp.Compare(distance(a), distance(b))
+	})
+	shown := found[:min(len(found), maxFew)]
+	text := "ไม่พบห้องที่ตรงทุกข้อค่ะ ที่ใกล้เคียงที่สุด:\n" + statusLine(shown[0], today)
+	return port.Reply{Text: text, Rooms: shown, TotalRooms: len(shown)}
+}
+
+// wantedRent is the middle of the rent asked for, in satang.
+func wantedRent(f port.Filters) int64 {
+	switch {
+	case f.RentAbout != nil:
+		return *f.RentAbout
+	case f.RentMin != nil && f.RentMax != nil:
+		return (*f.RentMin + *f.RentMax) / 2
+	case f.RentMax != nil:
+		return *f.RentMax
+	case f.RentMin != nil:
+		return *f.RentMin
+	}
+	return 0
+}
+
+// othersFree adds the free rooms in scope, other than those found, to a text
+// saying the rooms found are taken.
+func othersFree(text, project string, found, scope []port.RoomInfo) port.Reply {
+	others := slices.DeleteFunc(slices.Clone(scope), func(r port.RoomInfo) bool {
+		return !r.Available() || slices.ContainsFunc(found, func(f port.RoomInfo) bool { return f.ID == r.ID })
+	})
+	if len(others) == 0 {
+		return port.Reply{Text: text}
+	}
+	where := "ตอนนี้มีห้องว่างแบบอื่นดังนี้ค่ะ"
+	if project != "" {
+		where = "ตอนนี้ " + project + " มีห้องว่างแบบอื่นดังนี้ค่ะ"
+	}
+	return roomsReply(text+"\n"+where, others)
+}
+
+// preferExact keeps the rooms at exactly the rent or size given, if there are
+// any: someone quoting "12,000" means that room, not the one at 11,500.
+func preferExact(found []port.RoomInfo, f port.Filters) []port.RoomInfo {
+	keep := func(exact func(port.RoomInfo) bool) {
+		if narrowed := slices.DeleteFunc(slices.Clone(found), func(r port.RoomInfo) bool { return !exact(r) }); len(narrowed) > 0 {
+			found = narrowed
+		}
+	}
+	if f.RentAbout != nil {
+		keep(func(r port.RoomInfo) bool { return r.Rent != nil && *r.Rent == *f.RentAbout })
+	}
+	if f.SizeSqm != nil {
+		keep(func(r port.RoomInfo) bool { return r.SizeSqm != nil && math.Abs(*r.SizeSqm-*f.SizeSqm) < 0.5 })
+	}
+	return found
+}

@@ -48,24 +48,32 @@ func New(cfg Config) (*Client, error) {
 	return &Client{cfg: cfg, http: &http.Client{Timeout: 15 * time.Second}, sleep: sleep}, nil
 }
 
-// ChoiceRequest asks which one of the choices fits a text.
-type ChoiceRequest struct {
-	State        string            // the text the question is about
+// Question is one multiple-choice question about the text.
+type Question struct {
+	Name         string            // how the answer is looked up; unique in a request
 	Instructions string            // what to decide
 	Criteria     map[string]string // each choice's name and what it means
 }
 
-type Choice struct {
-	Choice        string // one of the request's criteria names
-	Confidence    float64
-	Probabilities map[string]float64
-	Model         string // the model that answered
-	InputTokens   int
-	OutputTokens  int
+// AskRequest puts several questions about one text in a single call. The
+// questions are answered independently, and cost no more time than one.
+type AskRequest struct {
+	State     string // the text the questions are about
+	Questions []Question
 }
 
-// questionName is the key of the one question each request asks.
-const questionName = "choice"
+type Answer struct {
+	Choice        string // one of the question's criteria names
+	Confidence    float64
+	Probabilities map[string]float64
+}
+
+type Result struct {
+	Answers      map[string]Answer // by question name
+	Model        string            // the model that answered
+	InputTokens  int
+	OutputTokens int
+}
 
 type request struct {
 	Model     string              `json:"model"`
@@ -92,28 +100,35 @@ type response struct {
 	} `json:"usage"`
 }
 
-func (c *Client) Choose(ctx context.Context, req ChoiceRequest) (Choice, error) {
-	body, err := json.Marshal(request{
-		Model:     c.cfg.Model,
-		State:     req.State,
-		Questions: map[string]question{questionName: {Type: "choice", Instructions: req.Instructions, Criteria: req.Criteria}},
-	})
+func (c *Client) Ask(ctx context.Context, req AskRequest) (Result, error) {
+	if len(req.Questions) == 0 {
+		return Result{}, errors.New("jev: no questions")
+	}
+	asked := make(map[string]question, len(req.Questions))
+	for _, q := range req.Questions {
+		if _, dup := asked[q.Name]; dup || q.Name == "" || len(q.Criteria) == 0 {
+			return Result{}, fmt.Errorf("jev: question %q needs a unique name and choices", q.Name)
+		}
+		asked[q.Name] = question{Type: "choice", Instructions: q.Instructions, Criteria: q.Criteria}
+	}
+	body, err := json.Marshal(request{Model: c.cfg.Model, State: req.State, Questions: asked})
 	if err != nil {
-		return Choice{}, fmt.Errorf("jev: %w", err)
+		return Result{}, fmt.Errorf("jev: %w", err)
 	}
 
 	var out response
 	if err := c.post(ctx, body, &out); err != nil {
-		return Choice{}, err
+		return Result{}, err
 	}
-	answer, ok := out.Answers[questionName]
-	if _, known := req.Criteria[answer.Choice]; !ok || !known {
-		return Choice{}, fmt.Errorf("jev: unusable answer %q", answer.Choice)
+	result := Result{Answers: map[string]Answer{}, Model: out.Model, InputTokens: out.Usage.InputTokens, OutputTokens: out.Usage.OutputTokens}
+	for _, q := range req.Questions {
+		a, ok := out.Answers[q.Name]
+		if _, known := q.Criteria[a.Choice]; !ok || !known {
+			return Result{}, fmt.Errorf("jev: unusable answer %q to %q", a.Choice, q.Name)
+		}
+		result.Answers[q.Name] = Answer{Choice: a.Choice, Confidence: a.Confidence, Probabilities: a.Probabilities}
 	}
-	return Choice{
-		Choice: answer.Choice, Confidence: answer.Confidence, Probabilities: answer.Probabilities, Model: out.Model,
-		InputTokens: out.Usage.InputTokens, OutputTokens: out.Usage.OutputTokens,
-	}, nil
+	return result, nil
 }
 
 // post sends one request, waiting and trying again when the API is busy

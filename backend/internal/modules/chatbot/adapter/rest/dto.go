@@ -1,0 +1,198 @@
+package rest
+
+import (
+	"time"
+
+	"rental-management/backend/internal/modules/chatbot/adapter/flex"
+	"rental-management/backend/internal/modules/chatbot/entity"
+	"rental-management/backend/internal/modules/chatbot/port"
+)
+
+// IntentFields are shared by the request and response, so they can't drift
+// apart. `validate:"required"` only tells swag the key is always sent.
+type IntentFields struct {
+	Name      string   `json:"name" binding:"required,max=200" validate:"required" example:"สัตว์เลี้ยง"`
+	Examples  []string `json:"examples" binding:"required,max=100,dive,max=1000" validate:"required"`
+	ReplyText string   `json:"replyText" binding:"required,max=10000" validate:"required"`
+	Active    bool     `json:"active" validate:"required"`
+} //	@name	IntentFields
+
+type IntentRequest struct {
+	IntentFields
+} //	@name	IntentRequest
+
+type IntentResponse struct {
+	ID string `json:"id" binding:"required"`
+	IntentFields
+} //	@name	Intent
+
+type SettingsFields struct {
+	ConfidenceThreshold float64 `json:"confidenceThreshold" binding:"min=0,max=1" validate:"required" example:"0.7"`
+	GreetingText        string  `json:"greetingText" binding:"required,max=10000" validate:"required"`
+	OffTopicText        string  `json:"offTopicText" binding:"required,max=10000" validate:"required"`
+	HandoffText         string  `json:"handoffText" binding:"required,max=10000" validate:"required"`
+	Knowledge           string  `json:"knowledge" binding:"max=20000" validate:"required"`
+} //	@name	ChatbotSettingsFields
+
+type SettingsRequest struct {
+	SettingsFields
+} //	@name	ChatbotSettingsRequest
+
+type SettingsResponse struct {
+	SettingsFields
+	// AIProvider names the AI that reads messages; empty when none is set up,
+	// so messages can't be tested.
+	AIProvider string `json:"aiProvider" binding:"required" enums:"jev,gemini,"`
+	// CanAnswer is whether Gemini is set up to answer other questions.
+	CanAnswer bool `json:"canAnswer" validate:"required"`
+} //	@name	ChatbotSettings
+
+type TestRequest struct {
+	Message string `json:"message" binding:"required,max=2000" example:"มีห้องว่างไหม"`
+} //	@name	ChatbotTestRequest
+
+type ReplyRoom struct {
+	ID            string   `json:"id" binding:"required"`
+	ProjectName   string   `json:"projectName" binding:"required"`
+	Building      string   `json:"building" binding:"required"`
+	Floor         string   `json:"floor" binding:"required"`
+	Number        string   `json:"number" binding:"required"`
+	Type          string   `json:"type" binding:"required" enums:"studio,one_bedroom,two_bedroom,three_bedroom,duplex,penthouse"`
+	Status        string   `json:"status" binding:"required" enums:"available,reserved,occupied,maintenance,unlisted"`
+	SizeSqm       *float64 `json:"sizeSqm" validate:"required" extensions:"x-nullable"`
+	Rent          *int64   `json:"rent" validate:"required" extensions:"x-nullable"`
+	AvailableFrom *string  `json:"availableFrom" validate:"required" format:"date" extensions:"x-nullable"`
+	PhotoURL      string   `json:"photoUrl" binding:"required"`
+} //	@name	ChatbotReplyRoom
+
+// QuickReply is a button under a reply that sends Text back.
+type QuickReply struct {
+	Label string `json:"label" binding:"required"`
+	Text  string `json:"text" binding:"required"`
+} //	@name	ChatbotQuickReply
+
+type Reply struct {
+	Text         string       `json:"text" binding:"required"`
+	Rooms        []ReplyRoom  `json:"rooms" binding:"required"`
+	TotalRooms   int          `json:"totalRooms" binding:"required"`
+	QuickReplies []QuickReply `json:"quickReplies" binding:"required"`
+} //	@name	ChatbotReply
+
+// Pick is one choice the AI made; Value is empty when it chose none.
+type Pick struct {
+	Value      string  `json:"value" binding:"required"`
+	Confidence float64 `json:"confidence" binding:"required"`
+} //	@name	ChatbotPick
+
+type TestResponse struct {
+	// Path is how the bot came to its reply.
+	Path string `json:"path" binding:"required" enums:"custom,greeting,search,ai_answer,off_topic,handoff"`
+	// Reason says why, when it isn't obvious from the path.
+	Reason string `json:"reason" binding:"required" enums:"unsure,no_answerer,answer_fails,no_answer,made_up,room_not_found,"`
+	// CustomName is the custom reply used, for path custom.
+	CustomName string `json:"customName" binding:"required"`
+	// What the AI made of the message.
+	Custom    Pick    `json:"custom" binding:"required"`
+	Route     Pick    `json:"route" binding:"required"`
+	Project   Pick    `json:"project" binding:"required"`
+	Threshold float64 `json:"threshold" binding:"required"`
+	// What a room search looked for, for path search: the project the AI
+	// picked and what the code read from the message. Rent is in satang.
+	FilterProject  string   `json:"filterProject" binding:"required"`
+	FilterRooms    []string `json:"filterRooms" binding:"required"`
+	FilterRoomType string   `json:"filterRoomType" binding:"required"`
+	FilterBedrooms *int     `json:"filterBedrooms" validate:"required" extensions:"x-nullable"`
+	FilterSizeSqm  *float64 `json:"filterSizeSqm" validate:"required" extensions:"x-nullable"`
+	FilterFloorMin *int     `json:"filterFloorMin" validate:"required" extensions:"x-nullable"`
+	FilterFloorMax *int     `json:"filterFloorMax" validate:"required" extensions:"x-nullable"`
+	FilterRentMin  *int64   `json:"filterRentMin" validate:"required" extensions:"x-nullable"`
+	FilterRentMax  *int64   `json:"filterRentMax" validate:"required" extensions:"x-nullable"`
+	// FilterRentAbout is a price given, which rooms at exactly are preferred.
+	FilterRentAbout *int64 `json:"filterRentAbout" validate:"required" extensions:"x-nullable"`
+	// FilterRelaxed are the conditions dropped to find the nearest rooms.
+	FilterRelaxed []string `json:"filterRelaxed" binding:"required" enums:"rent,size,floor,bedrooms"`
+	Model         string   `json:"model" binding:"required"`
+	// AnswerModel is Gemini's model, when it was asked.
+	AnswerModel string `json:"answerModel" binding:"required"`
+	LatencyMs   int64  `json:"latencyMs" binding:"required"`
+	Reply       Reply  `json:"reply" binding:"required"`
+	// FlexJSON is the LINE message that would carry the room cards; empty when
+	// there are none. Paste it into LINE's Flex Message Simulator to see it.
+	FlexJSON string `json:"flexJson" binding:"required"`
+} //	@name	ChatbotTestResult
+
+// --- mappers ---
+
+func (f IntentFields) details() entity.IntentDetails {
+	return entity.IntentDetails{Name: f.Name, Examples: f.Examples, ReplyText: f.ReplyText, Active: f.Active}
+}
+
+func toIntentResponse(i entity.Intent) IntentResponse {
+	return IntentResponse{ID: i.ID.String(), IntentFields: IntentFields{
+		Name: i.Name, Examples: nonNil(i.Examples), ReplyText: i.ReplyText, Active: i.Active,
+	}}
+}
+
+func toIntentResponses(intents []entity.Intent) []IntentResponse {
+	out := make([]IntentResponse, len(intents))
+	for n, i := range intents {
+		out[n] = toIntentResponse(i)
+	}
+	return out
+}
+
+func toSettingsFields(s *entity.Settings) SettingsFields {
+	return SettingsFields{
+		ConfidenceThreshold: s.ConfidenceThreshold, GreetingText: s.GreetingText, OffTopicText: s.OffTopicText,
+		HandoffText: s.HandoffText, Knowledge: s.Knowledge,
+	}
+}
+
+func (f SettingsFields) settings() entity.Settings {
+	return entity.Settings{
+		ConfidenceThreshold: f.ConfidenceThreshold, GreetingText: f.GreetingText, OffTopicText: f.OffTopicText,
+		HandoffText: f.HandoffText, Knowledge: f.Knowledge,
+	}
+}
+
+func toPick(p port.Pick) Pick { return Pick{Value: p.Value, Confidence: p.Confidence} }
+
+func toTestResponse(o *port.Outcome) (TestResponse, error) {
+	reply := Reply{Text: o.Reply.Text, TotalRooms: o.Reply.TotalRooms, Rooms: []ReplyRoom{}, QuickReplies: []QuickReply{}}
+	for _, q := range o.Reply.QuickReplies {
+		reply.QuickReplies = append(reply.QuickReplies, QuickReply{Label: q.Label, Text: q.Text})
+	}
+	for _, room := range o.Reply.Rooms {
+		var from *string
+		if room.AvailableFrom != nil {
+			s := room.AvailableFrom.Format(time.DateOnly)
+			from = &s
+		}
+		reply.Rooms = append(reply.Rooms, ReplyRoom{
+			ID: room.ID.String(), ProjectName: room.ProjectName, Building: room.Building, Floor: room.Floor, Number: room.Number,
+			Type: room.Type, Status: room.Status, SizeSqm: room.SizeSqm, Rent: room.Rent, AvailableFrom: from, PhotoURL: room.PhotoURL,
+		})
+	}
+	flexJSON, err := flex.Rooms(o.Reply)
+	if err != nil {
+		return TestResponse{}, err
+	}
+	u := o.Understanding
+	return TestResponse{
+		Path: string(o.Path), Reason: string(o.Reason), CustomName: o.CustomName,
+		Custom: toPick(u.Custom), Route: toPick(u.Route), Project: toPick(u.Project),
+		Threshold:     o.Threshold,
+		FilterProject: o.Filters.Project, FilterRooms: nonNil(o.Filters.RoomNumbers), FilterRoomType: o.Filters.RoomType,
+		FilterBedrooms: o.Filters.Bedrooms, FilterSizeSqm: o.Filters.SizeSqm, FilterFloorMin: o.Filters.FloorMin, FilterFloorMax: o.Filters.FloorMax,
+		FilterRentMin: o.Filters.RentMin, FilterRentMax: o.Filters.RentMax, FilterRentAbout: o.Filters.RentAbout, FilterRelaxed: nonNil(o.Filters.Relaxed),
+		Model: u.Model, AnswerModel: o.AnswerModel, LatencyMs: o.Latency.Milliseconds(), Reply: reply, FlexJSON: flexJSON,
+	}, nil
+}
+
+// nonNil makes an empty list encode as [] rather than null.
+func nonNil[T any](s []T) []T {
+	if s == nil {
+		return []T{}
+	}
+	return s
+}

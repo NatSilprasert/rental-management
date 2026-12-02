@@ -2,12 +2,13 @@
 
 import { FunnelIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
+import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CreateRoomDialog } from "@/features/room/CreateRoomDialog";
 import { ALL, extraFilterCount, filterRooms, NO_FILTERS, type RoomFilters } from "@/features/room/roomFilters";
 import { MoreRoomFilters, RoomsToolbar } from "@/features/room/RoomsToolbar";
-import { EmptyState, RoomsTable } from "@/features/room/RoomsTable";
+import { RoomsTable } from "@/features/room/RoomsTable";
 import { StatusTabs, type StatusTab } from "@/features/room/StatusTabs";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { useI18n } from "@/i18n/I18nProvider";

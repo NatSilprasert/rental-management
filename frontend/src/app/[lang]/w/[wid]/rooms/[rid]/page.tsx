@@ -3,12 +3,12 @@
 import { ChevronLeftIcon, MoreHorizontalIcon, Trash2Icon } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useState } from "react";
+import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DeleteRoomDialog } from "@/features/room/DeleteRoomDialog";
 import { RoomEditor } from "@/features/room/RoomEditor";
-import { EmptyState } from "@/features/room/RoomsTable";
 import { RoomStatusMenu } from "@/features/room/status";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { useI18n } from "@/i18n/I18nProvider";
