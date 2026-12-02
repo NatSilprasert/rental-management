@@ -1,24 +1,25 @@
 "use client";
 
-import { CheckIcon, ChevronDownIcon, CopyIcon, RotateCcwIcon, SendHorizontalIcon } from "lucide-react";
+import { ChevronLeftIcon, MenuIcon, MicIcon, PhoneIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendHorizontalIcon, SmileIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
-import { formatBaht, formatDate, formatNumber } from "@/i18n/format";
+import { formatTime } from "@/i18n/format";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useTestChatbotMessage } from "@/lib/api/generated/chatbot/chatbot";
 import type { ChatbotTestResult } from "@/lib/api/generated/model";
 import { useErrorMessage } from "@/lib/errors";
-import { cn } from "@/lib/utils";
 import { CharacterAvatar } from "./CharacterAvatar";
 import { Bubble, ReplyView } from "./ReplyView";
 
-type Exchange = { message: string; result?: ChatbotTestResult; error?: string };
+type Exchange = { message: string; sentAt: Date; result?: ChatbotTestResult; answeredAt?: Date; error?: string };
 
-/** A pretend chat: type as a tenant would and see what the bot answers, and how it decided. */
+/**
+ * A pretend LINE chat: type as a tenant would and see what the bot answers.
+ * Drawn like the LINE app, so what's seen here is what a customer sees.
+ */
 export function TestPanel({ ready, bot }: { ready: boolean; bot: { key: string; name: string } }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const c = t.chatbot;
   const errorMessage = useErrorMessage();
   const { workspace } = useWorkspace();
@@ -26,6 +27,7 @@ export function TestPanel({ ready, bot }: { ready: boolean; bot: { key: string; 
   const [chat, setChat] = useState<Exchange[]>([]);
   const test = useTestChatbotMessage();
   const log = useRef<HTMLDivElement>(null);
+  const time = (at: Date) => formatTime(locale, at);
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight, behavior: "smooth" });
@@ -40,10 +42,10 @@ export function TestPanel({ ready, bot }: { ready: boolean; bot: { key: string; 
       { role: "tenant" as const, text: x.message },
       ...(x.result ? [{ role: "bot" as const, text: x.result.reply.text }] : []),
     ]);
-    setChat((list) => [...list, { message: text }]);
+    setChat((list) => [...list, { message: text, sentAt: new Date() }]);
     let answer: Partial<Exchange>;
     try {
-      answer = { result: await test.mutateAsync({ wid: workspace.id, data: { message: text, history } }) };
+      answer = { result: await test.mutateAsync({ wid: workspace.id, data: { message: text, history } }), answeredAt: new Date() };
     } catch (e) {
       answer = { error: errorMessage(e) };
     }
@@ -51,21 +53,9 @@ export function TestPanel({ ready, bot }: { ready: boolean; bot: { key: string; 
   };
 
   return (
-    <div className="flex h-[36rem] flex-col overflow-hidden rounded-3xl border bg-card shadow-sm xl:h-[calc(100dvh-10rem)] xl:max-h-[52rem]">
-      <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="relative">
-            <CharacterAvatar personality={bot.key} className="size-10 rounded-full bg-secondary" />
-            <span
-              className={cn("absolute right-0 bottom-0 size-2.5 rounded-full ring-2 ring-card", ready ? "bg-primary" : "bg-border")}
-              aria-hidden
-            />
-          </span>
-          <div className="min-w-0">
-            <h2 className="truncate text-base leading-tight font-semibold">{bot.name}</h2>
-            <p className="text-xs text-muted-foreground">{c.testTitle}</p>
-          </div>
-        </div>
+    <div className="flex flex-col gap-2">
+      <div className="flex min-h-8 items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">{c.testTitle}</h2>
         {chat.length > 0 && (
           <Button variant="ghost" size="xs" disabled={test.isPending} onClick={() => setChat([])}>
             <RotateCcwIcon />
@@ -74,67 +64,99 @@ export function TestPanel({ ready, bot }: { ready: boolean; bot: { key: string; 
         )}
       </div>
 
-      <div ref={log} aria-live="polite" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-surface px-3 py-4">
-        {chat.length === 0 && (
-          <div className="m-auto flex max-w-72 flex-col items-center gap-3 text-center">
-            <CharacterAvatar personality={bot.key} className="size-20 rounded-full bg-secondary" />
-            <p className="text-sm font-medium">{ready ? c.testEmpty : c.notReady}</p>
-            {ready && (
-              <>
-                <div className="flex flex-wrap justify-center gap-1.5">
-                  {c.suggestions.map((q) => (
-                    <button
-                      key={q}
-                      type="button"
-                      onClick={() => void send(q)}
-                      className="rounded-full border bg-card px-3 py-1 text-xs hover:border-primary hover:text-primary"
-                    >
-                      {q}
-                    </button>
-                  ))}
-                </div>
-                <p className="text-xs text-muted-foreground">{c.testText}</p>
-              </>
-            )}
-          </div>
-        )}
-        {chat.map((x, i) => (
-          <div key={i} className="flex flex-col gap-2">
-            <Bubble from="tenant">{x.message}</Bubble>
-            {x.result ? (
-              <>
-                <ReplyView reply={x.result.reply} bot={bot.key} onQuickReply={i === chat.length - 1 ? (text) => void send(text) : undefined} />
-                <Trace result={x.result} />
-              </>
-            ) : x.error ? (
-              <p className="text-xs text-destructive">{x.error}</p>
-            ) : (
-              <Typing bot={bot.key} />
-            )}
-          </div>
-        ))}
-      </div>
+      <div className="flex h-[36rem] flex-col overflow-hidden rounded-3xl border bg-chat xl:h-[calc(100dvh-12rem)] xl:max-h-[50rem]">
+        {/* The top bar of a LINE chat. Only the name is real. */}
+        <div className="flex items-center gap-3 px-3 pt-4 pb-3">
+          <ChevronLeftIcon className="size-6 shrink-0" strokeWidth={1.5} aria-hidden />
+          <p className="min-w-0 flex-1 truncate text-lg font-bold">{bot.name}</p>
+          <SearchIcon className="size-5 shrink-0" strokeWidth={1.5} aria-hidden />
+          <PhoneIcon className="size-5 shrink-0" strokeWidth={1.5} aria-hidden />
+          <MenuIcon className="size-5 shrink-0" strokeWidth={1.5} aria-hidden />
+        </div>
 
-      <form
-        className="flex items-center gap-2 border-t p-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send();
-        }}
-      >
-        <Input
-          aria-label={c.messageLabel}
-          placeholder={c.messagePlaceholder}
-          maxLength={500}
-          value={message}
-          disabled={!ready}
-          className="rounded-full"
-          onChange={(e) => setMessage(e.target.value)}
-        />
-        <Button type="submit" size="icon-lg" aria-label={c.send} disabled={!ready || !message.trim() || test.isPending}>
-          <SendHorizontalIcon />
-        </Button>
-      </form>
+        <div className="relative min-h-0 flex-1">
+          {/* LINE's soft cloud in the backdrop. */}
+          <div className="pointer-events-none absolute -bottom-6 -left-16 h-40 w-72 rounded-full bg-card/10 blur-2xl" aria-hidden />
+          <div ref={log} aria-live="polite" className="relative flex h-full flex-col gap-4 overflow-y-auto px-2 pt-1 pb-4">
+            {chat.length === 0 ? (
+              <div className="m-auto flex max-w-64 flex-col items-center gap-3 text-center">
+                <CharacterAvatar personality={bot.key} className="size-20 rounded-full bg-card" />
+                <p className="text-sm font-medium">{ready ? c.testEmpty : c.notReady}</p>
+                {ready && (
+                  <>
+                    <div className="flex flex-wrap justify-center gap-1.5">
+                      {c.suggestions.map((q) => (
+                        <button key={q} type="button" onClick={() => void send(q)} className="rounded-full bg-card px-3 py-1.5 text-xs hover:text-primary">
+                          {q}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-xs text-foreground/70">{c.testText}</p>
+                  </>
+                )}
+              </div>
+            ) : (
+              <>
+                <p className="mx-auto rounded-full bg-foreground/30 px-3 py-0.5 text-xs text-card">{c.today}</p>
+                {chat.map((x, i) => (
+                  <div key={i} className="flex flex-col gap-2">
+                    <Bubble from="tenant" time={time(x.sentAt)}>
+                      {x.message}
+                    </Bubble>
+                    {x.result ? (
+                      <ReplyView
+                        reply={x.result.reply}
+                        bot={bot.key}
+                        time={x.answeredAt && time(x.answeredAt)}
+                        onQuickReply={i === chat.length - 1 ? (text) => void send(text) : undefined}
+                      />
+                    ) : x.error ? (
+                      <p className="mx-2 rounded-xl bg-card px-3 py-2 text-xs text-destructive">{x.error}</p>
+                    ) : (
+                      <Typing bot={bot.key} />
+                    )}
+                  </div>
+                ))}
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* The bar of a LINE chat to type in: the plus and the mic are for show. */}
+        <form
+          className="flex items-center gap-2 bg-card px-3 py-2.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send();
+          }}
+        >
+          <PlusIcon className="size-6 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden />
+          <div className="flex h-10 min-w-0 flex-1 items-center rounded-full bg-muted px-4">
+            <input
+              aria-label={c.messageLabel}
+              placeholder={c.messagePlaceholder}
+              maxLength={500}
+              value={message}
+              disabled={!ready}
+              className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
+              onChange={(e) => setMessage(e.target.value)}
+            />
+            <SmileIcon className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden />
+          </div>
+          {message.trim() ? (
+            <button
+              type="submit"
+              aria-label={c.send}
+              disabled={!ready || test.isPending}
+              className="flex size-8 shrink-0 items-center justify-center text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+            >
+              <SendHorizontalIcon className="size-6" strokeWidth={1.5} />
+            </button>
+          ) : (
+            <MicIcon className="size-6 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden />
+          )}
+        </form>
+      </div>
     </div>
   );
 }
@@ -143,97 +165,13 @@ export function TestPanel({ ready, bot }: { ready: boolean; bot: { key: string; 
 function Typing({ bot }: { bot: string }) {
   const { t } = useI18n();
   return (
-    <div className="flex items-end gap-2" role="status" aria-label={t.chatbot.thinking}>
-      <CharacterAvatar personality={bot} className="size-7 rounded-full" />
-      <span className="flex gap-1 rounded-2xl rounded-bl-sm border bg-card px-3 py-3">
+    <div className="flex items-start gap-2" role="status" aria-label={t.chatbot.thinking}>
+      <CharacterAvatar personality={bot} className="size-9 rounded-full bg-card" />
+      <span className="flex gap-1 rounded-[1.25rem] bg-card px-4 py-3.5">
         {[0, 150, 300].map((delay) => (
           <span key={delay} className="size-1.5 animate-bounce rounded-full bg-muted-foreground" style={{ animationDelay: `${delay}ms` }} />
         ))}
       </span>
-    </div>
-  );
-}
-
-/** Under each answer: what the bot did, at a glance; and how the AI decided, when opened. */
-function Trace({ result: r }: { result: ChatbotTestResult }) {
-  const { locale, t } = useI18n();
-  const c = t.chatbot;
-  const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const number = (n: number) => formatNumber(locale, n);
-  const baht = (satang: number | null) => (satang === null ? "" : formatBaht(locale, satang));
-
-  const filters = [
-    r.filterProperty && c.filter.property(r.filterProperty),
-    r.filterExceptProperty && c.filter.except(r.filterExceptProperty),
-    r.filterRooms.length > 0 && c.filter.rooms(r.filterRooms.join(", ")),
-    r.filterRoomType && t.rooms.type[r.filterRoomType as keyof typeof t.rooms.type],
-    r.filterBedrooms !== null && c.filter.bedrooms(r.filterBedrooms),
-    r.filterSizeSqm !== null && c.filter.size(number(r.filterSizeSqm)),
-    (r.filterFloorMin !== null || r.filterFloorMax !== null) && c.filter.floor(r.filterFloorMin, r.filterFloorMax),
-    r.filterRentAbout !== null
-      ? c.filter.rentAbout(baht(r.filterRentAbout))
-      : (r.filterRentMin !== null || r.filterRentMax !== null) && c.filter.rent(baht(r.filterRentMin), baht(r.filterRentMax)),
-    r.filterMoveIn && c.filter.moveIn(formatDate(locale, r.filterMoveIn)),
-    r.filterRelaxed.length > 0 && c.filter.relaxed(r.filterRelaxed.map((x) => c.filter.names[x]).join(", ")),
-  ].filter(Boolean) as string[];
-
-  const copy = async () => {
-    await navigator.clipboard.writeText(r.flexJson);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const row = (label: string, value: string) => (
-    <div className="flex gap-3">
-      <dt className="w-24 shrink-0 text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 break-words">{value}</dd>
-    </div>
-  );
-
-  return (
-    <div className="ml-9 flex flex-col gap-1.5 text-xs">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span
-          className={cn(
-            "rounded-full px-2 py-0.5 font-medium",
-            r.action === "handoff" ? "bg-warning text-warning-foreground" : "bg-secondary text-secondary-foreground",
-          )}
-        >
-          {c.action[r.action]}
-        </span>
-        {r.reason && <span className="text-muted-foreground">{c.reason[r.reason]}</span>}
-        <span className="text-muted-foreground tabular-nums">
-          {number(r.latencyMs / 1000)}
-          {c.seconds}
-        </span>
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-          className="ml-auto flex items-center gap-0.5 text-muted-foreground hover:text-foreground"
-        >
-          {c.trace}
-          <ChevronDownIcon className={cn("size-3.5 transition-transform", open && "rotate-180")} />
-        </button>
-      </div>
-      {open && (
-        <div className="flex flex-col gap-2 rounded-xl border bg-card p-3">
-          <dl className="flex flex-col gap-1">
-            {row(c.planned, c.action[r.planAction as keyof typeof c.action] ?? r.planAction)}
-            {row(c.filter.title, filters.length ? filters.join(" · ") : c.filter.none)}
-            {r.needRooms.length > 0 && row(c.looked, r.needRooms.join(", "))}
-            {row(c.language, r.lang || "–")}
-            {row(c.model, `${r.model || "–"} · ${c.rounds(r.rounds)} · ${c.tokens(number(r.inputTokens), number(r.outputTokens))}`)}
-          </dl>
-          {r.flexJson && (
-            <Button variant="outline" size="xs" className="w-fit" onClick={() => void copy()}>
-              {copied ? <CheckIcon /> : <CopyIcon />}
-              {copied ? c.copied : c.copyFlex}
-            </Button>
-          )}
-        </div>
-      )}
     </div>
   );
 }

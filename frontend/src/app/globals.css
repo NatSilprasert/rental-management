@@ -18,6 +18,7 @@
   --palette-blue-65: #0353e9;
   --palette-blue-70: #0043ce;
   --palette-blue-80: #002d9c;
+  --palette-blue-gray-40: #92a9d6;
 
   --palette-white: #ffffff;
   --palette-gray-05: #f7f8fb;
@@ -30,6 +31,7 @@
   --palette-black: #000000;
 
   --palette-green-10: #c9ffc4;
+  --palette-green-30: #92e17c;
   --palette-green-40: #3bd02f;
   --palette-green-45: #5bd39b;
   --palette-green-70: #0e6027;
@@ -70,6 +72,9 @@
   --warning-foreground: var(--palette-orange-70);
   --highlight: var(--palette-lime-10);
   --highlight-foreground: var(--palette-black);
+
+  --chat: var(--palette-blue-gray-40); /* the backdrop of a LINE chat */
+  --chat-sent: var(--palette-green-30); /* the bubbles the customer sends */
 
   --border: var(--palette-gray-30);
   --input: var(--palette-gray-30); /* form field border, as light as other borders */
@@ -225,6 +230,8 @@
   --color-warning-foreground: var(--warning-foreground);
   --color-highlight: var(--highlight);
   --color-highlight-foreground: var(--highlight-foreground);
+  --color-chat: var(--chat);
+  --color-chat-sent: var(--chat-sent);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

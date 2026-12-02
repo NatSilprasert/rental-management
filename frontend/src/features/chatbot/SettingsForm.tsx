@@ -1,8 +1,8 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { CheckIcon } from "lucide-react";
-import { useState } from "react";
+import { CheckIcon, FileTextIcon, UploadIcon, XIcon } from "lucide-react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -29,6 +29,7 @@ export type Reply = "greetingText" | "offTopicText" | "handoffText" | "goodbyeTe
 const REPLIES: Reply[] = ["greetingText", "offTopicText", "handoffText", "goodbyeText"];
 const MAX_REPLY = 2000;
 const MAX_KNOWLEDGE = 5000;
+const MAX_FILE = 10 << 20;
 
 const toForm = (s: ChatbotSettings): Form => ({
   personality: s.personality,
@@ -94,10 +95,26 @@ export type SettingsForm = ReturnType<typeof useSettingsForm>;
 
 /** Which settings each tab holds, to mark a tab with unsaved changes. */
 export const TAB_FIELDS = {
-  character: ["personality"],
-  replies: REPLIES,
+  personality: ["personality", ...REPLIES],
   knowledge: ["knowledge"],
+  custom: [],
 } as const;
+
+/** A titled part of a tab, with something beside the title when needed. */
+export function Section({ title, hint, action, children }: { title: string; hint?: string; action?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h2 className="text-lg font-semibold">{title}</h2>
+          {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
 
 /** The four characters as portraits, and the greeting the chosen one opens with. */
 export function CharacterSection({ f }: { f: SettingsForm }) {
@@ -107,7 +124,7 @@ export function CharacterSection({ f }: { f: SettingsForm }) {
   const name = (p: ChatbotPersonality) => (locale === "th" ? p.thaiName : p.name);
 
   return (
-    <div className="flex flex-col gap-6">
+    <Section title={t.chatbot.sections.character} hint={t.chatbot.sections.characterHint}>
       <div role="radiogroup" aria-label={s.personality} className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {f.personalities.map((p) => {
           const on = p.key === f.form.personality;
@@ -125,9 +142,10 @@ export function CharacterSection({ f }: { f: SettingsForm }) {
                 !f.manage && !on && "opacity-60",
               )}
             >
-              <span className={cn("block transition-colors", on ? "bg-secondary" : "bg-muted group-enabled:group-hover:bg-secondary/60")}>
-                <CharacterAvatar personality={p.key} className="w-full bg-transparent" />
-              </span>
+              <CharacterAvatar
+                personality={p.key}
+                className={cn("w-full transition-colors", on ? "bg-secondary" : "bg-muted group-enabled:group-hover:bg-secondary/60")}
+              />
               {on && (
                 <span className="absolute top-2.5 right-2.5 flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
                   <CheckIcon className="size-4" />
@@ -136,7 +154,7 @@ export function CharacterSection({ f }: { f: SettingsForm }) {
               <span className="flex flex-col gap-0.5 px-3 py-2.5">
                 <span className="truncate font-semibold">{name(p)}</span>
                 <span className="truncate text-xs text-muted-foreground">
-                  {s.tone[p.friendly ? "friendly" : "professional"]} · {p.female ? "ค่ะ" : "ครับ"}
+                  {s.tone[p.friendly ? "friendly" : "professional"]} · {s.gender[p.female ? "female" : "male"]}
                 </span>
               </span>
             </button>
@@ -145,15 +163,15 @@ export function CharacterSection({ f }: { f: SettingsForm }) {
       </div>
 
       {f.current && (
-        <div className="flex flex-col gap-2 rounded-2xl bg-surface p-4">
-          <p className="text-xs font-medium text-muted-foreground">{t.chatbot.preview}</p>
-          <div className="flex items-end gap-2">
-            <CharacterAvatar personality={f.current.key} className="size-8 rounded-full" />
+        <div className="flex flex-col gap-2 rounded-2xl bg-chat p-4">
+          <p className="text-xs font-medium text-foreground/70">{t.chatbot.preview}</p>
+          <div className="flex items-start gap-2">
+            <CharacterAvatar personality={f.current.key} className="size-8 rounded-full bg-card" />
             <Bubble from="bot">{fillNames(f.form.greetingText, workspace.name, name(f.current))}</Bubble>
           </div>
         </div>
       )}
-    </div>
+    </Section>
   );
 }
 
@@ -164,7 +182,7 @@ export function RepliesSection({ f }: { f: SettingsForm }) {
   const labels: Record<Reply, string> = { greetingText: s.greeting, offTopicText: s.offTopic, handoffText: s.handoff, goodbyeText: s.goodbye };
 
   return (
-    <div className="flex flex-col gap-5">
+    <Section title={t.chatbot.sections.replies} hint={t.chatbot.sections.repliesHint}>
       {REPLIES.map((key) => (
         <div key={key} className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
@@ -187,31 +205,107 @@ export function RepliesSection({ f }: { f: SettingsForm }) {
         </div>
       ))}
       <p className="text-xs text-muted-foreground">{s.placeholders}</p>
-    </div>
+    </Section>
   );
 }
 
-/** What the AI may tell customers about the business that the rooms don't hold. */
-export function KnowledgeSection({ f }: { f: SettingsForm }) {
+/** Size as a person reads it. */
+const size = (bytes: number) => (bytes < 1 << 20 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1 << 20)).toFixed(1)} MB`);
+
+/**
+ * What the AI may tell customers about the business that the rooms don't hold:
+ * typed here, and files to answer from. The files are only listed for now;
+ * nothing is uploaded yet.
+ */
+export function KnowledgeSection({ f, files, onFiles }: { f: SettingsForm; files: File[]; onFiles: (files: File[]) => void }) {
   const { t } = useI18n();
+  const toast = useToast();
   const s = t.chatbot.settings;
+  const input = useRef<HTMLInputElement>(null);
+
+  const add = (picked: File[]) => {
+    const next = [...files];
+    for (const file of picked) {
+      if (!/\.(pdf|docx)$/i.test(file.name)) toast.error(t.chatbot.files.wrongKind(file.name));
+      else if (file.size > MAX_FILE) toast.error(t.chatbot.files.tooBig(file.name));
+      else if (!next.some((x) => x.name === file.name && x.size === file.size)) next.push(file);
+    }
+    onFiles(next);
+  };
+
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor="chatbot-knowledge">{s.knowledge}</Label>
-      <p className="text-xs text-muted-foreground">{t.chatbot.knowledgeHint}</p>
-      <Textarea
-        id="chatbot-knowledge"
-        className="mt-1 min-h-64"
-        maxLength={MAX_KNOWLEDGE}
-        placeholder={s.knowledgePlaceholder}
-        value={f.form.knowledge}
-        disabled={!f.manage}
-        onChange={(e) => f.set("knowledge", e.target.value)}
-      />
-      <p className="self-end text-xs text-muted-foreground tabular-nums">
-        {f.form.knowledge.length.toLocaleString()} / {MAX_KNOWLEDGE.toLocaleString()}
-      </p>
-    </div>
+    <Section title={s.knowledge} hint={t.chatbot.sections.knowledgeHint}>
+      <div className="flex flex-col gap-1.5">
+        <Textarea
+          aria-label={s.knowledge}
+          className="min-h-56"
+          maxLength={MAX_KNOWLEDGE}
+          placeholder={s.knowledgePlaceholder}
+          value={f.form.knowledge}
+          disabled={!f.manage}
+          onChange={(e) => f.set("knowledge", e.target.value)}
+        />
+        <p className="self-end text-xs text-muted-foreground tabular-nums">
+          {f.form.knowledge.length.toLocaleString()} / {MAX_KNOWLEDGE.toLocaleString()}
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-base font-semibold">{t.chatbot.files.title}</h3>
+            <p className="text-sm text-muted-foreground">{t.chatbot.files.hint}</p>
+          </div>
+          {f.manage && (
+            <>
+              <input
+                ref={input}
+                type="file"
+                multiple
+                hidden
+                accept=".pdf,.docx"
+                onChange={(e) => {
+                  add([...(e.target.files ?? [])]);
+                  e.target.value = "";
+                }}
+              />
+              <Button type="button" variant="outline" onClick={() => input.current?.click()}>
+                <UploadIcon />
+                {t.chatbot.files.upload}
+              </Button>
+            </>
+          )}
+        </div>
+        {files.length > 0 && (
+          <ul className="flex flex-col gap-2">
+            {files.map((file) => (
+              <li key={`${file.name}-${file.size}`} className="flex items-center gap-3 rounded-xl border px-3 py-2">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
+                  <FileTextIcon className="size-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{file.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {file.name.split(".").pop()?.toUpperCase()} · {size(file.size)}
+                  </p>
+                </div>
+                {f.manage && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t.chatbot.files.remove(file.name)}
+                    onClick={() => onFiles(files.filter((x) => x !== file))}
+                  >
+                    <XIcon />
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Section>
   );
 }
 

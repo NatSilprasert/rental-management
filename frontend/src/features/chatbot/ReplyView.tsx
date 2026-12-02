@@ -8,17 +8,27 @@ import type { ChatbotReply } from "@/lib/api/generated/model";
 import { CharacterAvatar } from "./CharacterAvatar";
 import { cn } from "@/lib/utils";
 
-/** One message bubble; the bot's sit on the left, the tenant's on the right. */
-export function Bubble({ from, children }: { from: "bot" | "tenant"; children: React.ReactNode }) {
+/**
+ * One message bubble as LINE draws it: round, with a small tail at the top
+ * corner, the tenant's green on the right and the bot's white on the left, and
+ * the time beside it, low.
+ */
+export function Bubble({ from, time, children }: { from: "bot" | "tenant"; time?: string; children: React.ReactNode }) {
+  const sent = from === "tenant";
   return (
-    <p
-      className={cn(
-        "max-w-[85%] rounded-2xl px-3 py-2 text-sm break-words whitespace-pre-wrap",
-        from === "tenant" ? "self-end rounded-br-sm bg-primary text-primary-foreground" : "self-start rounded-bl-sm border bg-card",
-      )}
-    >
-      {children}
-    </p>
+    <div className={cn("flex max-w-[80%] items-end gap-1.5", sent ? "flex-row-reverse self-end" : "self-start")}>
+      <p
+        className={cn(
+          "relative rounded-[1.25rem] px-4 py-2 text-base leading-snug break-words whitespace-pre-wrap text-foreground before:absolute before:top-0 before:h-2.5 before:w-2.5",
+          sent
+            ? "bg-chat-sent rounded-tr-md before:-right-[5px] before:bg-chat-sent before:[clip-path:polygon(0_0,100%_0,0_100%)]"
+            : "bg-card rounded-tl-md before:-left-[5px] before:bg-card before:[clip-path:polygon(0_0,100%_0,100%_100%)]",
+        )}
+      >
+        {children}
+      </p>
+      {time && <span className="shrink-0 text-xs text-foreground/55">{time}</span>}
+    </div>
   );
 }
 
@@ -27,22 +37,45 @@ export function Bubble({ from, children }: { from: "bot" | "tenant"; children: R
  * map pin, then any buttons, beside the bot's face when there is one. A button sends its message
  * when onQuickReply is given.
  */
-export function ReplyView({ reply, bot, onQuickReply }: { reply: ChatbotReply; bot?: string; onQuickReply?: (text: string) => void }) {
+export function ReplyView({
+  reply,
+  bot,
+  time,
+  onQuickReply,
+}: {
+  reply: ChatbotReply;
+  bot?: string;
+  time?: string;
+  onQuickReply?: (text: string) => void;
+}) {
+  return (
+    <>
+      {reply.text && (
+        <div className="flex items-start gap-2">
+          {bot && <CharacterAvatar personality={bot} className="size-9 rounded-full bg-card" />}
+          <Bubble from="bot" time={time}>
+            {reply.text}
+          </Bubble>
+        </div>
+      )}
+      {/* What follows lines up with the bubble, not the face. */}
+      <div className={cn("flex min-w-0 flex-col gap-2 empty:hidden", bot && "ml-11")}>
+        <Attachments reply={reply} onQuickReply={onQuickReply} />
+      </div>
+    </>
+  );
+}
+
+function Attachments({ reply, onQuickReply }: { reply: ChatbotReply; onQuickReply?: (text: string) => void }) {
   const { locale, t } = useI18n();
   const hidden = reply.totalRooms - reply.rooms.length;
 
   return (
     <>
-      {reply.text && (
-        <div className="flex items-end gap-2">
-          {bot && <CharacterAvatar personality={bot} className="size-7 rounded-full" />}
-          <Bubble from="bot">{reply.text}</Bubble>
-        </div>
-      )}
       {reply.rooms.length > 0 && (
         <ul className="flex shrink-0 snap-x gap-2 overflow-x-auto pb-1">
           {reply.rooms.map((room) => (
-            <li key={room.id} className="w-44 shrink-0 snap-start overflow-hidden rounded-xl border bg-card">
+            <li key={room.id} className="w-44 shrink-0 snap-start overflow-hidden rounded-xl bg-card">
               <div className="flex aspect-[4/3] items-center justify-center bg-muted text-muted-foreground">
                 {room.photoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -92,7 +125,7 @@ export function ReplyView({ reply, bot, onQuickReply }: { reply: ChatbotReply; b
           href={`https://www.google.com/maps?q=${reply.location.latitude},${reply.location.longitude}`}
           target="_blank"
           rel="noreferrer"
-          className="flex w-60 items-start gap-2 self-start rounded-xl border bg-card p-3 text-xs hover:bg-accent"
+          className="flex w-60 items-start gap-2 self-start rounded-xl bg-card p-3 text-xs hover:bg-accent"
         >
           <MapPinIcon className="mt-0.5 size-4 shrink-0 text-primary" />
           <span className="flex min-w-0 flex-col gap-0.5">
@@ -102,7 +135,7 @@ export function ReplyView({ reply, bot, onQuickReply }: { reply: ChatbotReply; b
           </span>
         </a>
       )}
-      {hidden > 0 && <p className="text-xs text-muted-foreground">{t.chatbot.moreRooms(hidden)}</p>}
+      {hidden > 0 && <p className="text-xs text-foreground/70">{t.chatbot.moreRooms(hidden)}</p>}
       {reply.quickReplies.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {reply.quickReplies.map((q) => (
@@ -111,7 +144,7 @@ export function ReplyView({ reply, bot, onQuickReply }: { reply: ChatbotReply; b
               type="button"
               disabled={!onQuickReply}
               onClick={() => onQuickReply?.(q.text)}
-              className="rounded-full border bg-card px-3 py-1 text-xs text-primary enabled:hover:bg-accent disabled:opacity-60"
+              className="rounded-full bg-card px-3 py-1.5 text-xs text-primary enabled:hover:bg-accent disabled:opacity-60"
             >
               {q.label}
             </button>

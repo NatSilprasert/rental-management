@@ -23,3 +23,7 @@ export const formatNumber = (locale: Locale, value: number) =>
 /** A "YYYY-MM-DD" date from the API, read as a calendar day (not shifted by time zone). */
 export const formatDay = (locale: Locale, day: string) =>
   new Date(`${day}T00:00:00`).toLocaleDateString(DATE_LOCALE[locale], { dateStyle: "medium" });
+
+/** The time of day, as a chat shows beside a message. */
+export const formatTime = (locale: Locale, value: Date) =>
+  value.toLocaleTimeString(DATE_LOCALE[locale], { hour: "numeric", minute: "2-digit" });
