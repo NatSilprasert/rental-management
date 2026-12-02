@@ -5,6 +5,7 @@ import type { RoomType } from "@/features/room/roomForm";
 import { formatBaht, formatDay, formatNumber } from "@/i18n/format";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { ChatbotReply } from "@/lib/api/generated/model";
+import { CharacterAvatar } from "./CharacterAvatar";
 import { cn } from "@/lib/utils";
 
 /** One message bubble; the bot's sit on the left, the tenant's on the right. */
@@ -23,15 +24,21 @@ export function Bubble({ from, children }: { from: "bot" | "tenant"; children: R
 
 /**
  * What the bot would send: its message, then any rooms as cards, then any
- * buttons. A button sends its message when onQuickReply is given.
+ * buttons, beside the bot's face when there is one. A button sends its message
+ * when onQuickReply is given.
  */
-export function ReplyView({ reply, onQuickReply }: { reply: ChatbotReply; onQuickReply?: (text: string) => void }) {
+export function ReplyView({ reply, bot, onQuickReply }: { reply: ChatbotReply; bot?: string; onQuickReply?: (text: string) => void }) {
   const { locale, t } = useI18n();
   const hidden = reply.totalRooms - reply.rooms.length;
 
   return (
     <>
-      {reply.text && <Bubble from="bot">{reply.text}</Bubble>}
+      {reply.text && (
+        <div className="flex items-end gap-2">
+          {bot && <CharacterAvatar personality={bot} className="size-7 rounded-full" />}
+          <Bubble from="bot">{reply.text}</Bubble>
+        </div>
+      )}
       {reply.rooms.length > 0 && (
         <ul className="flex shrink-0 snap-x gap-2 overflow-x-auto pb-1">
           {reply.rooms.map((room) => (

@@ -10,12 +10,13 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { useTestChatbotMessage } from "@/lib/api/generated/chatbot/chatbot";
 import type { ChatbotPick, ChatbotTestResult } from "@/lib/api/generated/model";
 import { useErrorMessage } from "@/lib/errors";
+import { CharacterAvatar } from "./CharacterAvatar";
 import { Bubble, ReplyView } from "./ReplyView";
 
 type Exchange = { message: string; result?: ChatbotTestResult; error?: string };
 
 /** A pretend chat: type as a tenant would and see what the bot answers, and why. */
-export function TestPanel({ ready, canAnswer, botName }: { ready: boolean; canAnswer: boolean; botName: string }) {
+export function TestPanel({ ready, canAnswer, bot }: { ready: boolean; canAnswer: boolean; bot: { key: string; name: string } }) {
   const { locale, t } = useI18n();
   const c = t.chatbot;
   const errorMessage = useErrorMessage();
@@ -105,9 +106,12 @@ export function TestPanel({ ready, canAnswer, botName }: { ready: boolean; canAn
   return (
     <div className="flex h-[32rem] flex-col overflow-hidden rounded-xl border bg-card xl:h-[calc(100dvh-8rem)] xl:max-h-[46rem]">
       <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
-        <div>
-          <h2 className="text-base font-semibold">{c.testTitle}</h2>
-          <p className="text-xs text-muted-foreground">{c.testAs(botName)}</p>
+        <div className="flex min-w-0 items-center gap-3">
+          <CharacterAvatar personality={bot.key} className="size-10 rounded-full" />
+          <div className="min-w-0">
+            <h2 className="truncate text-base leading-tight font-semibold">{bot.name}</h2>
+            <p className="text-xs text-muted-foreground">{c.testTitle}</p>
+          </div>
         </div>
         {chat.length > 0 && (
           <Button variant="ghost" size="xs" disabled={test.isPending} onClick={() => setChat([])}>
@@ -119,7 +123,9 @@ export function TestPanel({ ready, canAnswer, botName }: { ready: boolean; canAn
       <div ref={log} aria-live="polite" className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-surface p-3">
         {chat.length === 0 && (
           <div className="m-auto flex max-w-60 flex-col gap-2 text-center text-sm text-muted-foreground">
+            <CharacterAvatar personality={bot.key} className="mx-auto size-16 rounded-full" />
             <p>{ready ? c.testEmpty : c.notReady}</p>
+            {ready && <p className="text-xs">{c.testText}</p>}
             {ready && !canAnswer && <p className="text-xs">{c.noAnswerer}</p>}
           </div>
         )}
@@ -128,7 +134,7 @@ export function TestPanel({ ready, canAnswer, botName }: { ready: boolean; canAn
             <Bubble from="tenant">{x.message}</Bubble>
             {x.result ? (
               <>
-                <ReplyView reply={x.result.reply} onQuickReply={i === chat.length - 1 ? (text) => void send(text) : undefined} />
+                <ReplyView reply={x.result.reply} bot={bot.key} onQuickReply={i === chat.length - 1 ? (text) => void send(text) : undefined} />
                 <div className="flex flex-col gap-1 text-xs text-muted-foreground">
                   <p>
                     <span className="font-semibold text-foreground">{c.path[x.result.path]}</span> · {summary(x.result)} ·{" "}

@@ -5,7 +5,8 @@ import type { Intent, IntentRequest } from "@/lib/api/generated/model";
 /** What the bot calls someone whose name it doesn't know (matches the backend). */
 export const CONTACT = "คุณลูกค้า";
 
-export const fillNames = (text: string, business: string) => text.replaceAll("{business}", business).replaceAll("{name}", CONTACT);
+export const fillNames = (text: string, business: string, bot = "") =>
+  text.replaceAll("{business}", business).replaceAll("{name}", CONTACT).replaceAll("{bot}", bot);
 
 export const BLANK_REPLY: IntentRequest = { name: "", examples: [], replyText: "", active: true };
 

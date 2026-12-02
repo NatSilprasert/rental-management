@@ -1,6 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { CheckIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -10,8 +11,11 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { getGetChatbotSettingsQueryKey, useUpdateChatbotSettings } from "@/lib/api/generated/chatbot/chatbot";
 import type { ChatbotPersonality, ChatbotSettings } from "@/lib/api/generated/model";
 import { useErrorMessage } from "@/lib/errors";
-import { cn } from "@/lib/utils";
 import { useToast } from "@/lib/useToast";
+import { cn } from "@/lib/utils";
+import { CharacterAvatar } from "./CharacterAvatar";
+import { fillNames } from "./replies";
+import { Bubble } from "./ReplyView";
 
 type Form = { personality: string; knowledge: string; greetingText: string; offTopicText: string; handoffText: string };
 type TextField = "knowledge" | "greetingText" | "offTopicText" | "handoffText";
@@ -26,7 +30,7 @@ const toForm = (s: ChatbotSettings): Form => ({
   handoffText: s.handoffText,
 });
 
-/** Who the bot speaks as, what the AI may use about the business, and what the bot says in fixed cases. */
+/** Who the bot speaks as, what it says in fixed cases, and what the AI may use about the business. */
 export function SettingsCard({ settings }: { settings: ChatbotSettings }) {
   const { locale, t } = useI18n();
   const toast = useToast();
@@ -63,7 +67,7 @@ export function SettingsCard({ settings }: { settings: ChatbotSettings }) {
     },
   });
 
-  const text = (key: TextField, label: string, hint: string, max: number, tall = false) => (
+  const text = (key: TextField, label: string, max: number, tall = false) => (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
         <Label htmlFor={`chatbot-${key}`}>{label}</Label>
@@ -85,7 +89,6 @@ export function SettingsCard({ settings }: { settings: ChatbotSettings }) {
         disabled={!manage}
         onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
       />
-      <p className="text-xs text-muted-foreground">{hint}</p>
     </div>
   );
 
@@ -106,45 +109,55 @@ export function SettingsCard({ settings }: { settings: ChatbotSettings }) {
         });
       }}
     >
-      <div className="flex flex-col gap-3 p-4 sm:p-5">
-        <div className="flex flex-col gap-1.5">
-          <Label id="chatbot-personality">{s.personality}</Label>
-          <div role="radiogroup" aria-labelledby="chatbot-personality" className="grid gap-2 sm:grid-cols-2">
-            {settings.personalities.map((p) => {
-              const on = p.key === form.personality;
-              const name = locale === "th" ? p.thaiName : p.name;
-              return (
-                <button
-                  key={p.key}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  disabled={!manage}
-                  onClick={() => pick(p)}
-                  className={cn(
-                    "flex flex-col items-start gap-0.5 rounded-lg border bg-background px-3 py-2 text-left transition-colors",
-                    on ? "border-primary ring-1 ring-primary" : "enabled:hover:bg-accent",
-                    !manage && "opacity-70",
-                  )}
-                >
-                  <span className="text-sm font-semibold">
-                    {name}
-                    {locale === "th" && <span className="ml-1.5 font-normal text-muted-foreground">{p.name}</span>}
+      <div className="flex flex-col gap-5 p-4 sm:p-5">
+        <div role="radiogroup" aria-label={s.personality} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {settings.personalities.map((p) => {
+            const on = p.key === form.personality;
+            return (
+              <button
+                key={p.key}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                disabled={!manage}
+                onClick={() => pick(p)}
+                className={cn(
+                  "group relative flex flex-col gap-2 rounded-xl border bg-background p-1.5 text-left transition-shadow outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  on ? "border-primary ring-2 ring-primary" : "enabled:hover:shadow-md",
+                  !manage && !on && "opacity-60",
+                )}
+              >
+                <CharacterAvatar personality={p.key} className="w-full rounded-lg" />
+                {on && (
+                  <span className="absolute top-3 right-3 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                    <CheckIcon className="size-3.5" />
                   </span>
+                )}
+                <span className="flex flex-col px-1.5 pb-1">
+                  <span className="text-sm font-semibold">{locale === "th" ? p.thaiName : p.name}</span>
                   <span className="text-xs text-muted-foreground">
-                    {s.tone[p.friendly ? "friendly" : "professional"]} · {s.voice[p.female ? "female" : "male"]}
+                    {s.tone[p.friendly ? "friendly" : "professional"]} · {p.female ? "ค่ะ" : "ครับ"}
                   </span>
-                  <span className="text-xs text-muted-foreground">{s.toneText[p.friendly ? "friendly" : "professional"]}</span>
-                </button>
-              );
-            })}
-          </div>
-          <p className="text-xs text-muted-foreground">{s.personalityHint}</p>
+                </span>
+              </button>
+            );
+          })}
         </div>
-        {text("knowledge", s.knowledge, s.knowledgeHint, 5000, true)}
-        {text("greetingText", s.greeting, s.greetingHint, 2000)}
-        {text("offTopicText", s.offTopic, s.offTopicHint, 2000)}
-        {text("handoffText", s.handoff, s.handoffHint, 2000)}
+
+        {current && (
+          <div className="flex items-end gap-2">
+            <CharacterAvatar personality={current.key} className="size-8 rounded-full" />
+            <Bubble from="bot">{fillNames(form.greetingText, workspace.name, locale === "th" ? current.thaiName : current.name)}</Bubble>
+          </div>
+        )}
+
+        <div className="flex flex-col gap-3 border-t pt-5">
+          {text("greetingText", s.greeting, 2000)}
+          {text("offTopicText", s.offTopic, 2000)}
+          {text("handoffText", s.handoff, 2000)}
+          <p className="text-xs text-muted-foreground">{s.placeholders}</p>
+          {text("knowledge", s.knowledge, 5000, true)}
+        </div>
       </div>
       {manage && (
         <div className="flex justify-end gap-2 border-t bg-muted/50 px-4 py-2 sm:px-5">

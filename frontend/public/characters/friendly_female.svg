@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Alice">
+  <rect width="240" height="240" fill="#F1EFEE"/>
+  <path d="M122 34C172 34 208 78 204 128C200 178 162 208 116 206C70 204 36 172 38 124C40 76 76 34 122 34Z" fill="#FF3399"/>
+  <g fill="#fff">
+    <rect x="95.0" y="90.0" width="24" height="54" rx="12.0" transform="rotate(-30 107.0 117.0)"/>
+    <rect x="137.0" y="80.0" width="24" height="54" rx="12.0" transform="rotate(-30 149.0 107.0)"/>
+  </g>
+</svg>
