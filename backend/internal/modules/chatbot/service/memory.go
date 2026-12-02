@@ -31,24 +31,23 @@ func recent(history []port.Turn) []port.Turn {
 }
 
 // pointsBack is a message that says "that room" without naming it.
-var pointsBack = regexp.MustCompile(`นั้น|นี้|เมื่อกี้|ที่ว่า|ที่คุย|ห้องเดิม|ตัวเดิม|อันเดิม`)
+var pointsBack = regexp.MustCompile(`นั้น|นี้|เมื่อกี้|ที่ว่า|ที่คุย|ห้องเดิม|ตัวเดิม|อันเดิม|รายละเอียด|ขอดูรูป|ส่งรูป`)
 
 // recalled is what an earlier turn settles for a message that doesn't say it.
 type recalled struct {
 	project string   // the project being talked about
-	rooms   []string // the rooms, when the message says "that room"
+	rooms   []string // the rooms last talked about
+	back    bool     // the message points back to them ("ห้องนั้น")
 }
 
-// recall looks back, newest first, for the project being talked about and,
-// when the message points back ("ห้องนั้นราคาเท่าไหร่"), the room.
+// recall looks back, newest first, for the project and the rooms being talked
+// about, and says whether the message points back to them ("ห้องนั้น").
 func recall(message string, history []port.Turn, all, forRent []port.RoomInfo) recalled {
 	var r recalled
 	for i := len(history) - 1; i >= 0 && r.project == ""; i-- {
 		r.project = roomsearch.ProjectAt(history[i].Text, forRent)
 	}
-	if !pointsBack.MatchString(message) {
-		return r
-	}
+	r.back = pointsBack.MatchString(message)
 	for i := len(history) - 1; i >= 0 && len(r.rooms) == 0; i-- {
 		r.rooms = roomsearch.ReadFilters(history[i].Text, all).RoomNumbers
 	}

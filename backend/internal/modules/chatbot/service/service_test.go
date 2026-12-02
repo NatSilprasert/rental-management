@@ -287,7 +287,7 @@ func TestRespond(t *testing.T) {
 	if _, err := f.svc.UpdateSettings(ctx, daniel); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ = respond("สวัสดี", port.Understanding{Route: pick("greeting", 0.9)}); got.Reply.Text != "สวัสดีครับ คุณลูกค้า ผมชื่อแดเนียล เป็นผู้ช่วยของ หอสุขใจ ให้ข้อมูลเกี่ยวกับห้องเช่าได้ครับ สอบถามเรื่องใดครับ" {
+	if got, _ = respond("สวัสดี", port.Understanding{Route: pick("greeting", 0.9)}); got.Reply.Text != "สวัสดีครับ คุณลูกค้า ผมชื่อแดเนียล เป็นผู้ช่วยของ หอสุขใจ ให้ข้อมูลเกี่ยวกับห้องเช่าได้ครับ สอบถามเรื่องไหนครับ" {
 		t.Errorf("Daniel's greeting: %q", got.Reply.Text)
 	}
 	if got, _ = respond("205 ว่างไหม", port.Understanding{Route: pick("room_search", 0.9)}); !strings.HasSuffix(got.Reply.Text, "ยังว่างอยู่ครับ สนใจนัดเข้าชมห้องไหมครับ") {

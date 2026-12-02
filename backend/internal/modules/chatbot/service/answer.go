@@ -41,9 +41,9 @@ func (s *Service) answer(ctx context.Context, out *port.Outcome, req answerReque
 	}
 
 	project := cmp.Or(req.project, req.recalled.project)
-	facts := narrow(req.rooms, project, req.message, req.recalled.rooms)
+	facts := narrow(req.rooms, project, req.message)
 	got, err := s.answerer.Answer(ctx, port.AnswerInput{
-		Message: req.message, History: req.history, Business: req.business, Knowledge: req.settings.Knowledge, Customs: req.customs, Rooms: facts, Persona: persona,
+		Message: req.message, History: req.history, Focus: req.recalled.rooms, Business: req.business, Knowledge: req.settings.Knowledge, Customs: req.customs, Rooms: facts, Persona: persona,
 	})
 	if err != nil {
 		slog.WarnContext(ctx, "couldn't get an answer", "error", err)
@@ -85,7 +85,7 @@ func (s *Service) answer(ctx context.Context, out *port.Outcome, req answerReque
 // narrow picks the rooms worth telling Gemini about: those of the project the
 // AI picked, or the rooms the message names, or the conversation did. With nothing to go on, or nothing
 // found, it's every room up to a limit.
-func narrow(rooms []port.RoomInfo, project, message string, earlier []string) []port.RoomInfo {
+func narrow(rooms []port.RoomInfo, project, message string) []port.RoomInfo {
 	picked := slices.Clone(rooms)
 	keep := func(match func(port.RoomInfo) bool) {
 		if narrowed := slices.DeleteFunc(slices.Clone(picked), func(r port.RoomInfo) bool { return !match(r) }); len(narrowed) > 0 {
@@ -96,9 +96,6 @@ func narrow(rooms []port.RoomInfo, project, message string, earlier []string) []
 		keep(func(r port.RoomInfo) bool { return r.ProjectName == project })
 	}
 	numbers := roomsearch.ParseRoomNumbers(strings.ToLower(message), rooms)
-	if len(numbers) == 0 {
-		numbers = earlier
-	}
 	if len(numbers) > 0 {
 		keep(func(r port.RoomInfo) bool { return slices.Contains(numbers, strings.ToUpper(r.Number)) })
 	}

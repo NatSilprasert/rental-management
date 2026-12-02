@@ -46,7 +46,7 @@ var (
 	phOtherFreeIn    = phrase{"ตอนนี้ %s มีห้องว่างแบบอื่นดังนี้{p}", "ตอนนี้ %s มีห้องว่างแบบอื่นให้ดูดังนี้{p}"}
 	phStatusOther    = phrase{"%s{p}", "%s{n}"}
 	phClose          = phrase{"สนใจนัดเข้าชมห้องไหม{q}", "สนใจนัดชมห้องไหม{q}"}
-	phCloseTaken     = phrase{"ต้องการให้แนะนำห้องอื่นที่ว่างแทนหรือไม่{q}", "อยากให้หาห้องอื่นที่ว่างแทนไหม{q}"}
+	phCloseTaken     = phrase{"สนใจให้แนะนำห้องอื่นที่ว่างแทนไหม{q}", "อยากให้หาห้องอื่นที่ว่างแทนไหม{q}"}
 )
 
 // say words a phrase in this voice, filling in its arguments.

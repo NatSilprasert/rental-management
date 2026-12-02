@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Daniel">
-  <rect width="240" height="240" fill="#F1EFEE"/>
-  <rect x="40" y="40" width="160" height="160" rx="58" fill="#1485FF" transform="rotate(20 120 120)"/>
-  <g fill="#fff">
-    <rect x="93.0" y="94.0" width="20" height="54" rx="10.0" transform="rotate(-24 103.0 121.0)"/>
-    <rect x="135.0" y="84.0" width="20" height="54" rx="10.0" transform="rotate(-24 145.0 111.0)"/>
-  </g>
-</svg>

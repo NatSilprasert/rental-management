@@ -149,7 +149,8 @@ func Transcript(history []Turn) string {
 // AnswerInput is what Gemini is asked to answer from.
 type AnswerInput struct {
 	Message   string
-	History   []Turn // what was said before, oldest first
+	History   []Turn   // what was said before, oldest first
+	Focus     []string // the rooms last talked about, by number
 	Business  string
 	Knowledge string
 	Customs   []entity.Intent // the owner's own answers, as further facts

@@ -93,7 +93,9 @@ func (s *Service) Respond(ctx context.Context, workspaceID uuid.UUID, business, 
 		default:
 			out.Filters.Project = before.project
 		}
-		if len(out.Filters.RoomNumbers) == 0 {
+		// "ห้องนั้น" and "ขอดูรายละเอียด" mean the room last talked about, unless
+		// the message names another project.
+		if len(out.Filters.RoomNumbers) == 0 && before.back && (out.Filters.Project == "" || out.Filters.Project == before.project) {
 			out.Filters.RoomNumbers = before.rooms
 		}
 		out.Reply, out.Filters.Relaxed, out.Reason = roomsearch.Search(rooms, out.Filters, time.Now(), roomsearch.VoiceOf(persona))

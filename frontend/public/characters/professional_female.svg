@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Emma">
-  <rect width="240" height="240" fill="#F1EFEE"/>
-  <circle cx="120" cy="120" r="86" fill="#8F5CFF"/>
-  <g fill="#fff">
-    <rect x="97.0" y="90.0" width="20" height="54" rx="10.0" transform="rotate(-24 107.0 117.0)"/>
-    <rect x="139.0" y="80.0" width="20" height="54" rx="10.0" transform="rotate(-24 149.0 107.0)"/>
-  </g>
-</svg>
