@@ -14,8 +14,8 @@ import (
 
 // Filter narrows ListRooms; zero values match everything.
 type Filter struct {
-	ProjectName string
-	Status      entity.RoomStatus
+	PropertyName string
+	Status       entity.RoomStatus
 }
 
 // UseCase is the inbound port. Every call is scoped to one workspace.

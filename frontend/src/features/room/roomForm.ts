@@ -33,7 +33,7 @@ const WHOLE: NumberField[] = ["bedrooms", "bathrooms"];
 export type RoomForm = Omit<RoomRequest, NumberField | "availableFrom"> & Record<NumberField, string> & { availableFrom: string };
 
 export const BLANK_FORM: RoomForm = {
-  projectName: "", address: "", latitude: null, longitude: null, building: "", floor: "", number: "",
+  propertyName: "", address: "", latitude: null, longitude: null, building: "", floor: "", number: "",
   type: "studio", sizeSqm: "", bedrooms: "", bathrooms: "",
   status: "available", availableFrom: "", rent: "", deposit: "",
   facilities: [], amenities: [], description: "",
@@ -43,7 +43,7 @@ const numberText = (field: NumberField, value: number | null) =>
   value === null ? "" : String(MONEY.includes(field) ? value / 100 : value);
 
 export const roomToForm = (r: Room): RoomForm => ({
-  projectName: r.projectName, address: r.address, latitude: r.latitude, longitude: r.longitude, building: r.building, floor: r.floor, number: r.number,
+  propertyName: r.propertyName, address: r.address, latitude: r.latitude, longitude: r.longitude, building: r.building, floor: r.floor, number: r.number,
   type: r.type, sizeSqm: numberText("sizeSqm", r.sizeSqm), bedrooms: numberText("bedrooms", r.bedrooms),
   bathrooms: numberText("bathrooms", r.bathrooms), status: r.status, availableFrom: r.availableFrom ?? "",
   rent: numberText("rent", r.rent), deposit: numberText("deposit", r.deposit),
@@ -71,7 +71,7 @@ export function formToRequest(form: RoomForm): { request: RoomRequest; invalid: 
     if (value === undefined) invalid.add(field);
     numbers[field] = value ?? null;
   }
-  if (!form.projectName.trim()) invalid.add("projectName");
+  if (!form.propertyName.trim()) invalid.add("propertyName");
   if (!form.number.trim()) invalid.add("number");
   return {
     request: { ...form, ...numbers, availableFrom: takesDate(form.status) ? form.availableFrom || null : null },

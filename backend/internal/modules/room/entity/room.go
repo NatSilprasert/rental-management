@@ -1,5 +1,5 @@
 // Package entity is the room domain model. A room carries everything about
-// itself, including the condo project it's in: there's no separate project
+// itself, including the condo property it's in: there's no separate property
 // record to keep in sync.
 //
 // Money is stored in satang (1/100 baht) so sums never lose precision.
@@ -35,7 +35,7 @@ func (s RoomStatus) Valid() bool { return slices.Contains(RoomStatuses, s) }
 // TakesDate reports whether a room in this status can say when it's free.
 func (s RoomStatus) TakesDate() bool { return s == StatusAvailable || s == StatusReserved }
 
-// Facility is something the whole project shares, such as a pool.
+// Facility is something the whole property shares, such as a pool.
 type Facility string //	@name	Facility
 
 var Facilities = []Facility{
@@ -68,8 +68,8 @@ type Room struct {
 
 // Details are the fields people edit. Optional numbers are nil when unknown.
 type Details struct {
-	ProjectName string
-	Address     string
+	PropertyName string
+	Address      string
 	// Latitude and Longitude are both set or both nil.
 	Latitude  *float64
 	Longitude *float64
@@ -90,5 +90,5 @@ type Details struct {
 
 	Facilities  []Facility
 	Amenities   []Amenity
-	Description string // about the room and its project
+	Description string // about the room and its property
 }

@@ -51,7 +51,7 @@ const (
 	ActionRooms    Action = "rooms"     // show rooms as cards: whether they're free, or which fit
 	ActionReply    Action = "reply"     // answer in words, from the facts
 	ActionPhotos   Action = "photos"    // send a room's photos
-	ActionLocation Action = "location"  // send where a project is, with a map pin
+	ActionLocation Action = "location"  // send where a property is, with a map pin
 	ActionCustom   Action = "custom"    // send a reply the owner wrote
 	ActionGreeting Action = "greeting"  // the greeting, at the start of a chat
 	ActionOffTopic Action = "off_topic" // decline: nothing to do with renting
@@ -74,7 +74,7 @@ const (
 	ReasonAIFails     Reason = "ai_fails"       // the AI couldn't be reached
 	ReasonNotFound    Reason = "room_not_found" // the room asked about isn't known; a person should check
 	ReasonNoPhotos    Reason = "no_photos"      // the room has no photos to send
-	ReasonNoLocation  Reason = "no_location"    // the project has no address or map pin
+	ReasonNoLocation  Reason = "no_location"    // the property has no address or map pin
 )
 
 // HandoffReasons are the reasons the AI may give for handing over.
@@ -82,7 +82,7 @@ var HandoffReasons = []Reason{ReasonNegotiate, ReasonAskedPerson, ReasonNoAnswer
 
 // Filters are what a room search looks for, as the AI read them.
 type Filters struct {
-	Project     string
+	Property    string
 	RoomNumbers []string
 	RoomType    string // studio, duplex or penthouse; bedrooms say the rest
 	Bedrooms    *int
@@ -94,8 +94,8 @@ type Filters struct {
 	// RentAbout is a price someone gave: rooms near it fit, and rooms at it
 	// exactly are preferred.
 	RentAbout *int64
-	// ExceptProject is a project already talked about, when others are wanted.
-	ExceptProject string
+	// ExceptProperty is a property already talked about, when others are wanted.
+	ExceptProperty string
 	// MoveIn is when they want to move in: rooms free by then count as free.
 	MoveIn *time.Time
 	// Relaxed are the conditions dropped to find the nearest rooms, when
@@ -117,7 +117,7 @@ type Reply struct {
 	QuickReplies []QuickReply
 	// Photos are pictures to send after the text, for a room's photos.
 	Photos []string
-	// Location is a map pin to send, for where a project is.
+	// Location is a map pin to send, for where a property is.
 	Location *Location
 }
 

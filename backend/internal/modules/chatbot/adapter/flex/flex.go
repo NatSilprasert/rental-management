@@ -58,7 +58,7 @@ func bubble(r port.RoomInfo) obj {
 		kind = append(kind, fmt.Sprintf("%g ตร.ม.", *r.SizeSqm))
 	}
 	body := []any{
-		text(r.ProjectName, obj{"weight": "bold", "size": "md"}),
+		text(r.PropertyName, obj{"weight": "bold", "size": "md"}),
 		text(strings.Join(where, " · "), obj{"size": "xs", "color": muted}),
 		text(strings.Join(kind, " · "), obj{"size": "xs", "color": muted}),
 	}
@@ -84,7 +84,7 @@ func bubble(r port.RoomInfo) obj {
 			"action": obj{
 				"type":  "message",
 				"label": truncate("สอบถามห้องนี้", maxLabel),
-				"text":  truncate(fmt.Sprintf("ขอรายละเอียดห้อง %s ที่ %s", r.Number, r.ProjectName), maxMessage),
+				"text":  truncate(fmt.Sprintf("ขอรายละเอียดห้อง %s ที่ %s", r.Number, r.PropertyName), maxMessage),
 			},
 		}}},
 	}

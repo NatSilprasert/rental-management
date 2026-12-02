@@ -26,7 +26,7 @@ export function CreateRoomDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The workspace's rooms, to suggest projects and copy their details. */
+  /** The workspace's rooms, to suggest properties and copy their details. */
   rooms: Room[];
 }) {
   const { t } = useI18n();
@@ -64,14 +64,14 @@ export function CreateRoomDialog({
 
   const create = useCreateRoom();
   const busy = create.isPending || uploading;
-  const projectNames = [...new Set(rooms.map((r) => r.projectName))];
+  const propertyNames = [...new Set(rooms.map((r) => r.propertyName))];
   const { request, invalid } = formToRequest(form);
 
-  // Choosing a project used before fills in what its rooms share, where still empty.
+  // Choosing a property used before fills in what its rooms share, where still empty.
   const change = (update: (form: RoomForm) => RoomForm) =>
     setForm((prev) => {
       const next = update(prev);
-      const sibling = next.projectName !== prev.projectName && rooms.find((r) => r.projectName === next.projectName.trim());
+      const sibling = next.propertyName !== prev.propertyName && rooms.find((r) => r.propertyName === next.propertyName.trim());
       if (!sibling) return next;
       const unpinned = next.latitude === null;
       return {
@@ -138,7 +138,7 @@ export function CreateRoomDialog({
               onChange={change}
               invalid={showInvalid ? invalid : new Set()}
               editable={() => !busy}
-              projectNames={projectNames}
+              propertyNames={propertyNames}
               photos={
                 <PhotoGrid
                   photos={photos}

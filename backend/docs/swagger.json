@@ -1011,7 +1011,7 @@
                     {
                         "maxLength": 150,
                         "type": "string",
-                        "name": "projectName",
+                        "name": "propertyName",
                         "in": "query"
                     },
                     {
@@ -1711,7 +1711,7 @@
                 "id",
                 "number",
                 "photoUrl",
-                "projectName",
+                "propertyName",
                 "rent",
                 "sizeSqm",
                 "status",
@@ -1738,7 +1738,7 @@
                 "photoUrl": {
                     "type": "string"
                 },
-                "projectName": {
+                "propertyName": {
                     "type": "string"
                 },
                 "rent": {
@@ -1899,11 +1899,11 @@
                 "action",
                 "customName",
                 "filterBedrooms",
-                "filterExceptProject",
+                "filterExceptProperty",
                 "filterFloorMax",
                 "filterFloorMin",
                 "filterMoveIn",
-                "filterProject",
+                "filterProperty",
                 "filterRelaxed",
                 "filterRentAbout",
                 "filterRentMax",
@@ -1947,7 +1947,7 @@
                     "type": "integer",
                     "x-nullable": true
                 },
-                "filterExceptProject": {
+                "filterExceptProperty": {
                     "type": "string"
                 },
                 "filterFloorMax": {
@@ -1963,7 +1963,7 @@
                     "format": "date",
                     "x-nullable": true
                 },
-                "filterProject": {
+                "filterProperty": {
                     "description": "What the AI looked for, for rooms, photos and location. Rent is in satang.",
                     "type": "string"
                 },
@@ -2743,7 +2743,7 @@
                 "longitude",
                 "number",
                 "photos",
-                "projectName",
+                "propertyName",
                 "rent",
                 "sizeSqm",
                 "status",
@@ -2882,7 +2882,7 @@
                         "$ref": "#/definitions/Photo"
                     }
                 },
-                "projectName": {
+                "propertyName": {
                     "type": "string",
                     "maxLength": 150,
                     "example": "Ideo Mobi Sukhumvit"
@@ -2943,7 +2943,7 @@
                 "latitude",
                 "longitude",
                 "number",
-                "projectName",
+                "propertyName",
                 "rent",
                 "sizeSqm",
                 "status",
@@ -3068,7 +3068,7 @@
                     "maxLength": 20,
                     "example": "1203"
                 },
-                "projectName": {
+                "propertyName": {
                     "type": "string",
                     "maxLength": 150,
                     "example": "Ideo Mobi Sukhumvit"

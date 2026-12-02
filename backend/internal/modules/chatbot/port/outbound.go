@@ -51,22 +51,22 @@ type TxManager interface {
 }
 
 // PlanInput is what the AI decides from. Rooms aren't sent room by room, only
-// as projects; the AI asks for the rooms whose details it needs, and is asked
+// as properties; the AI asks for the rooms whose details it needs, and is asked
 // again with them in Details.
 type PlanInput struct {
-	Message   string
-	History   []Turn // what was said before, oldest first
-	Business  string
-	Knowledge string          // what the owner says of the business
-	Customs   []entity.Intent // the owner's replies that are on
-	Projects  []Project
-	Details   []RoomInfo // the rooms the AI asked about, on its second round
-	Settings  entity.Settings
-	Today     time.Time
+	Message    string
+	History    []Turn // what was said before, oldest first
+	Business   string
+	Knowledge  string          // what the owner says of the business
+	Customs    []entity.Intent // the owner's replies that are on
+	Properties []Property
+	Details    []RoomInfo // the rooms the AI asked about, on its second round
+	Settings   entity.Settings
+	Today      time.Time
 }
 
-// Project is what the AI is told of a project without its rooms' details.
-type Project struct {
+// Property is what the AI is told of a property without its rooms' details.
+type Property struct {
 	Name     string
 	Address  string
 	Kinds    []string // room types, such as "studio"
@@ -78,14 +78,14 @@ type Project struct {
 	DepositLow  *int64
 	DepositHigh *int64
 	Rooms       []string // the room numbers
-	// Facilities are the project's, such as "pool", from any of its rooms.
+	// Facilities are the property's, such as "pool", from any of its rooms.
 	Facilities []string
 }
 
 // Plan is what the AI decided.
 type Plan struct {
 	Action  Action
-	Filters Filters // for rooms; Project and RoomNumbers also for photos and location
+	Filters Filters // for rooms; Property and RoomNumbers also for photos and location
 	// NeedRooms are rooms, by number, whose details the AI needs to answer.
 	NeedRooms []string
 	Custom    string // the owner's reply to send, by key
@@ -103,14 +103,14 @@ type Plan struct {
 
 // RoomInfo is what the bot knows of a room, and may tell tenants.
 type RoomInfo struct {
-	ID          uuid.UUID
-	ProjectName string
-	Address     string
-	Latitude    *float64
-	Longitude   *float64
-	Building    string
-	Floor       string
-	Number      string
+	ID           uuid.UUID
+	PropertyName string
+	Address      string
+	Latitude     *float64
+	Longitude    *float64
+	Building     string
+	Floor        string
+	Number       string
 
 	Type      string // such as "studio"
 	SizeSqm   *float64
@@ -122,7 +122,7 @@ type RoomInfo struct {
 	Rent          *int64 // satang per month
 	Deposit       *int64 // satang
 
-	Facilities  []string // of the project
+	Facilities  []string // of the property
 	Amenities   []string // of the room
 	Description string
 	// PhotoURL is the cover, if it's an image LINE can show (JPEG or PNG).

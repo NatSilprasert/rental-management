@@ -76,7 +76,7 @@ export function RoomEditor({ room }: { room: Room }) {
         onChange={setForm}
         invalid={showInvalid ? invalid : new Set()}
         editable={(field) => !saving && (canWrite || (canStatus && STATUS_FIELDS.includes(field)))}
-        projectNames={[...new Set(rooms.map((r) => r.projectName))]}
+        propertyNames={[...new Set(rooms.map((r) => r.propertyName))]}
         photos={<RoomPhotos room={room} />}
       />
 

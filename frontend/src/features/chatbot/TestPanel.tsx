@@ -164,8 +164,8 @@ function Trace({ result: r }: { result: ChatbotTestResult }) {
   const baht = (satang: number | null) => (satang === null ? "" : formatBaht(locale, satang));
 
   const filters = [
-    r.filterProject && c.filter.project(r.filterProject),
-    r.filterExceptProject && c.filter.except(r.filterExceptProject),
+    r.filterProperty && c.filter.property(r.filterProperty),
+    r.filterExceptProperty && c.filter.except(r.filterExceptProperty),
     r.filterRooms.length > 0 && c.filter.rooms(r.filterRooms.join(", ")),
     r.filterRoomType && t.rooms.type[r.filterRoomType as keyof typeof t.rooms.type],
     r.filterBedrooms !== null && c.filter.bedrooms(r.filterBedrooms),

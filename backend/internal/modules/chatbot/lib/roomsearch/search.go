@@ -17,14 +17,14 @@ import (
 // these ways:
 //
 //  1. one room fits: whether it's free, and a card
-//  2. a room number several projects have: each room's state
+//  2. a room number several properties have: each room's state
 //  3. two or three rooms fit: how many are free, and their cards
 //  4. more fit: how many are free, the free ones' cards, and buttons by kind
 //  5. none of those that fit is free: when the first one frees up, and other
-//     free rooms in the project
+//     free rooms in the property
 //  6. none fits every condition: the nearest, after dropping conditions
 //  7. a room number nobody has: a person is asked to check
-//  8. no project or description, and several projects: which project?
+//  8. no property or description, and several properties: which property?
 //  9. nothing free at all
 //
 // Rooms not for rent appear only when asked about by number.
@@ -65,17 +65,17 @@ func search(rooms []port.RoomInfo, f port.Filters, today time.Time, v Voice) (po
 	}
 
 	forRent := slices.DeleteFunc(slices.Clone(rooms), func(r port.RoomInfo) bool { return !r.ForRent() })
-	projects := projectsOf(forRent)
-	project := f.Project
-	if project == "" && len(projects) == 1 {
-		project = projects[0]
+	properties := propertiesOf(forRent)
+	property := f.Property
+	if property == "" && len(properties) == 1 {
+		property = properties[0]
 	}
-	if project == "" && !f.Any() && len(projects) > 1 {
-		return whichProject(v, forRent, projects, v.pick("%s ยังว่างไหม", "Any rooms free at %s?")), nil, port.ReasonNone // 8
+	if property == "" && !f.Any() && len(properties) > 1 {
+		return whichProperty(v, forRent, properties, v.pick("%s ยังว่างไหม", "Any rooms free at %s?")), nil, port.ReasonNone // 8
 	}
-	scope := slices.DeleteFunc(forRent, func(r port.RoomInfo) bool { return project != "" && r.ProjectName != project })
+	scope := slices.DeleteFunc(forRent, func(r port.RoomInfo) bool { return property != "" && r.PropertyName != property })
 	if len(scope) == 0 {
-		return port.Reply{Text: nothingFree(v, project, nil, today)}, nil, port.ReasonNone // 9
+		return port.Reply{Text: nothingFree(v, property, nil, today)}, nil, port.ReasonNone // 9
 	}
 
 	fits := func(skip []string) []port.RoomInfo {
@@ -93,10 +93,10 @@ func search(rooms []port.RoomInfo, f port.Filters, today time.Time, v Voice) (po
 		relaxed = append(relaxed, drop)
 		found = fits(relaxed)
 	}
-	about := describe(v, project, f)
+	about := describe(v, property, f)
 	switch {
 	case len(found) == 0:
-		return port.Reply{Text: nothingFree(v, project, scope, today)}, relaxed, port.ReasonNone // 9
+		return port.Reply{Text: nothingFree(v, property, scope, today)}, relaxed, port.ReasonNone // 9
 	case len(relaxed) > 0:
 		return nearest(v, found, f, relaxed, today), relaxed, port.ReasonNone // 6
 	}
@@ -107,17 +107,17 @@ func search(rooms []port.RoomInfo, f port.Filters, today time.Time, v Voice) (po
 		return roomsReply(statusLine(v, found[0], today), found), nil, port.ReasonNone // 1
 	case len(found) == 1:
 		// The one room described is taken: say so, and offer what's free.
-		reply := othersFree(v, statusLine(v, found[0], today), project, found, scope, f.MoveIn)
+		reply := othersFree(v, statusLine(v, found[0], today), property, found, scope, f.MoveIn)
 		reply.Rooms, reply.TotalRooms = append(found, reply.Rooms...), reply.TotalRooms+1
 		return reply, nil, port.ReasonNone // 1
 	case len(free) == 0 && !f.Any():
-		return port.Reply{Text: nothingFree(v, project, found, today)}, nil, port.ReasonNone // 9
+		return port.Reply{Text: nothingFree(v, property, found, today)}, nil, port.ReasonNone // 9
 	case len(free) == 0:
 		text := v.say(phNoneFree, about)
 		if soon := freesUp(v, found, today); soon != "" {
 			text += " " + soon
 		}
-		return othersFree(v, text, project, found, scope, f.MoveIn), nil, port.ReasonNone // 5
+		return othersFree(v, text, property, found, scope, f.MoveIn), nil, port.ReasonNone // 5
 	case len(found) <= maxFew:
 		free, taken := splitFree(found, f.MoveIn)
 		reply := roomsReply(v.say(phFew, about, len(found), len(free)), nil)
@@ -130,28 +130,28 @@ func search(rooms []port.RoomInfo, f port.Filters, today time.Time, v Voice) (po
 		}
 		reply := roomsReply(text, free)
 		if f.RoomType == "" && f.Bedrooms == nil {
-			reply.QuickReplies = kindButtons(v, project, free)
+			reply.QuickReplies = kindButtons(v, property, free)
 		}
 		return reply, nil, port.ReasonNone // 4
 	}
 }
 
-// byNumber answers about rooms the message names by number: in the project
+// byNumber answers about rooms the message names by number: in the property
 // asked about if there's one, else anywhere.
 func byNumber(v Voice, rooms []port.RoomInfo, f port.Filters, today time.Time) (port.Reply, port.Reason) {
-	named := func(project string) []port.RoomInfo {
+	named := func(property string) []port.RoomInfo {
 		return slices.DeleteFunc(slices.Clone(rooms), func(r port.RoomInfo) bool {
-			return !slices.Contains(f.RoomNumbers, strings.ToUpper(r.Number)) || (project != "" && r.ProjectName != project)
+			return !slices.Contains(f.RoomNumbers, strings.ToUpper(r.Number)) || (property != "" && r.PropertyName != property)
 		})
 	}
-	found := named(f.Project)
-	if len(found) == 0 && f.Project != "" {
+	found := named(f.Property)
+	if len(found) == 0 && f.Property != "" {
 		found = named("")
 	}
 	if len(found) > 0 {
 		var lines []string
 		if len(found) > 1 && len(f.RoomNumbers) == 1 {
-			lines = append(lines, v.say(phInProjects, f.RoomNumbers[0], len(found))) // 2
+			lines = append(lines, v.say(phInProperties, f.RoomNumbers[0], len(found))) // 2
 		}
 		for _, r := range found {
 			lines = append(lines, statusLine(v, r, today))
@@ -162,18 +162,18 @@ func byNumber(v Voice, rooms []port.RoomInfo, f port.Filters, today time.Time) (
 	}
 
 	in := ""
-	if f.Project != "" {
-		in = v.pick(" ใน ", " at ") + f.Project
+	if f.Property != "" {
+		in = v.pick(" ใน ", " at ") + f.Property
 	}
 	text := v.say(phNotFound, strings.Join(f.RoomNumbers, ", "), in) // 7
-	if f.Project == "" {
+	if f.Property == "" {
 		return port.Reply{Text: text}, port.ReasonNotFound
 	}
-	free := slices.DeleteFunc(slices.Clone(rooms), func(r port.RoomInfo) bool { return r.ProjectName != f.Project || !r.Available() })
+	free := slices.DeleteFunc(slices.Clone(rooms), func(r port.RoomInfo) bool { return r.PropertyName != f.Property || !r.Available() })
 	if len(free) == 0 {
 		return port.Reply{Text: text}, port.ReasonNotFound
 	}
-	return roomsReply(text+"\n"+v.say(phProjectHasFree, f.Project), free), port.ReasonNotFound
+	return roomsReply(text+"\n"+v.say(phPropertyHasFree, f.Property), free), port.ReasonNotFound
 }
 
 // matches is whether a room has what was asked for, apart from the conditions
@@ -270,7 +270,7 @@ func wantedRent(f port.Filters) int64 {
 
 // othersFree adds the free rooms in scope, other than those found, to a text
 // saying the rooms found are taken.
-func othersFree(v Voice, text, project string, found, scope []port.RoomInfo, moveIn *time.Time) port.Reply {
+func othersFree(v Voice, text, property string, found, scope []port.RoomInfo, moveIn *time.Time) port.Reply {
 	others := slices.DeleteFunc(slices.Clone(scope), func(r port.RoomInfo) bool {
 		return !freeBy(r, moveIn) || slices.ContainsFunc(found, func(f port.RoomInfo) bool { return f.ID == r.ID })
 	})
@@ -278,8 +278,8 @@ func othersFree(v Voice, text, project string, found, scope []port.RoomInfo, mov
 		return port.Reply{Text: text}
 	}
 	where := v.say(phOtherFree)
-	if project != "" {
-		where = v.say(phOtherFreeIn, project)
+	if property != "" {
+		where = v.say(phOtherFreeIn, property)
 	}
 	return roomsReply(text+"\n"+where, others)
 }

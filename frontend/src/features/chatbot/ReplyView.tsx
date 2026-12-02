@@ -52,7 +52,7 @@ export function ReplyView({ reply, bot, onQuickReply }: { reply: ChatbotReply; b
                 )}
               </div>
               <div className="flex flex-col gap-0.5 p-2.5 text-xs">
-                <p className="truncate text-sm font-semibold">{room.projectName}</p>
+                <p className="truncate text-sm font-semibold">{room.propertyName}</p>
                 <p className="truncate text-muted-foreground">
                   {[t.rooms.roomTitle(room.number), t.rooms.buildingFloor(room.building, room.floor)].filter(Boolean).join(" · ")}
                 </p>

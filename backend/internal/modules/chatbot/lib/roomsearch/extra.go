@@ -11,37 +11,37 @@ import (
 // maxPhotos is how many photos one reply sends: an image carousel's limit.
 const maxPhotos = 10
 
-// Where says where a project is, with a map pin when it has one. Without a
-// project, and with several, it asks which.
-func Where(v Voice, rooms []port.RoomInfo, project string) (port.Reply, port.Reason) {
+// Where says where a property is, with a map pin when it has one. Without a
+// property, and with several, it asks which.
+func Where(v Voice, rooms []port.RoomInfo, property string) (port.Reply, port.Reason) {
 	forRent := slices.DeleteFunc(slices.Clone(rooms), func(r port.RoomInfo) bool { return !r.ForRent() })
-	projects := projectsOf(forRent)
-	if project == "" && len(projects) == 1 {
-		project = projects[0]
+	properties := propertiesOf(forRent)
+	if property == "" && len(properties) == 1 {
+		property = properties[0]
 	}
-	if project == "" {
-		if len(projects) == 0 {
+	if property == "" {
+		if len(properties) == 0 {
 			return port.Reply{Text: v.say(phNoFree)}, port.ReasonNone
 		}
-		return whichProject(v, forRent, projects, v.pick("ขอแผนที่ %s", "Where is %s?")), port.ReasonNone
+		return whichProperty(v, forRent, properties, v.pick("ขอแผนที่ %s", "Where is %s?")), port.ReasonNone
 	}
-	at := slices.IndexFunc(rooms, func(r port.RoomInfo) bool { return r.ProjectName == project })
+	at := slices.IndexFunc(rooms, func(r port.RoomInfo) bool { return r.PropertyName == property })
 	if at < 0 {
-		return port.Reply{Text: v.say(phNoLocation, project)}, port.ReasonNoLocation
+		return port.Reply{Text: v.say(phNoLocation, property)}, port.ReasonNoLocation
 	}
 	r := rooms[at]
 	var reply port.Reply
 	switch {
 	case r.Latitude != nil && r.Longitude != nil:
-		text := v.say(phLocationPin, project)
+		text := v.say(phLocationPin, property)
 		if r.Address != "" {
-			text = v.say(phLocation, project, r.Address)
+			text = v.say(phLocation, property, r.Address)
 		}
-		reply = port.Reply{Text: text, Location: &port.Location{Title: project, Address: r.Address, Latitude: *r.Latitude, Longitude: *r.Longitude}}
+		reply = port.Reply{Text: text, Location: &port.Location{Title: property, Address: r.Address, Latitude: *r.Latitude, Longitude: *r.Longitude}}
 	case r.Address != "":
-		reply = port.Reply{Text: v.say(phLocation, project, r.Address)}
+		reply = port.Reply{Text: v.say(phLocation, property, r.Address)}
 	default:
-		return port.Reply{Text: v.say(phNoLocation, project)}, port.ReasonNoLocation
+		return port.Reply{Text: v.say(phNoLocation, property)}, port.ReasonNoLocation
 	}
 	reply.Text += " " + v.say(phClose)
 	return reply, port.ReasonNone
@@ -56,7 +56,7 @@ func Photos(v Voice, rooms []port.RoomInfo, f port.Filters) (reply port.Reply, r
 	named := func(r port.RoomInfo) bool {
 		return r.ForRent() && slices.Contains(f.RoomNumbers, strings.ToUpper(r.Number))
 	}
-	at := slices.IndexFunc(rooms, func(r port.RoomInfo) bool { return named(r) && (f.Project == "" || r.ProjectName == f.Project) })
+	at := slices.IndexFunc(rooms, func(r port.RoomInfo) bool { return named(r) && (f.Property == "" || r.PropertyName == f.Property) })
 	if at < 0 {
 		at = slices.IndexFunc(rooms, named)
 	}
@@ -71,11 +71,11 @@ func Photos(v Voice, rooms []port.RoomInfo, f port.Filters) (reply port.Reply, r
 	return port.Reply{Text: v.say(phPhotos, r.Number, len(photos)) + " " + v.say(phClose), Photos: photos}, port.ReasonNone, true
 }
 
-// Others shows free rooms in projects other than the one talked about, the
+// Others shows free rooms in properties other than the one talked about, the
 // ones in the same district first: "ขอดูโครงการอื่น", or "ได้" to the bot's offer.
 func Others(v Voice, rooms []port.RoomInfo, except string, moveIn *time.Time) port.Reply {
 	free := slices.DeleteFunc(slices.Clone(rooms), func(r port.RoomInfo) bool {
-		return !r.ForRent() || r.ProjectName == except || !freeBy(r, moveIn)
+		return !r.ForRent() || r.PropertyName == except || !freeBy(r, moveIn)
 	})
 	if len(free) == 0 {
 		return port.Reply{Text: v.say(phOthersNone)}
@@ -88,9 +88,9 @@ func Others(v Voice, rooms []port.RoomInfo, except string, moveIn *time.Time) po
 }
 
 // sameDistrict is whether a room is in the same district or sub-district as a
-// project, by its address ("เขตสาทร", "แขวงยานนาวา").
-func sameDistrict(rooms []port.RoomInfo, project string, r port.RoomInfo) bool {
-	at := slices.IndexFunc(rooms, func(o port.RoomInfo) bool { return o.ProjectName == project })
+// property, by its address ("เขตสาทร", "แขวงยานนาวา").
+func sameDistrict(rooms []port.RoomInfo, property string, r port.RoomInfo) bool {
+	at := slices.IndexFunc(rooms, func(o port.RoomInfo) bool { return o.PropertyName == property })
 	if at < 0 {
 		return false
 	}

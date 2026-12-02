@@ -41,8 +41,8 @@ func (h *Handler) RegisterRoutes(rt httpx.Routes) {
 }
 
 type ListRoomsQuery struct {
-	ProjectName string            `form:"projectName" binding:"max=150"`
-	Status      entity.RoomStatus `form:"status" enums:"available,reserved,occupied,maintenance,unlisted"`
+	PropertyName string            `form:"propertyName" binding:"max=150"`
+	Status       entity.RoomStatus `form:"status" enums:"available,reserved,occupied,maintenance,unlisted"`
 }
 
 // List godoc
@@ -62,7 +62,7 @@ func (h *Handler) List(c *gin.Context) {
 		_ = c.Error(err)
 		return
 	}
-	rooms, err := h.svc.ListRooms(c.Request.Context(), workspacerest.CurrentWorkspaceID(c), port.Filter{ProjectName: q.ProjectName, Status: q.Status})
+	rooms, err := h.svc.ListRooms(c.Request.Context(), workspacerest.CurrentWorkspaceID(c), port.Filter{PropertyName: q.PropertyName, Status: q.Status})
 	if err != nil {
 		_ = c.Error(err)
 		return

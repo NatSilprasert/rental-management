@@ -12,7 +12,7 @@ export type RoomSort = (typeof SORTS)[number];
 
 export type RoomFilters = {
   search: string;
-  project: string;
+  property: string;
   type: RoomType | typeof ALL;
   sort: RoomSort;
   /** Baht, as typed; empty means no limit. */
@@ -24,7 +24,7 @@ export type RoomFilters = {
 
 export const NO_FILTERS: RoomFilters = {
   search: "",
-  project: ALL,
+  property: ALL,
   type: ALL,
   sort: "number",
   rentMin: "",
@@ -57,15 +57,15 @@ export function filterRooms(rooms: Room[], f: RoomFilters, typeLabel: (type: Roo
   const found = rooms.filter(
     (r) =>
       (!search ||
-        [r.projectName, r.address, r.number, r.building, typeLabel(r.type)].some((text) =>
+        [r.propertyName, r.address, r.number, r.building, typeLabel(r.type)].some((text) =>
           text.toLocaleLowerCase().includes(search),
         )) &&
-      (f.project === ALL || r.projectName === f.project) &&
+      (f.property === ALL || r.propertyName === f.property) &&
       (f.type === ALL || r.type === f.type) &&
       (min === null || (r.rent !== null && r.rent >= min)) &&
       (max === null || (r.rent !== null && r.rent <= max)) &&
       (bedrooms === null || (r.bedrooms !== null && (bedrooms === 3 ? r.bedrooms >= 3 : r.bedrooms === bedrooms))),
   );
-  // The API already answers by project, building and room number.
+  // The API already answers by property, building and room number.
   return f.sort === "number" ? found : found.sort(COMPARE[f.sort]);
 }

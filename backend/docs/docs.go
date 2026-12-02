@@ -1018,7 +1018,7 @@ const docTemplate = `{
                     {
                         "maxLength": 150,
                         "type": "string",
-                        "name": "projectName",
+                        "name": "propertyName",
                         "in": "query"
                     },
                     {
@@ -1718,7 +1718,7 @@ const docTemplate = `{
                 "id",
                 "number",
                 "photoUrl",
-                "projectName",
+                "propertyName",
                 "rent",
                 "sizeSqm",
                 "status",
@@ -1745,7 +1745,7 @@ const docTemplate = `{
                 "photoUrl": {
                     "type": "string"
                 },
-                "projectName": {
+                "propertyName": {
                     "type": "string"
                 },
                 "rent": {
@@ -1906,11 +1906,11 @@ const docTemplate = `{
                 "action",
                 "customName",
                 "filterBedrooms",
-                "filterExceptProject",
+                "filterExceptProperty",
                 "filterFloorMax",
                 "filterFloorMin",
                 "filterMoveIn",
-                "filterProject",
+                "filterProperty",
                 "filterRelaxed",
                 "filterRentAbout",
                 "filterRentMax",
@@ -1954,7 +1954,7 @@ const docTemplate = `{
                     "type": "integer",
                     "x-nullable": true
                 },
-                "filterExceptProject": {
+                "filterExceptProperty": {
                     "type": "string"
                 },
                 "filterFloorMax": {
@@ -1970,7 +1970,7 @@ const docTemplate = `{
                     "format": "date",
                     "x-nullable": true
                 },
-                "filterProject": {
+                "filterProperty": {
                     "description": "What the AI looked for, for rooms, photos and location. Rent is in satang.",
                     "type": "string"
                 },
@@ -2750,7 +2750,7 @@ const docTemplate = `{
                 "longitude",
                 "number",
                 "photos",
-                "projectName",
+                "propertyName",
                 "rent",
                 "sizeSqm",
                 "status",
@@ -2889,7 +2889,7 @@ const docTemplate = `{
                         "$ref": "#/definitions/Photo"
                     }
                 },
-                "projectName": {
+                "propertyName": {
                     "type": "string",
                     "maxLength": 150,
                     "example": "Ideo Mobi Sukhumvit"
@@ -2950,7 +2950,7 @@ const docTemplate = `{
                 "latitude",
                 "longitude",
                 "number",
-                "projectName",
+                "propertyName",
                 "rent",
                 "sizeSqm",
                 "status",
@@ -3075,7 +3075,7 @@ const docTemplate = `{
                     "maxLength": 20,
                     "example": "1203"
                 },
-                "projectName": {
+                "propertyName": {
                     "type": "string",
                     "maxLength": 150,
                     "example": "Ideo Mobi Sukhumvit"

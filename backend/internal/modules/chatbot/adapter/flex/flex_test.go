@@ -15,7 +15,7 @@ func ptr[T any](v T) *T { return &v }
 
 func room(number, status string) port.RoomInfo {
 	return port.RoomInfo{
-		ID: uuid.New(), ProjectName: "สาทร สกาย", Building: "A", Floor: "2", Number: number, Type: "studio", Status: status,
+		ID: uuid.New(), PropertyName: "สาทร สกาย", Building: "A", Floor: "2", Number: number, Type: "studio", Status: status,
 		SizeSqm: ptr(28.5), Rent: ptr[int64](850000), PhotoURL: "https://img.example.com/a.jpg",
 	}
 }

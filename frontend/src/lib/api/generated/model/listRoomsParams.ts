@@ -9,6 +9,6 @@ import type { ListRoomsStatus } from './listRoomsStatus';
 
 export type ListRoomsParams = {
   /** @maxLength 150 */
-  projectName?: string;
+  propertyName?: string;
   status?: ListRoomsStatus;
 };

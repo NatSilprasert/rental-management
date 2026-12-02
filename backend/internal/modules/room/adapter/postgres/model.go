@@ -12,7 +12,7 @@ import (
 	workspacepg "rental-management/backend/internal/modules/workspace/adapter/postgres"
 )
 
-// Room is the "rooms" table. A room number is unique per project and
+// Room is the "rooms" table. A room number is unique per property and
 // building among rooms that haven't been deleted.
 type Room struct {
 	ID          uuid.UUID             `gorm:"type:uuid;primaryKey;default:gen_random_uuid()"`
@@ -22,13 +22,13 @@ type Room struct {
 	WorkspaceID uuid.UUID             `gorm:"type:uuid;not null;uniqueIndex:idx_rooms_number,priority:1,where:deleted_at IS NULL;index:idx_rooms_workspace_status,priority:1"`
 	Workspace   workspacepg.Workspace `gorm:"constraint:OnDelete:CASCADE"`
 
-	ProjectName string   `gorm:"not null;uniqueIndex:idx_rooms_number,priority:2"`
-	Address     string   `gorm:"type:text;not null;default:''"`
-	Latitude    *float64 `gorm:"type:double precision"`
-	Longitude   *float64 `gorm:"type:double precision"`
-	Building    string   `gorm:"not null;default:'';uniqueIndex:idx_rooms_number,priority:3"`
-	Floor       string   `gorm:"not null;default:''"`
-	Number      string   `gorm:"not null;uniqueIndex:idx_rooms_number,priority:4"`
+	PropertyName string   `gorm:"not null;uniqueIndex:idx_rooms_number,priority:2"`
+	Address      string   `gorm:"type:text;not null;default:''"`
+	Latitude     *float64 `gorm:"type:double precision"`
+	Longitude    *float64 `gorm:"type:double precision"`
+	Building     string   `gorm:"not null;default:'';uniqueIndex:idx_rooms_number,priority:3"`
+	Floor        string   `gorm:"not null;default:''"`
+	Number       string   `gorm:"not null;uniqueIndex:idx_rooms_number,priority:4"`
 
 	Type      entity.RoomType `gorm:"type:text;not null"`
 	SizeSqm   *float64        `gorm:"type:numeric(8,2)"`
@@ -78,7 +78,7 @@ func (r Room) toEntity() entity.Room {
 	return entity.Room{
 		ID: r.ID, WorkspaceID: r.WorkspaceID, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, Photos: photos,
 		Details: entity.Details{
-			ProjectName: r.ProjectName, Address: r.Address, Latitude: r.Latitude, Longitude: r.Longitude, Building: r.Building, Floor: r.Floor, Number: r.Number,
+			PropertyName: r.PropertyName, Address: r.Address, Latitude: r.Latitude, Longitude: r.Longitude, Building: r.Building, Floor: r.Floor, Number: r.Number,
 			Type: r.Type, SizeSqm: r.SizeSqm, Bedrooms: r.Bedrooms, Bathrooms: r.Bathrooms,
 			Status: r.Status, AvailableFrom: r.AvailableFrom, Rent: r.Rent, Deposit: r.Deposit,
 			Facilities: r.Facilities, Amenities: r.Amenities, Description: r.Description,
@@ -88,7 +88,7 @@ func (r Room) toEntity() entity.Room {
 
 func columns(d entity.Details) Room {
 	return Room{
-		ProjectName: d.ProjectName, Address: d.Address, Latitude: d.Latitude, Longitude: d.Longitude, Building: d.Building, Floor: d.Floor, Number: d.Number,
+		PropertyName: d.PropertyName, Address: d.Address, Latitude: d.Latitude, Longitude: d.Longitude, Building: d.Building, Floor: d.Floor, Number: d.Number,
 		Type: d.Type, SizeSqm: d.SizeSqm, Bedrooms: d.Bedrooms, Bathrooms: d.Bathrooms,
 		Status: d.Status, AvailableFrom: d.AvailableFrom, Rent: d.Rent, Deposit: d.Deposit,
 		Facilities: d.Facilities, Amenities: d.Amenities, Description: d.Description,

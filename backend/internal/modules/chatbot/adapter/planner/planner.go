@@ -1,6 +1,6 @@
 // Package planner implements port.Planner with Gemini: one request reads the
 // message and the chat before it, and answers with what the bot should do, as
-// JSON. Rooms are sent as projects; the details of the rooms Gemini asks for
+// JSON. Rooms are sent as properties; the details of the rooms Gemini asks for
 // come in a second request.
 package planner
 
@@ -69,24 +69,24 @@ func statement(in port.PlanInput) string {
 // answer is the JSON Gemini answers with. Only action, lang and text must be
 // there, so it writes no more than it needs: a field left out means none.
 type answer struct {
-	Action        string   `json:"action"`
-	Project       string   `json:"project"`
-	ExceptProject string   `json:"except_project"`
-	Rooms         []string `json:"rooms"`
-	RoomType      string   `json:"room_type"`
-	Bedrooms      *int     `json:"bedrooms"`
-	SizeSqm       *float64 `json:"size_sqm"`
-	FloorMin      *int     `json:"floor_min"`
-	FloorMax      *int     `json:"floor_max"`
-	RentMin       *int64   `json:"rent_min"`
-	RentMax       *int64   `json:"rent_max"`
-	RentAbout     *int64   `json:"rent_about"`
-	MoveIn        string   `json:"move_in"`
-	NeedRooms     []string `json:"need_rooms"`
-	Custom        string   `json:"custom"`
-	Handoff       string   `json:"handoff_reason"`
-	Lang          string   `json:"lang"`
-	Text          string   `json:"text"`
+	Action         string   `json:"action"`
+	Property       string   `json:"property"`
+	ExceptProperty string   `json:"except_property"`
+	Rooms          []string `json:"rooms"`
+	RoomType       string   `json:"room_type"`
+	Bedrooms       *int     `json:"bedrooms"`
+	SizeSqm        *float64 `json:"size_sqm"`
+	FloorMin       *int     `json:"floor_min"`
+	FloorMax       *int     `json:"floor_max"`
+	RentMin        *int64   `json:"rent_min"`
+	RentMax        *int64   `json:"rent_max"`
+	RentAbout      *int64   `json:"rent_about"`
+	MoveIn         string   `json:"move_in"`
+	NeedRooms      []string `json:"need_rooms"`
+	Custom         string   `json:"custom"`
+	Handoff        string   `json:"handoff_reason"`
+	Lang           string   `json:"lang"`
+	Text           string   `json:"text"`
 }
 
 func schema(in port.PlanInput) map[string]any {
@@ -99,9 +99,9 @@ func schema(in port.PlanInput) map[string]any {
 	}
 	list := map[string]any{"type": "array", "items": map[string]any{"type": "string"}}
 	integer := map[string]any{"type": "integer"}
-	projects := []string{}
-	for _, p := range in.Projects {
-		projects = append(projects, p.Name)
+	properties := []string{}
+	for _, p := range in.Properties {
+		properties = append(properties, p.Name)
 	}
 	customs := []string{}
 	for _, c := range in.Customs {
@@ -121,8 +121,8 @@ func schema(in port.PlanInput) map[string]any {
 		"rent_min": integer, "rent_max": integer, "rent_about": integer, "move_in": map[string]any{"type": "string", "format": "date"},
 		"need_rooms": list, "handoff_reason": str(reasons...), "lang": str(), "text": str(),
 	}
-	if len(projects) > 0 {
-		props["project"], props["except_project"] = str(projects...), str(projects...)
+	if len(properties) > 0 {
+		props["property"], props["except_property"] = str(properties...), str(properties...)
 	}
 	if len(customs) > 0 {
 		props["custom"] = str(customs...)
@@ -131,7 +131,7 @@ func schema(in port.PlanInput) map[string]any {
 }
 
 // parse turns Gemini's JSON into a plan, keeping only what can be used: a
-// project or reply it names must exist.
+// property or reply it names must exist.
 func parse(raw string, in port.PlanInput) (port.Plan, error) {
 	var a answer
 	if err := json.Unmarshal([]byte(raw), &a); err != nil {
@@ -141,7 +141,7 @@ func parse(raw string, in port.PlanInput) (port.Plan, error) {
 		return port.Plan{}, fmt.Errorf("planner: unknown action %q", a.Action)
 	}
 	known := func(name string) string {
-		if slices.ContainsFunc(in.Projects, func(p port.Project) bool { return p.Name == name }) {
+		if slices.ContainsFunc(in.Properties, func(p port.Property) bool { return p.Name == name }) {
 			return name
 		}
 		return ""
@@ -163,7 +163,7 @@ func parse(raw string, in port.PlanInput) (port.Plan, error) {
 		Action: port.Action(a.Action), Custom: a.Custom, Handoff: port.Reason(a.Handoff),
 		Lang: strings.ToLower(strings.TrimSpace(a.Lang)), Text: strings.TrimSpace(a.Text),
 		Filters: port.Filters{
-			Project: known(a.Project), ExceptProject: known(a.ExceptProject), RoomNumbers: upper(a.Rooms),
+			Property: known(a.Property), ExceptProperty: known(a.ExceptProperty), RoomNumbers: upper(a.Rooms),
 			RoomType: a.RoomType, FloorMin: positive(a.FloorMin), FloorMax: positive(a.FloorMax),
 			RentMin: satang(a.RentMin), RentMax: satang(a.RentMax), RentAbout: satang(a.RentAbout),
 		},

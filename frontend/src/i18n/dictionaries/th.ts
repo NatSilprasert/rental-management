@@ -31,7 +31,7 @@ const API_ERRORS: Record<string, string> = {
   "You've already finished setting up": "คุณตั้งค่าเสร็จแล้ว",
   "Room not found": "ไม่พบห้อง",
   "Resource not found": "ไม่พบข้อมูล",
-  "Project name is required": "กรุณาใส่ชื่อโครงการ",
+  "Property name is required": "กรุณาใส่ชื่อโครงการ",
   "Room number is required": "กรุณาใส่เลขห้อง",
   "Invalid room type": "ประเภทห้องไม่ถูกต้อง",
   "Invalid room status": "สถานะห้องไม่ถูกต้อง",
@@ -59,7 +59,7 @@ const API_ERRORS: Record<string, string> = {
   "Type a message of up to 500 characters": "พิมพ์ข้อความไม่เกิน 500 ตัวอักษร",
   "The chatbot's AI isn't set up yet": "ยังไม่ได้ตั้งค่า AI ของแชตบอต",
   "Couldn't reach the AI, try again": "ติดต่อ AI ไม่ได้ กรุณาลองอีกครั้ง",
-  "This project already has a room with that number": "โครงการนี้มีห้องเลขนี้อยู่แล้ว",
+  "This property already has a room with that number": "โครงการนี้มีห้องเลขนี้อยู่แล้ว",
 };
 
 const ROLE_LABEL: Dictionary["roles"]["label"] = {
@@ -343,7 +343,7 @@ export const th: Dictionary = {
     emptyText: "เพิ่มห้องพร้อมโครงการ ค่าเช่า และสิ่งอำนวยความสะดวก",
     noMatch: "ไม่มีห้องที่ตรงกับตัวกรองนี้",
     noMatchText: "ลองเปลี่ยนคำค้นหาหรือตัวกรอง",
-    allProjects: "ทุกโครงการ",
+    allProperties: "ทุกโครงการ",
     allRooms: "ทั้งหมด",
     allTypes: "ทุกประเภท",
     search: "ค้นหาโครงการ เลขห้อง หรือที่อยู่",
@@ -361,7 +361,7 @@ export const th: Dictionary = {
     roomLabel: (number, building) => (building ? `ห้อง ${number} ตึก ${building}` : `ห้อง ${number}`),
     buildingFloor: (building, floor) =>
       [building && `ตึก ${building}`, floor && `ชั้น ${floor}`].filter(Boolean).join(" · "),
-    columns: { room: "ห้อง", project: "โครงการ", type: "ประเภท", size: "ขนาด", rent: "ค่าเช่า", status: "สถานะ", actions: "จัดการ" },
+    columns: { room: "ห้อง", property: "โครงการ", type: "ประเภท", size: "ขนาด", rent: "ค่าเช่า", status: "สถานะ", actions: "จัดการ" },
     perMonth: "/เดือน",
     sqm: (n) => `${n} ตร.ม.`,
     status: {
@@ -454,8 +454,8 @@ export const th: Dictionary = {
       description: { title: "รายละเอียด", text: "เรื่องอื่นของห้องหรือโครงการ" },
     },
     fields: {
-      projectName: "ชื่อโครงการ",
-      projectNamePlaceholder: "เช่น ไอดีโอ โมบิ สุขุมวิท",
+      propertyName: "ชื่อโครงการ",
+      propertyNamePlaceholder: "เช่น ไอดีโอ โมบิ สุขุมวิท",
       address: "ที่อยู่",
       building: "อาคาร/ตึก",
       floor: "ชั้น",
@@ -559,7 +559,7 @@ export const th: Dictionary = {
     filter: {
       title: "เงื่อนไข",
       none: "ไม่มีเงื่อนไข",
-      project: (name) => `โครงการ ${name}`,
+      property: (name) => `โครงการ ${name}`,
       except: (name) => `นอกจาก ${name}`,
       rooms: (numbers) => `ห้อง ${numbers}`,
       bedrooms: (n) => `${n} ห้องนอน`,

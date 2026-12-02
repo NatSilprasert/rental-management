@@ -12,12 +12,12 @@ import (
 	"rental-management/backend/internal/modules/chatbot/port"
 )
 
-// nothingFree says there's no free room, in the project if there's one, and
+// nothingFree says there's no free room, in the property if there's one, and
 // when the first frees up.
-func nothingFree(v Voice, project string, rooms []port.RoomInfo, today time.Time) string {
+func nothingFree(v Voice, property string, rooms []port.RoomInfo, today time.Time) string {
 	text := v.say(phNoFree)
-	if project != "" {
-		text = v.say(phNoFreeIn, project)
+	if property != "" {
+		text = v.say(phNoFreeIn, property)
 	}
 	if soon := freesUp(v, rooms, today); soon != "" {
 		text += " " + soon
@@ -39,24 +39,24 @@ func freesUp(v Voice, rooms []port.RoomInfo, today time.Time) string {
 	return v.say(phFreesUp, first.Number, v.date(*first.AvailableFrom))
 }
 
-// whichProject asks which project, with a button for each that asks again
-// about that project (ask is the question, %s the project).
-func whichProject(v Voice, rooms []port.RoomInfo, projects []string, ask string) port.Reply {
-	// Projects with free rooms come first.
-	slices.SortStableFunc(projects, func(a, b string) int {
+// whichProperty asks which property, with a button for each that asks again
+// about that property (ask is the question, %s the property).
+func whichProperty(v Voice, rooms []port.RoomInfo, properties []string, ask string) port.Reply {
+	// Properties with free rooms come first.
+	slices.SortStableFunc(properties, func(a, b string) int {
 		return cmp.Compare(freeIn(rooms, b), freeIn(rooms, a))
 	})
-	reply := port.Reply{Text: v.say(phWhichProject)}
-	for _, p := range projects[:min(len(projects), maxQuickReplies)] {
+	reply := port.Reply{Text: v.say(phWhichProperty)}
+	for _, p := range properties[:min(len(properties), maxQuickReplies)] {
 		reply.QuickReplies = append(reply.QuickReplies, port.QuickReply{Label: label(p), Text: fmt.Sprintf(ask, p)})
 	}
 	return reply
 }
 
-func freeIn(rooms []port.RoomInfo, project string) int {
+func freeIn(rooms []port.RoomInfo, property string) int {
 	n := 0
 	for _, r := range rooms {
-		if r.ProjectName == project && r.Available() {
+		if r.PropertyName == property && r.Available() {
 			n++
 		}
 	}
@@ -64,7 +64,7 @@ func freeIn(rooms []port.RoomInfo, project string) int {
 }
 
 // kindButtons are a button for each kind of free room, when there's more than one kind.
-func kindButtons(v Voice, project string, free []port.RoomInfo) []port.QuickReply {
+func kindButtons(v Voice, property string, free []port.RoomInfo) []port.QuickReply {
 	var kinds []string
 	for _, r := range free {
 		if !slices.Contains(kinds, r.Type) {
@@ -80,9 +80,9 @@ func kindButtons(v Voice, project string, free []port.RoomInfo) []port.QuickRepl
 	var out []port.QuickReply
 	for _, k := range kinds[:min(len(kinds), maxQuickReplies)] {
 		name := v.kind(k)
-		text := strings.TrimSpace(project + " " + name + " ยังว่างไหม")
+		text := strings.TrimSpace(property + " " + name + " ยังว่างไหม")
 		if v.English {
-			text = strings.TrimSpace("Any " + name + " free at " + project + "?")
+			text = strings.TrimSpace("Any " + name + " free at " + property + "?")
 		}
 		out = append(out, port.QuickReply{Label: label(name), Text: text})
 	}
@@ -97,10 +97,10 @@ func label(s string) string {
 }
 
 // describe names what was asked for: "Ideo Mobi 1 ห้องนอน".
-func describe(v Voice, project string, f port.Filters) string {
+func describe(v Voice, property string, f port.Filters) string {
 	parts := []string{}
-	if project != "" {
-		parts = append(parts, project)
+	if property != "" {
+		parts = append(parts, property)
 	}
 	switch {
 	case f.RoomType != "":
@@ -129,7 +129,7 @@ func describe(v Voice, project string, f port.Filters) string {
 
 // statusLine says how a room is: "ห้อง A202 (Ideo Mobi · 1 ห้องนอน · 12,000 บาท) ยังว่างอยู่ค่ะ".
 func statusLine(v Voice, r port.RoomInfo, today time.Time) string {
-	what := []string{r.ProjectName}
+	what := []string{r.PropertyName}
 	if r.ForRent() {
 		what = append(what, v.kind(r.Type))
 		if r.Rent != nil {
@@ -179,12 +179,12 @@ func splitFree(rooms []port.RoomInfo, moveIn *time.Time) (free, taken []port.Roo
 	return sortByRent(free), sortByRent(taken)
 }
 
-// projectsOf lists the projects the rooms belong to, in the order they appear.
-func projectsOf(rooms []port.RoomInfo) []string {
+// propertiesOf lists the properties the rooms belong to, in the order they appear.
+func propertiesOf(rooms []port.RoomInfo) []string {
 	var out []string
 	for _, r := range rooms {
-		if !slices.Contains(out, r.ProjectName) {
-			out = append(out, r.ProjectName)
+		if !slices.Contains(out, r.PropertyName) {
+			out = append(out, r.PropertyName)
 		}
 	}
 	return out

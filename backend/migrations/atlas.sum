@@ -1,4 +1,4 @@
-h1:VnxBy8jCACCdt9vkr8mx59omzGdMzonlgc24590gYh4=
+h1:FEVOwIcOOyXZ2OVv3CNnUe0AEzyHjKXuob+K4p9sfxw=
 20261127085448_init.sql h1:PBbKYQveAwh/n9TK3gmY2CWhYGKqK0B05ugwvUi1SBE=
 20261127130858_uuid_default.sql h1:r9UZLQrFsS5zvuGtmOAr1Qyp0osvVBJwKaY67IDAyK8=
 20261128124050_add_onboarding_referrals.sql h1:HnwIILiFUDIfEa20nZnsYggfwcY9fk86626eWxXEkXI=
@@ -9,3 +9,4 @@ h1:VnxBy8jCACCdt9vkr8mx59omzGdMzonlgc24590gYh4=
 20261202081757_drop_chatbot_confidence_threshold.sql h1:urQuDz6yugsmJD0HevaIhGP36zYhvecY/5FQyzn0iac=
 20261202083216_add_chatbot_personality.sql h1:9jNk1TCbA/h4ZevJQ+ywFpvudv23MX9AhWm5yERvsZo=
 20261202110814_add_chatbot_goodbye_text.sql h1:7ZQyPJL2aOZrO6vsPlhk1uoDYYZXaqoZSKOQ3lujEq0=
+20261202120000_rename_rooms_project_to_property.sql h1:8AFxnFuX4zELeTDJcdvrDiACN4CPj8UUt/86GE9onx0=

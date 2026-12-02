@@ -10,12 +10,12 @@ import (
 // Normalize trims text and checks the rules a room must follow. Picked
 // facilities and amenities keep the order of their list, without repeats.
 func (d *Details) Normalize() error {
-	for _, f := range []*string{&d.ProjectName, &d.Address, &d.Building, &d.Floor, &d.Number, &d.Description} {
+	for _, f := range []*string{&d.PropertyName, &d.Address, &d.Building, &d.Floor, &d.Number, &d.Description} {
 		*f = strings.TrimSpace(*f)
 	}
 	switch {
-	case d.ProjectName == "":
-		return apperr.Validation("Project name is required")
+	case d.PropertyName == "":
+		return apperr.Validation("Property name is required")
 	case d.Number == "":
 		return apperr.Validation("Room number is required")
 	case !d.Type.Valid():

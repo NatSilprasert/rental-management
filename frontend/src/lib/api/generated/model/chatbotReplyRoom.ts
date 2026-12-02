@@ -16,7 +16,7 @@ export interface ChatbotReplyRoom {
   id: string;
   number: string;
   photoUrl: string;
-  projectName: string;
+  propertyName: string;
   /** @nullable */
   rent: number | null;
   /** @nullable */

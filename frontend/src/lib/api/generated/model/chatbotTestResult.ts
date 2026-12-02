@@ -17,7 +17,7 @@ export interface ChatbotTestResult {
   customName: string;
   /** @nullable */
   filterBedrooms: number | null;
-  filterExceptProject: string;
+  filterExceptProperty: string;
   /** @nullable */
   filterFloorMax: number | null;
   /** @nullable */
@@ -25,7 +25,7 @@ export interface ChatbotTestResult {
   /** @nullable */
   filterMoveIn: string | null;
   /** What the AI looked for, for rooms, photos and location. Rent is in satang. */
-  filterProject: string;
+  filterProperty: string;
   /** FilterRelaxed are the conditions dropped to find the nearest rooms. */
   filterRelaxed: ChatbotTestResultFilterRelaxedItem[];
   /** @nullable */

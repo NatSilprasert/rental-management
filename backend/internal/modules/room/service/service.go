@@ -32,10 +32,10 @@ func (s *Service) withURLs(r *entity.Room, err error) (*entity.Room, error) {
 	return r, nil
 }
 
-// explainConflict names the unique (project, building, number) rule.
+// explainConflict names the unique (property, building, number) rule.
 func explainConflict(r *entity.Room, err error) (*entity.Room, error) {
 	if errors.Is(err, apperr.ErrConflict) {
-		return nil, apperr.Conflict("This project already has a room with that number")
+		return nil, apperr.Conflict("This property already has a room with that number")
 	}
 	return r, err
 }

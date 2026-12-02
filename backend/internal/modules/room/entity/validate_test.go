@@ -8,7 +8,7 @@ import (
 )
 
 func valid() Details {
-	return Details{ProjectName: " Ideo ", Number: " 1203 ", Type: "studio", Status: StatusAvailable}
+	return Details{PropertyName: " Ideo ", Number: " 1203 ", Type: "studio", Status: StatusAvailable}
 }
 
 func TestNormalize(t *testing.T) {
@@ -18,8 +18,8 @@ func TestNormalize(t *testing.T) {
 	if err := d.Normalize(); err != nil {
 		t.Fatal(err)
 	}
-	if d.ProjectName != "Ideo" || d.Number != "1203" {
-		t.Errorf("not trimmed: %q %q", d.ProjectName, d.Number)
+	if d.PropertyName != "Ideo" || d.Number != "1203" {
+		t.Errorf("not trimmed: %q %q", d.PropertyName, d.Number)
 	}
 	if len(d.Facilities) != 2 || d.Facilities[0] != "security_24h" || d.Amenities[0] != "fully_furnished" {
 		t.Errorf("picks not in list order without repeats: %v %v", d.Facilities, d.Amenities)
@@ -35,7 +35,7 @@ func TestNormalize(t *testing.T) {
 
 func TestNormalizeRejects(t *testing.T) {
 	broken := map[string]func(*Details){
-		"no project":    func(d *Details) { d.ProjectName = " " },
+		"no property":   func(d *Details) { d.PropertyName = " " },
 		"no number":     func(d *Details) { d.Number = "" },
 		"bad type":      func(d *Details) { d.Type = "castle" },
 		"bad status":    func(d *Details) { d.Status = "" },

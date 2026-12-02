@@ -65,7 +65,7 @@ export default function RoomPage() {
               <RoomStatusMenu room={room} />
             </div>
             <p className="text-base text-muted-foreground">
-              {[room.projectName, place, t.rooms.type[room.type]].filter(Boolean).join(" · ")}
+              {[room.propertyName, place, t.rooms.type[room.type]].filter(Boolean).join(" · ")}
             </p>
           </div>
           {can("room:write") && (

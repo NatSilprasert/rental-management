@@ -42,15 +42,15 @@ Photos go straight from the browser to the bucket: the API hands out a 10-minute
 
 ### Chatbot
 
-The bot answers tenants without any setup. **Gemini decides, the code does it.** One Gemini call reads each message with the chat before it (the last 12 messages) and answers with a plan, as JSON: what to do, and what to say. It's told of the rooms only as projects (where, kinds of room, how many are free, rent and deposit ranges, room numbers, facilities); when it needs a room's details to answer ("how much is the deposit on 3001?") it asks, and is called a second time with just those rooms. About 2,000 input tokens a message, whatever the number of rooms.
+The bot answers tenants without any setup. **Gemini decides, the code does it.** One Gemini call reads each message with the chat before it (the last 12 messages) and answers with a plan, as JSON: what to do, and what to say. It's told of the rooms only as properties (where, kinds of room, how many are free, rent and deposit ranges, room numbers, facilities); when it needs a room's details to answer ("how much is the deposit on 3001?") it asks, and is called a second time with just those rooms. About 2,000 input tokens a message, whatever the number of rooms.
 
 What it can plan, and what the code then does:
 
 | Action | When | The code |
 |---|---|---|
-| `rooms` | is a room free, find rooms, see a room, other projects | searches the rooms (nearest if nothing fits), writes each room's status itself and sends LINE Flex cards, then adds what Gemini said about anything else asked, or a push for a viewing |
+| `rooms` | is a room free, find rooms, see a room, other properties | searches the rooms (nearest if nothing fits), writes each room's status itself and sends LINE Flex cards, then adds what Gemini said about anything else asked, or a push for a viewing |
 | `reply` | a question answered in words | sends Gemini's answer, unless it holds a figure that's in none of the facts |
-| `photos`, `location` | more photos, where it is | sends the room's photos, or the project's address and map pin |
+| `photos`, `location` | more photos, where it is | sends the room's photos, or the property's address and map pin |
 | `custom` | matches a reply the owner wrote | sends it exactly as written |
 | `greeting`, `off_topic`, `goodbye`, `handoff` | | sends the character's fixed reply; haggling and asking for a person always go to staff |
 

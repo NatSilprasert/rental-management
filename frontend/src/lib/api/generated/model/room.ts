@@ -62,7 +62,7 @@ export interface Room {
   /** Photos are in display order; the first is the cover. */
   photos: Photo[];
   /** @maxLength 150 */
-  projectName: string;
+  propertyName: string;
   /**
      * @minimum 0
      * @nullable

@@ -230,10 +230,10 @@ func TestSettings(t *testing.T) {
 }
 
 var (
-	studio    = port.RoomInfo{ID: uuid.New(), ProjectName: "สาทร สกาย", Number: "205", Type: "studio", Status: "available", Rent: ptr[int64](850000)}
-	penthouse = port.RoomInfo{ID: uuid.New(), ProjectName: "สาทร สกาย", Number: "3001", Type: "penthouse", Status: "available", Rent: ptr[int64](8500000)}
-	asok      = port.RoomInfo{ID: uuid.New(), ProjectName: "อโศก การ์เด้น", Number: "2108", Type: "two_bedroom", Status: "available", Rent: ptr[int64](3800000)}
-	taken     = port.RoomInfo{ID: uuid.New(), ProjectName: "อโศก การ์เด้น", Number: "712", Type: "studio", Status: "occupied", Rent: ptr[int64](900000)}
+	studio    = port.RoomInfo{ID: uuid.New(), PropertyName: "สาทร สกาย", Number: "205", Type: "studio", Status: "available", Rent: ptr[int64](850000)}
+	penthouse = port.RoomInfo{ID: uuid.New(), PropertyName: "สาทร สกาย", Number: "3001", Type: "penthouse", Status: "available", Rent: ptr[int64](8500000)}
+	asok      = port.RoomInfo{ID: uuid.New(), PropertyName: "อโศก การ์เด้น", Number: "2108", Type: "two_bedroom", Status: "available", Rent: ptr[int64](3800000)}
+	taken     = port.RoomInfo{ID: uuid.New(), PropertyName: "อโศก การ์เด้น", Number: "712", Type: "studio", Status: "occupied", Rent: ptr[int64](900000)}
 )
 
 // respond answers a message as if the AI decided the plans given, one a round.
@@ -266,13 +266,13 @@ func TestRespondWithFixedReplies(t *testing.T) {
 	if got.Action != port.ActionCustom || got.CustomName != "สัตว์เลี้ยง" || got.Reply.Text != "เลี้ยงแมวได้ค่ะ คุณลูกค้า จาก หอสุขใจ" {
 		t.Errorf("custom: %+v", got)
 	}
-	// The AI is told only of the replies that are on, the projects there are rooms for, and today.
+	// The AI is told only of the replies that are on, the properties there are rooms for, and today.
 	in := f.planner.asked[0]
-	if len(in.Customs) != 1 || in.Customs[0].Name != "สัตว์เลี้ยง" || len(in.Projects) != 2 || in.Message != "เลี้ยงแมวได้ไหมคะ" || in.Today.IsZero() {
+	if len(in.Customs) != 1 || in.Customs[0].Name != "สัตว์เลี้ยง" || len(in.Properties) != 2 || in.Message != "เลี้ยงแมวได้ไหมคะ" || in.Today.IsZero() {
 		t.Errorf("asked %+v", in)
 	}
-	if p := in.Projects[0]; p.Name != "สาทร สกาย" || p.Free != 2 || p.Total != 2 || *p.RentLow != 850000 || *p.RentHigh != 8500000 {
-		t.Errorf("project: %+v", p)
+	if p := in.Properties[0]; p.Name != "สาทร สกาย" || p.Free != 2 || p.Total != 2 || *p.RentLow != 850000 || *p.RentHigh != 8500000 {
+		t.Errorf("property: %+v", p)
 	}
 	// A reply that doesn't exist, or is off, isn't sent.
 	if got = f.respond(t, "x", port.Plan{Action: port.ActionCustom, Custom: "nope"}); got.Action != port.ActionHandoff || got.Reason != port.ReasonNoAnswer {
@@ -367,7 +367,7 @@ func TestRespondWithRooms(t *testing.T) {
 	}
 
 	// Rooms are found by the code, said by the code, and pushed for a viewing.
-	got := f.respond(t, "สาทร สกายว่างไหม", rooms(port.Filters{Project: "สาทร สกาย"}, ""))
+	got := f.respond(t, "สาทร สกายว่างไหม", rooms(port.Filters{Property: "สาทร สกาย"}, ""))
 	if got.Action != port.ActionRooms || len(got.Reply.Rooms) != 2 || !strings.HasSuffix(got.Reply.Text, "สนใจนัดชมห้องไหมคะ") {
 		t.Errorf("rooms: %+v", got.Reply)
 	}
@@ -381,9 +381,9 @@ func TestRespondWithRooms(t *testing.T) {
 	if strings.Contains(got.Reply.Text, "1,500") || !strings.HasSuffix(got.Reply.Text, "สนใจนัดชมห้องไหมคะ") {
 		t.Errorf("made up: %q", got.Reply.Text)
 	}
-	// Other projects than the one talked about.
-	got = f.respond(t, "ได้ค่ะ", rooms(port.Filters{ExceptProject: "สาทร สกาย"}, ""))
-	if len(got.Reply.Rooms) != 1 || got.Reply.Rooms[0].ProjectName != "อโศก การ์เด้น" {
+	// Other properties than the one talked about.
+	got = f.respond(t, "ได้ค่ะ", rooms(port.Filters{ExceptProperty: "สาทร สกาย"}, ""))
+	if len(got.Reply.Rooms) != 1 || got.Reply.Rooms[0].PropertyName != "อโศก การ์เด้น" {
 		t.Errorf("others: %+v", got.Reply)
 	}
 	// In English, the code's own sentences are English.
@@ -402,11 +402,11 @@ func TestRespondWithRooms(t *testing.T) {
 	if got = f.respond(t, "ขอรูป 3001", port.Plan{Action: port.ActionPhotos, Filters: port.Filters{RoomNumbers: []string{"3001"}}}); got.Action != port.ActionHandoff || got.Reason != port.ReasonNoPhotos {
 		t.Errorf("no photos: %+v", got)
 	}
-	// Where a project is.
-	if got = f.respond(t, "อยู่ไหน", port.Plan{Action: port.ActionLocation, Filters: port.Filters{Project: "สาทร สกาย"}}); got.Reply.Location == nil || got.Reply.Location.Latitude != lat {
+	// Where a property is.
+	if got = f.respond(t, "อยู่ไหน", port.Plan{Action: port.ActionLocation, Filters: port.Filters{Property: "สาทร สกาย"}}); got.Reply.Location == nil || got.Reply.Location.Latitude != lat {
 		t.Errorf("location: %+v", got.Reply)
 	}
-	if got = f.respond(t, "อยู่ไหน", port.Plan{Action: port.ActionLocation, Filters: port.Filters{Project: "อโศก การ์เด้น"}}); got.Action != port.ActionHandoff || got.Reason != port.ReasonNoLocation {
+	if got = f.respond(t, "อยู่ไหน", port.Plan{Action: port.ActionLocation, Filters: port.Filters{Property: "อโศก การ์เด้น"}}); got.Action != port.ActionHandoff || got.Reason != port.ReasonNoLocation {
 		t.Errorf("no location: %+v", got)
 	}
 

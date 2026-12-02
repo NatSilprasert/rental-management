@@ -15,7 +15,7 @@ func (s *Service) ListRooms(ctx context.Context, workspaceID uuid.UUID, f port.F
 	if f.Status != "" && !f.Status.Valid() {
 		return nil, apperr.Validation("Invalid room status")
 	}
-	f.ProjectName = strings.TrimSpace(f.ProjectName)
+	f.PropertyName = strings.TrimSpace(f.PropertyName)
 	rooms, err := s.repo.List(ctx, workspaceID, f)
 	if err != nil {
 		return nil, err

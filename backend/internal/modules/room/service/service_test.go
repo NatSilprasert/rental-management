@@ -111,8 +111,8 @@ func wantKind(t *testing.T, err error, kind apperr.Kind) {
 	}
 }
 
-func room(project, number string) entity.Details {
-	return entity.Details{ProjectName: project, Number: number, Type: "studio", Status: entity.StatusAvailable}
+func room(property, number string) entity.Details {
+	return entity.Details{PropertyName: property, Number: number, Type: "studio", Status: entity.StatusAvailable}
 }
 
 func ptr[T any](v T) *T { return &v }
@@ -132,7 +132,7 @@ func TestRooms(t *testing.T) {
 		t.Errorf("room not stored as given: %+v", r.Details)
 	}
 
-	// Same number in the same project and building conflicts; elsewhere it doesn't.
+	// Same number in the same property and building conflicts; elsewhere it doesn't.
 	_, err = svc.CreateRoom(ctx, ws, d)
 	wantKind(t, err, apperr.KindConflict)
 	d.Building = "B"
@@ -140,7 +140,7 @@ func TestRooms(t *testing.T) {
 		t.Fatalf("same number in another building: %v", err)
 	}
 	if _, err := svc.CreateRoom(ctx, ws, room("Noble", "1203")); err != nil {
-		t.Fatalf("same number in another project: %v", err)
+		t.Fatalf("same number in another property: %v", err)
 	}
 
 	// Updating writes zero values too.
@@ -159,9 +159,9 @@ func TestRooms(t *testing.T) {
 		t.Fatalf("status change: %v %v (%v)", r.Status, r.AvailableFrom, err)
 	}
 
-	ideo, err := svc.ListRooms(ctx, ws, port.Filter{ProjectName: "Ideo"})
+	ideo, err := svc.ListRooms(ctx, ws, port.Filter{PropertyName: "Ideo"})
 	if err != nil || len(ideo) != 2 {
-		t.Fatalf("filter by project: %d rooms (%v)", len(ideo), err)
+		t.Fatalf("filter by property: %d rooms (%v)", len(ideo), err)
 	}
 	occupied, err := svc.ListRooms(ctx, ws, port.Filter{Status: entity.StatusOccupied})
 	if err != nil || len(occupied) != 1 {
@@ -195,7 +195,7 @@ func TestWorkspaceIsolation(t *testing.T) {
 	if err != nil || len(rooms) != 0 {
 		t.Fatalf("B sees %d rooms (%v)", len(rooms), err)
 	}
-	// B may use the same project and number.
+	// B may use the same property and number.
 	if _, err := svc.CreateRoom(ctx, b, room("A's condo", "101")); err != nil {
 		t.Fatal(err)
 	}

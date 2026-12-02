@@ -23,10 +23,10 @@ func (l *lister) ListRooms(_ context.Context, _ uuid.UUID, f roomport.Filter) ([
 
 func TestAllRooms(t *testing.T) {
 	l := &lister{rooms: []roomentity.Room{
-		{Details: roomentity.Details{ProjectName: "A", Number: "1", Status: roomentity.StatusOccupied}},
-		{Details: roomentity.Details{ProjectName: "A", Number: "2", Status: roomentity.StatusAvailable, Facilities: []roomentity.Facility{"pool"}, Amenities: []roomentity.Amenity{"tv"}},
+		{Details: roomentity.Details{PropertyName: "A", Number: "1", Status: roomentity.StatusOccupied}},
+		{Details: roomentity.Details{PropertyName: "A", Number: "2", Status: roomentity.StatusAvailable, Facilities: []roomentity.Facility{"pool"}, Amenities: []roomentity.Amenity{"tv"}},
 			Photos: []roomentity.Photo{{URL: "cover.webp", ContentType: "image/webp"}, {URL: "second.jpg", ContentType: "image/jpeg"}}},
-		{Details: roomentity.Details{ProjectName: "Hidden", Number: "3", Status: roomentity.StatusUnlisted}},
+		{Details: roomentity.Details{PropertyName: "Hidden", Number: "3", Status: roomentity.StatusUnlisted}},
 	}}
 	got, err := New(l).AllRooms(context.Background(), uuid.New())
 	if err != nil {

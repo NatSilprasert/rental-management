@@ -41,15 +41,15 @@ func (r *Repository) Create(ctx context.Context, room *entity.Room) (*entity.Roo
 
 func (r *Repository) List(ctx context.Context, workspaceID uuid.UUID, f port.Filter) ([]entity.Room, error) {
 	q := r.scoped(ctx, workspaceID).Scopes(withPhotos)
-	if f.ProjectName != "" {
-		q = q.Where("project_name = ?", f.ProjectName)
+	if f.PropertyName != "" {
+		q = q.Where("property_name = ?", f.PropertyName)
 	}
 	if f.Status != "" {
 		q = q.Where("status = ?", f.Status)
 	}
 	var ms []Room
 	// Shorter numbers first, so 901 comes before 1001.
-	if err := q.Order("project_name, building, length(number), number").Find(&ms).Error; err != nil {
+	if err := q.Order("property_name, building, length(number), number").Find(&ms).Error; err != nil {
 		return nil, database.MapError("room.List", err)
 	}
 	out := make([]entity.Room, len(ms))

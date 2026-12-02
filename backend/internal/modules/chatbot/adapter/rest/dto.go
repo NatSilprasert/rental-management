@@ -86,7 +86,7 @@ func (r TestRequest) turns() []port.Turn {
 
 type ReplyRoom struct {
 	ID            string   `json:"id" binding:"required"`
-	ProjectName   string   `json:"projectName" binding:"required"`
+	PropertyName  string   `json:"propertyName" binding:"required"`
 	Building      string   `json:"building" binding:"required"`
 	Floor         string   `json:"floor" binding:"required"`
 	Number        string   `json:"number" binding:"required"`
@@ -137,18 +137,18 @@ type TestResponse struct {
 	// NeedRooms are the rooms whose details the AI asked for.
 	NeedRooms []string `json:"needRooms" binding:"required"`
 	// What the AI looked for, for rooms, photos and location. Rent is in satang.
-	FilterProject       string   `json:"filterProject" binding:"required"`
-	FilterExceptProject string   `json:"filterExceptProject" binding:"required"`
-	FilterRooms         []string `json:"filterRooms" binding:"required"`
-	FilterRoomType      string   `json:"filterRoomType" binding:"required"`
-	FilterBedrooms      *int     `json:"filterBedrooms" validate:"required" extensions:"x-nullable"`
-	FilterSizeSqm       *float64 `json:"filterSizeSqm" validate:"required" extensions:"x-nullable"`
-	FilterFloorMin      *int     `json:"filterFloorMin" validate:"required" extensions:"x-nullable"`
-	FilterFloorMax      *int     `json:"filterFloorMax" validate:"required" extensions:"x-nullable"`
-	FilterRentMin       *int64   `json:"filterRentMin" validate:"required" extensions:"x-nullable"`
-	FilterRentMax       *int64   `json:"filterRentMax" validate:"required" extensions:"x-nullable"`
-	FilterRentAbout     *int64   `json:"filterRentAbout" validate:"required" extensions:"x-nullable"`
-	FilterMoveIn        *string  `json:"filterMoveIn" validate:"required" format:"date" extensions:"x-nullable"`
+	FilterProperty       string   `json:"filterProperty" binding:"required"`
+	FilterExceptProperty string   `json:"filterExceptProperty" binding:"required"`
+	FilterRooms          []string `json:"filterRooms" binding:"required"`
+	FilterRoomType       string   `json:"filterRoomType" binding:"required"`
+	FilterBedrooms       *int     `json:"filterBedrooms" validate:"required" extensions:"x-nullable"`
+	FilterSizeSqm        *float64 `json:"filterSizeSqm" validate:"required" extensions:"x-nullable"`
+	FilterFloorMin       *int     `json:"filterFloorMin" validate:"required" extensions:"x-nullable"`
+	FilterFloorMax       *int     `json:"filterFloorMax" validate:"required" extensions:"x-nullable"`
+	FilterRentMin        *int64   `json:"filterRentMin" validate:"required" extensions:"x-nullable"`
+	FilterRentMax        *int64   `json:"filterRentMax" validate:"required" extensions:"x-nullable"`
+	FilterRentAbout      *int64   `json:"filterRentAbout" validate:"required" extensions:"x-nullable"`
+	FilterMoveIn         *string  `json:"filterMoveIn" validate:"required" format:"date" extensions:"x-nullable"`
 	// FilterRelaxed are the conditions dropped to find the nearest rooms.
 	FilterRelaxed []string `json:"filterRelaxed" binding:"required" enums:"rent,size,floor,bedrooms"`
 	// Rounds is how many times the AI was asked: 2 when it needed rooms' details.
@@ -228,7 +228,7 @@ func toTestResponse(o *port.Outcome) (TestResponse, error) {
 			from = &s
 		}
 		reply.Rooms = append(reply.Rooms, ReplyRoom{
-			ID: room.ID.String(), ProjectName: room.ProjectName, Building: room.Building, Floor: room.Floor, Number: room.Number,
+			ID: room.ID.String(), PropertyName: room.PropertyName, Building: room.Building, Floor: room.Floor, Number: room.Number,
 			Type: room.Type, Status: room.Status, SizeSqm: room.SizeSqm, Rent: room.Rent, AvailableFrom: from, PhotoURL: room.PhotoURL,
 		})
 	}
@@ -240,7 +240,7 @@ func toTestResponse(o *port.Outcome) (TestResponse, error) {
 	return TestResponse{
 		Action: string(o.Action), Reason: string(o.Reason), CustomName: o.CustomName,
 		PlanAction: string(o.Plan.Action), Lang: o.Plan.Lang, NeedRooms: nonNil(o.Plan.NeedRooms),
-		FilterProject: f.Project, FilterExceptProject: f.ExceptProject, FilterRooms: nonNil(f.RoomNumbers), FilterRoomType: f.RoomType,
+		FilterProperty: f.Property, FilterExceptProperty: f.ExceptProperty, FilterRooms: nonNil(f.RoomNumbers), FilterRoomType: f.RoomType,
 		FilterBedrooms: f.Bedrooms, FilterSizeSqm: f.SizeSqm, FilterFloorMin: f.FloorMin, FilterFloorMax: f.FloorMax,
 		FilterRentMin: f.RentMin, FilterRentMax: f.RentMax, FilterRentAbout: f.RentAbout, FilterMoveIn: moveIn, FilterRelaxed: nonNil(f.Relaxed),
 		Rounds: o.Rounds, Model: o.Model, InputTokens: o.InputTokens, OutputTokens: o.OutputTokens,

@@ -7,15 +7,15 @@ import (
 	"rental-management/backend/internal/modules/chatbot/port"
 )
 
-// Projects sums up each project's rooms for rent, for the AI to know what
+// Properties sums up each property's rooms for rent, for the AI to know what
 // there is without every room's details: where it is, its kinds of room, how
 // many are free, its rents and its room numbers.
-func Projects(rooms []port.RoomInfo) []port.Project {
-	var out []port.Project
-	for _, name := range projectsOf(rooms) {
-		p := port.Project{Name: name}
+func Properties(rooms []port.RoomInfo) []port.Property {
+	var out []port.Property
+	for _, name := range propertiesOf(rooms) {
+		p := port.Property{Name: name}
 		for _, r := range rooms {
-			if r.ProjectName != name || !r.ForRent() {
+			if r.PropertyName != name || !r.ForRent() {
 				continue
 			}
 			if p.Address == "" {

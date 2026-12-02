@@ -36,7 +36,7 @@ export function RoomsTable({ rooms }: { rooms: Room[] }) {
       <Table className="text-base">
         <TableHeader className="bg-secondary/60 [&_tr]:border-0">
           <TableRow className="hover:bg-transparent [&>th]:h-11 [&>th]:px-3 [&>th]:font-semibold [&>th:first-child]:rounded-l-lg [&>th:last-child]:rounded-r-lg">
-            <TableHead>{c.project}</TableHead>
+            <TableHead>{c.property}</TableHead>
             <TableHead className="max-md:hidden">{c.room}</TableHead>
             <TableHead className="max-lg:hidden">{c.type}</TableHead>
             <TableHead className="max-xl:hidden">{c.size}</TableHead>
@@ -68,7 +68,7 @@ export function RoomsTable({ rooms }: { rooms: Room[] }) {
                         href={`/w/${workspace.id}/rooms/${room.id}`}
                         className="block truncate font-semibold outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
                       >
-                        {room.projectName}
+                        {room.propertyName}
                       </Link>
                       <p className="truncate text-xs text-muted-foreground max-md:hidden">{room.address || "–"}</p>
                       {/* Narrow screens drop the room and rent columns, so say them here. */}

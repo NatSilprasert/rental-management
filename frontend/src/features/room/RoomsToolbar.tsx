@@ -12,14 +12,14 @@ import { ROOM_TYPES } from "./roomForm";
 type Props = {
   filters: RoomFilters;
   onChange: (change: Partial<RoomFilters>) => void;
-  /** Project names to choose from. */
-  projects: string[];
+  /** Property names to choose from. */
+  properties: string[];
 };
 
 const SELECT = "w-auto min-w-36 flex-1 lg:min-w-40 lg:flex-none";
 
 /** Search box and the dropdowns that are always shown. */
-export function RoomsToolbar({ filters, onChange, projects }: Props) {
+export function RoomsToolbar({ filters, onChange, properties }: Props) {
   const { t } = useI18n();
 
   return (
@@ -37,9 +37,9 @@ export function RoomsToolbar({ filters, onChange, projects }: Props) {
       </div>
       <SelectField
         className={SELECT}
-        value={filters.project}
-        options={[{ value: ALL, label: t.rooms.allProjects }, ...projects.map((p) => ({ value: p, label: p }))]}
-        onChange={(project) => onChange({ project })}
+        value={filters.property}
+        options={[{ value: ALL, label: t.rooms.allProperties }, ...properties.map((p) => ({ value: p, label: p }))]}
+        onChange={(property) => onChange({ property })}
       />
       <SelectField
         className={SELECT}
@@ -59,7 +59,7 @@ export function RoomsToolbar({ filters, onChange, projects }: Props) {
 }
 
 /** The filters behind "More filters": rent range and bedrooms. */
-export function MoreRoomFilters({ filters, onChange, id }: Omit<Props, "projects"> & { id: string }) {
+export function MoreRoomFilters({ filters, onChange, id }: Omit<Props, "properties"> & { id: string }) {
   const { t } = useI18n();
   const rent = (field: "rentMin" | "rentMax", label: string) => (
     <div className="flex flex-col gap-1.5">

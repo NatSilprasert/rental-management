@@ -30,7 +30,7 @@ const maxDetails = 10
 // code's own, and nothing the AI says is sent with a figure that isn't in the
 // facts.
 //
-// The AI is told of the rooms only as projects. When it needs a room's
+// The AI is told of the rooms only as properties. When it needs a room's
 // details to answer, it asks, and is asked again with them: a second round.
 func (s *Service) Respond(ctx context.Context, workspaceID uuid.UUID, business, message string, history []port.Turn) (*port.Outcome, error) {
 	message = strings.TrimSpace(message)
@@ -57,14 +57,14 @@ func (s *Service) Respond(ctx context.Context, workspaceID uuid.UUID, business, 
 	start := time.Now()
 	in := port.PlanInput{
 		Message: message, History: conversation.Recent(history), Business: business, Knowledge: settings.Knowledge,
-		Customs: customs, Projects: roomsearch.Projects(rooms), Settings: *settings, Today: start,
+		Customs: customs, Properties: roomsearch.Properties(rooms), Settings: *settings, Today: start,
 	}
 	t := turn{out: &port.Outcome{}, in: in, rooms: rooms, customs: customs, settings: *settings}
 	defer func() { t.out.Latency = time.Since(start) }()
 
 	plan, ok := s.plan(ctx, &t)
 	if ok && (plan.Action == port.ActionReply || plan.Action == port.ActionRooms) && len(plan.NeedRooms) > 0 {
-		if t.in.Details = details(rooms, plan.NeedRooms, plan.Filters.Project); len(t.in.Details) == 0 {
+		if t.in.Details = details(rooms, plan.NeedRooms, plan.Filters.Property); len(t.in.Details) == 0 {
 			// Rooms nobody has: say so, as a search for them would.
 			plan.Action, plan.Filters.RoomNumbers, plan.Text = port.ActionRooms, plan.NeedRooms, ""
 		} else {
@@ -106,16 +106,16 @@ func (s *Service) plan(ctx context.Context, t *turn) (port.Plan, bool) {
 	return plan, true
 }
 
-// details are the rooms the AI asked about, by number: in the project it
+// details are the rooms the AI asked about, by number: in the property it
 // named if they're there, and anywhere if not.
-func details(rooms []port.RoomInfo, numbers []string, project string) []port.RoomInfo {
-	named := func(project string) []port.RoomInfo {
+func details(rooms []port.RoomInfo, numbers []string, property string) []port.RoomInfo {
+	named := func(property string) []port.RoomInfo {
 		return slices.DeleteFunc(slices.Clone(rooms), func(r port.RoomInfo) bool {
-			return !r.ForRent() || !slices.Contains(numbers, strings.ToUpper(r.Number)) || (project != "" && r.ProjectName != project)
+			return !r.ForRent() || !slices.Contains(numbers, strings.ToUpper(r.Number)) || (property != "" && r.PropertyName != property)
 		})
 	}
-	found := named(project)
-	if len(found) == 0 && project != "" {
+	found := named(property)
+	if len(found) == 0 && property != "" {
 		found = named("")
 	}
 	return found[:min(len(found), maxDetails)]
@@ -149,7 +149,7 @@ func (t *turn) act(plan port.Plan) {
 		t.handoff(reason)
 	case port.ActionLocation:
 		var reason port.Reason
-		out.Reply, reason = roomsearch.Where(t.voice, t.rooms, plan.Filters.Project)
+		out.Reply, reason = roomsearch.Where(t.voice, t.rooms, plan.Filters.Property)
 		if reason != port.ReasonNone {
 			out.Action, out.Reason = port.ActionHandoff, reason
 		}
@@ -184,8 +184,8 @@ func (t *turn) act(plan port.Plan) {
 // of anything else asked; or, without that, a push for a viewing.
 func (t *turn) showRooms() {
 	f, out := t.plan.Filters, t.out
-	if f.ExceptProject != "" && f.Project == "" && len(f.RoomNumbers) == 0 {
-		out.Reply = roomsearch.Others(t.voice, t.rooms, f.ExceptProject, f.MoveIn)
+	if f.ExceptProperty != "" && f.Property == "" && len(f.RoomNumbers) == 0 {
+		out.Reply = roomsearch.Others(t.voice, t.rooms, f.ExceptProperty, f.MoveIn)
 	} else {
 		out.Reply, out.Filters.Relaxed, out.Reason = roomsearch.Search(t.rooms, f, t.in.Today, t.voice)
 	}
@@ -242,7 +242,7 @@ func (t *turn) name(text string) string {
 }
 
 // thaiParticle is a Thai ending the character's style slips onto English
-// ("170,000 THBค่ะ"): one not inside Thai words, such as a project's name.
+// ("170,000 THBค่ะ"): one not inside Thai words, such as a property's name.
 var thaiParticle = regexp.MustCompile(`([^\x{0E00}-\x{0E7F}])(?:นะคะ|นะครับ|ค่ะ|ครับ|คะ|ค่า|น้า|จ้า)`)
 
 // madeUp is whether what the AI says has a figure that's in none of the facts
@@ -255,7 +255,7 @@ func (t *turn) madeUp(text string) bool {
 	for _, turn := range t.in.History {
 		sources = append(sources, turn.Text)
 	}
-	for _, p := range t.in.Projects {
+	for _, p := range t.in.Properties {
 		sources = append(sources, fmt.Sprint(p.Free, " ", p.Total, " ", p.Address, " ", strings.Join(p.Rooms, " ")))
 		if p.RentLow != nil {
 			sources = append(sources, fmt.Sprint(*p.RentLow/100, " ", *p.RentHigh/100))

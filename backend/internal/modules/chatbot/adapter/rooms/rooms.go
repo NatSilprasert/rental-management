@@ -30,7 +30,7 @@ func (a *Adapter) AllRooms(ctx context.Context, workspaceID uuid.UUID) ([]port.R
 	out := make([]port.RoomInfo, 0, len(rooms))
 	for _, r := range rooms {
 		info := port.RoomInfo{
-			ID: r.ID, ProjectName: r.ProjectName, Address: r.Address, Latitude: r.Latitude, Longitude: r.Longitude,
+			ID: r.ID, PropertyName: r.PropertyName, Address: r.Address, Latitude: r.Latitude, Longitude: r.Longitude,
 			Building: r.Building, Floor: r.Floor, Number: r.Number, Type: string(r.Type),
 			SizeSqm: r.SizeSqm, Bedrooms: r.Bedrooms, Bathrooms: r.Bathrooms,
 			Status: string(r.Status), AvailableFrom: r.AvailableFrom, Rent: r.Rent, Deposit: r.Deposit, Description: r.Description,

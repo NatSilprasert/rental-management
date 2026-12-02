@@ -57,7 +57,7 @@ export interface RoomRequest {
   /** @maxLength 20 */
   number: string;
   /** @maxLength 150 */
-  projectName: string;
+  propertyName: string;
   /**
      * @minimum 0
      * @nullable

@@ -30,7 +30,7 @@ export default function RoomsPage() {
   const canAdd = can("room:write");
 
   const change = (next: Partial<RoomFilters>) => setFilters((f) => ({ ...f, ...next }));
-  const projects = [...new Set((rooms ?? []).map((r) => r.projectName))];
+  const properties = [...new Set((rooms ?? []).map((r) => r.propertyName))];
   // The tabs count what the other filters leave, so a count is what the tab shows.
   const found = filterRooms(rooms ?? [], filters, (type) => t.rooms.type[type]);
   const shown = status === ALL ? found : found.filter((r) => r.status === status);
@@ -75,7 +75,7 @@ export default function RoomsPage() {
               {extra > 0 && <span className="rounded-full bg-secondary px-1.5 text-xs text-secondary-foreground">{extra}</span>}
             </Button>
           </div>
-          <RoomsToolbar filters={filters} onChange={change} projects={projects} />
+          <RoomsToolbar filters={filters} onChange={change} properties={properties} />
           {showMore && <MoreRoomFilters id={MORE_ID} filters={filters} onChange={change} />}
           {shown.length === 0 ? (
             <div className="flex flex-col items-center gap-1 py-8 text-center">

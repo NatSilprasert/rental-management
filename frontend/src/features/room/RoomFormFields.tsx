@@ -24,7 +24,7 @@ export function RoomFormFields({
   invalid,
   variant,
   editable = () => true,
-  projectNames = [],
+  propertyNames = [],
   photos,
 }: {
   form: RoomForm;
@@ -34,8 +34,8 @@ export function RoomFormFields({
   invalid: Set<keyof RoomForm>;
   variant: "page" | "dialog";
   editable?: (field: keyof RoomForm) => boolean;
-  /** Projects already used in this workspace, suggested while typing. */
-  projectNames?: string[];
+  /** Properties already used in this workspace, suggested while typing. */
+  propertyNames?: string[];
   /** The photos section's content; no section when left out. */
   photos?: React.ReactNode;
 }) {
@@ -53,7 +53,7 @@ export function RoomFormFields({
           type={opts.date ? "date" : "text"}
           inputMode={opts.numeric}
           list={opts.list}
-          required={field === "projectName" || field === "number"}
+          required={field === "propertyName" || field === "number"}
           placeholder={opts.placeholder}
           value={form[field]}
           disabled={!editable(field)}
@@ -109,9 +109,9 @@ export function RoomFormFields({
       {section(
         "info",
         <>
-          {text("projectName", { placeholder: f.projectNamePlaceholder, list: "room-project-names", wide: true })}
-          <datalist id="room-project-names">
-            {projectNames.map((name) => (
+          {text("propertyName", { placeholder: f.propertyNamePlaceholder, list: "room-property-names", wide: true })}
+          <datalist id="room-property-names">
+            {propertyNames.map((name) => (
               <option key={name} value={name} />
             ))}
           </datalist>
