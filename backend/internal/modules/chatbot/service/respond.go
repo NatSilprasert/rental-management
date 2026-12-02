@@ -78,8 +78,12 @@ func (s *Service) Respond(ctx context.Context, workspaceID uuid.UUID, business, 
 	case sure(u.Route) && route == port.RouteRoomSearch:
 		out.Path = port.PathSearch
 		out.Filters = roomsearch.ReadFilters(message, rooms)
+		// The AI names the project when it's sure; failing that, a place in the
+		// message (คอนโดที่สาทร) that only one project's address has will do.
 		if sure(u.Project) {
 			out.Filters.Project = u.Project.Value
+		} else {
+			out.Filters.Project = roomsearch.ProjectAt(message, forRent)
 		}
 		out.Reply, out.Filters.Relaxed, out.Reason = roomsearch.Search(rooms, out.Filters, time.Now(), roomsearch.VoiceOf(persona))
 	default:

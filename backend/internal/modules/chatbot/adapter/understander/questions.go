@@ -104,11 +104,12 @@ func questionsFor(in port.UnderstandInput) []question {
 	}
 	qs = append(qs, question{askRoute, "ข้อความนี้เป็นเรื่องประเภทไหน", routeOptions})
 	if projects := projectsOf(in.Rooms); len(projects) > 0 {
-		q := question{Name: askProject, Instructions: "ข้อความนี้พูดถึงโครงการไหน (ชื่ออาจพิมพ์ย่อ พิมพ์ไม่ครบ หรือสะกดเป็นภาษาไทย เช่น ไอดีโอ คือ Ideo)"}
+		q := question{Name: askProject, Instructions: "ข้อความนี้พูดถึงโครงการไหน (ชื่ออาจพิมพ์ย่อ พิมพ์ไม่ครบ หรือสะกดเป็นภาษาไทย เช่น ไอดีโอ คือ Ideo) " +
+			"ถ้าพูดถึงย่าน ถนน หรือเขตที่ตรงกับที่อยู่ของโครงการเดียว เช่น คอนโดที่สาทร ให้เลือกโครงการนั้น"}
 		for i, name := range projects {
 			q.Options = append(q.Options, option{projectKey(i), describeProject(name, in.Rooms)})
 		}
-		qs = append(qs, question{q.Name, q.Instructions, append(q.Options, option{noProject, "ไม่ได้ระบุโครงการ"})})
+		qs = append(qs, question{q.Name, q.Instructions, append(q.Options, option{noProject, "ไม่ได้ระบุโครงการ หรือย่านที่พูดถึงไม่ตรงกับโครงการใด หรือตรงกับหลายโครงการ"})})
 	}
 	return qs
 }

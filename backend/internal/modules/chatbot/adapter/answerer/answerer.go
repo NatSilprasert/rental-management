@@ -106,7 +106,7 @@ func instructions(in port.AnswerInput, rooms []roomFacts) (string, error) {
 			fmt.Fprintf(&b, "- %s: %s\n", c.Name, c.ReplyText)
 		}
 	}
-	fmt.Fprintf(&b, "\nบุคลิกการตอบ: คุณชื่อ \"%s\" %s\n", in.Persona.ThaiName, in.Persona.Style)
+	fmt.Fprintf(&b, "\nบุคลิกการตอบ: คุณชื่อ \"%s\"\n%s\n", in.Persona.ThaiName, in.Persona.Style)
 	b.WriteString("บุคลิกมีผลต่อน้ำเสียงและคำลงท้ายเท่านั้น ข้อเท็จจริงและตัวเลขต้องตรงกับข้อมูลเสมอ\n")
 	return b.String(), nil
 }
