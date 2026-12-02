@@ -29,7 +29,9 @@ type UseCase interface {
 	Capabilities() Capabilities
 
 	// Respond says what the bot would reply to a tenant's message, and why.
-	Respond(ctx context.Context, workspaceID uuid.UUID, business, message string) (*Outcome, error)
+	// History is what was said before, oldest first, so a short reply such as
+	// "ได้เลย" is read as the answer to the bot's last question.
+	Respond(ctx context.Context, workspaceID uuid.UUID, business, message string, history []Turn) (*Outcome, error)
 }
 
 // MaxListed is how many rooms one reply shows (a LINE carousel holds 12).
@@ -122,9 +124,32 @@ type Outcome struct {
 	Latency     time.Duration
 }
 
+// Turn is one message earlier in the conversation.
+type Turn struct {
+	FromTenant bool // false when the bot said it
+	Text       string
+}
+
+// MaxHistory is how many earlier messages the bot remembers.
+const MaxHistory = 12
+
+// Transcript writes earlier turns as lines, for an AI to read.
+func Transcript(history []Turn) string {
+	var b strings.Builder
+	for _, t := range history {
+		who := "บอท"
+		if t.FromTenant {
+			who = "ลูกค้า"
+		}
+		b.WriteString(who + ": " + t.Text + "\n")
+	}
+	return b.String()
+}
+
 // AnswerInput is what Gemini is asked to answer from.
 type AnswerInput struct {
 	Message   string
+	History   []Turn // what was said before, oldest first
 	Business  string
 	Knowledge string
 	Customs   []entity.Intent // the owner's own answers, as further facts

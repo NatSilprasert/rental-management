@@ -1555,6 +1555,26 @@ const docTemplate = `{
                 }
             }
         },
+        "ChatbotHistoryTurn": {
+            "type": "object",
+            "required": [
+                "role",
+                "text"
+            ],
+            "properties": {
+                "role": {
+                    "type": "string",
+                    "enum": [
+                        "tenant",
+                        "bot"
+                    ]
+                },
+                "text": {
+                    "type": "string",
+                    "maxLength": 2000
+                }
+            }
+        },
         "ChatbotPersonality": {
             "type": "object",
             "required": [
@@ -1831,9 +1851,18 @@ const docTemplate = `{
         "ChatbotTestRequest": {
             "type": "object",
             "required": [
+                "history",
                 "message"
             ],
             "properties": {
+                "history": {
+                    "description": "History is the chat so far, oldest first, so the bot can follow it. Only\nthe latest turns are used.",
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                        "$ref": "#/definitions/ChatbotHistoryTurn"
+                    }
+                },
                 "message": {
                     "type": "string",
                     "maxLength": 2000,

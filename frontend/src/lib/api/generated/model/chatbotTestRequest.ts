@@ -5,8 +5,15 @@
  * Backend API for Rentique.
  * OpenAPI spec version: 0.1.0
  */
+import type { ChatbotHistoryTurn } from './chatbotHistoryTurn';
 
 export interface ChatbotTestRequest {
+  /**
+     * History is the chat so far, oldest first, so the bot can follow it. Only
+     * the latest turns are used.
+     * @maxItems 100
+     */
+  history: ChatbotHistoryTurn[];
   /** @maxLength 2000 */
   message: string;
 }

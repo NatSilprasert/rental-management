@@ -27,7 +27,7 @@ func (j *Jev) Understand(ctx context.Context, in port.UnderstandInput) (port.Und
 		}
 		questions = append(questions, jev.Question{Name: q.Name, Instructions: q.Instructions, Criteria: criteria})
 	}
-	got, err := j.client.Ask(ctx, jev.AskRequest{State: in.Message, Questions: questions})
+	got, err := j.client.Ask(ctx, jev.AskRequest{State: statement(in), Questions: questions})
 	if err != nil {
 		return port.Understanding{}, err
 	}

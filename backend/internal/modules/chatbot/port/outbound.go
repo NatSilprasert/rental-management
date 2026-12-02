@@ -87,6 +87,7 @@ type Understanding struct {
 // UnderstandInput is a message and what it can be matched against.
 type UnderstandInput struct {
 	Message string
+	History []Turn          // what was said before, oldest first
 	Customs []entity.Intent // the active custom replies
 	Rooms   []RoomInfo      // the rooms for rent, whose projects it may be about
 }

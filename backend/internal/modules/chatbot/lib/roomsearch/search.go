@@ -39,6 +39,18 @@ const (
 // Search answers a question about rooms from every room the workspace has,
 // and says which conditions it dropped to find the nearest.
 func Search(rooms []port.RoomInfo, f port.Filters, today time.Time, v Voice) (port.Reply, []string, port.Reason) {
+	reply, relaxed, reason := search(rooms, f, today, v)
+	// A free room on show is a chance to sell it.
+	switch {
+	case slices.ContainsFunc(reply.Rooms, port.RoomInfo.Available):
+		reply.Text += " " + v.say(phClose)
+	case len(reply.Rooms) > 0:
+		reply.Text += " " + v.say(phCloseTaken) // none is free: offer others
+	}
+	return reply, relaxed, reason
+}
+
+func search(rooms []port.RoomInfo, f port.Filters, today time.Time, v Voice) (port.Reply, []string, port.Reason) {
 	if len(f.RoomNumbers) > 0 {
 		reply, reason := byNumber(v, rooms, f, today)
 		return reply, nil, reason

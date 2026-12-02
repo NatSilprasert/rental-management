@@ -43,7 +43,7 @@ func (g *Gemini) Understand(ctx context.Context, in port.UnderstandInput) (port.
 
 	out, err := g.client.Generate(ctx, gemini.Request{
 		Instructions: b.String(),
-		Input:        in.Message,
+		Input:        statement(in),
 		Schema:       map[string]any{"type": "object", "properties": properties, "required": required},
 		Thinking:     gemini.ThinkingMinimal,
 	})

@@ -201,7 +201,7 @@ func (h *Handler) Test(c *gin.Context) {
 		return
 	}
 	member := workspacerest.CurrentMember(c)
-	outcome, err := h.svc.Respond(c.Request.Context(), member.WorkspaceID, member.Workspace.Name, req.Message)
+	outcome, err := h.svc.Respond(c.Request.Context(), member.WorkspaceID, member.Workspace.Name, req.Message, req.turns())
 	if err != nil {
 		_ = c.Error(err)
 		return

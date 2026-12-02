@@ -28,8 +28,9 @@ const understandTimeout = 20 * time.Second
 //  4. anything else is declined, or handed to a person
 //
 // The AI reads the message once; the code decides the path.
-func (s *Service) Respond(ctx context.Context, workspaceID uuid.UUID, business, message string) (*port.Outcome, error) {
+func (s *Service) Respond(ctx context.Context, workspaceID uuid.UUID, business, message string, history []port.Turn) (*port.Outcome, error) {
 	message = strings.TrimSpace(message)
+	history = recent(history)
 	if message == "" || utf8.RuneCountInString(message) > entity.MaxMessageText {
 		return nil, apperr.Validation("Type a message of up to 500 characters")
 	}
@@ -55,7 +56,7 @@ func (s *Service) Respond(ctx context.Context, workspaceID uuid.UUID, business, 
 	understandCtx, cancel := context.WithTimeout(ctx, understandTimeout)
 	defer cancel()
 	start := time.Now()
-	u, err := s.understander.Understand(understandCtx, port.UnderstandInput{Message: message, Customs: customs, Rooms: forRent})
+	u, err := s.understander.Understand(understandCtx, port.UnderstandInput{Message: message, History: history, Customs: customs, Rooms: forRent})
 	if err != nil {
 		slog.WarnContext(ctx, "couldn't understand a message", "provider", s.provider, "error", err)
 		return nil, apperr.Validation("Couldn't reach the AI, try again")
@@ -71,7 +72,9 @@ func (s *Service) Respond(ctx context.Context, workspaceID uuid.UUID, business, 
 	case custom >= 0 && sure(u.Custom):
 		out.Path, out.CustomName = port.PathCustom, customs[custom].Name
 		out.Reply = port.Reply{Text: name(customs[custom].ReplyText)}
-	case sure(u.Route) && route == port.RouteGreeting:
+	// Hello opens a chat. Part-way through one, thanks or goodbye is answered in
+	// kind (and the sale pushed on) rather than by introducing the bot again.
+	case sure(u.Route) && route == port.RouteGreeting && (len(history) == 0 || s.answerer == nil):
 		out.Path, out.Reply = port.PathGreeting, port.Reply{Text: name(settings.GreetingText)}
 	case sure(u.Route) && route == port.RouteOffTopic:
 		out.Path, out.Reply = port.PathOffTopic, port.Reply{Text: name(settings.OffTopicText)}
@@ -79,11 +82,19 @@ func (s *Service) Respond(ctx context.Context, workspaceID uuid.UUID, business, 
 		out.Path = port.PathSearch
 		out.Filters = roomsearch.ReadFilters(message, rooms)
 		// The AI names the project when it's sure; failing that, a place in the
-		// message (คอนโดที่สาทร) that only one project's address has will do.
-		if sure(u.Project) {
+		// message (คอนโดที่สาทร) that only one project's address has will do,
+		// and failing that, the project the conversation was about.
+		before := recall(message, history, rooms, forRent)
+		switch {
+		case sure(u.Project):
 			out.Filters.Project = u.Project.Value
-		} else {
+		case roomsearch.ProjectAt(message, forRent) != "":
 			out.Filters.Project = roomsearch.ProjectAt(message, forRent)
+		default:
+			out.Filters.Project = before.project
+		}
+		if len(out.Filters.RoomNumbers) == 0 {
+			out.Filters.RoomNumbers = before.rooms
 		}
 		out.Reply, out.Filters.Relaxed, out.Reason = roomsearch.Search(rooms, out.Filters, time.Now(), roomsearch.VoiceOf(persona))
 	default:
@@ -91,7 +102,7 @@ func (s *Service) Respond(ctx context.Context, workspaceID uuid.UUID, business, 
 		if !sure(u.Route) {
 			out.Reason = port.ReasonUnsure
 		}
-		s.answer(ctx, out, answerRequest{message: message, business: business, settings: *settings, customs: customs, rooms: forRent, project: project(u, sure)})
+		s.answer(ctx, out, answerRequest{message: message, history: history, recalled: recall(message, history, rooms, forRent), business: business, settings: *settings, customs: customs, rooms: forRent, project: project(u, sure)})
 	}
 	out.Latency = time.Since(start)
 	return out, nil

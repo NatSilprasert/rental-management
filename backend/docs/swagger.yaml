@@ -7,6 +7,20 @@ definitions:
     required:
     - uploadId
     type: object
+  ChatbotHistoryTurn:
+    properties:
+      role:
+        enum:
+        - tenant
+        - bot
+        type: string
+      text:
+        maxLength: 2000
+        type: string
+    required:
+    - role
+    - text
+    type: object
   ChatbotPersonality:
     properties:
       female:
@@ -214,11 +228,20 @@ definitions:
     type: object
   ChatbotTestRequest:
     properties:
+      history:
+        description: |-
+          History is the chat so far, oldest first, so the bot can follow it. Only
+          the latest turns are used.
+        items:
+          $ref: '#/definitions/ChatbotHistoryTurn'
+        maxItems: 100
+        type: array
       message:
         example: มีห้องว่างไหม
         maxLength: 2000
         type: string
     required:
+    - history
     - message
     type: object
   ChatbotTestResult:

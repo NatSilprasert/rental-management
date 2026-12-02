@@ -35,10 +35,15 @@ export function TestPanel({ ready, canAnswer, bot }: { ready: boolean; canAnswer
     const text = typed.trim();
     if (!text || test.isPending) return;
     if (typed === message) setMessage("");
+    // The bot remembers the chat so far, as it would from the real conversation.
+    const history = chat.flatMap((x) => [
+      { role: "tenant" as const, text: x.message },
+      ...(x.result ? [{ role: "bot" as const, text: x.result.reply.text }] : []),
+    ]);
     setChat((list) => [...list, { message: text }]);
     let answer: Partial<Exchange>;
     try {
-      answer = { result: await test.mutateAsync({ wid: workspace.id, data: { message: text } }) };
+      answer = { result: await test.mutateAsync({ wid: workspace.id, data: { message: text, history } }) };
     } catch (e) {
       answer = { error: errorMessage(e) };
     }

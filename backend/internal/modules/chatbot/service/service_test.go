@@ -260,7 +260,7 @@ func TestRespond(t *testing.T) {
 	}
 	respond := func(message string, u port.Understanding) (*port.Outcome, error) {
 		f.understander.got = u
-		return f.svc.Respond(ctx, f.a, "หอสุขใจ", message)
+		return f.svc.Respond(ctx, f.a, "หอสุขใจ", message, nil)
 	}
 
 	// 1. A custom reply the owner set is sent as written, whatever else the AI thinks.
@@ -287,10 +287,10 @@ func TestRespond(t *testing.T) {
 	if _, err := f.svc.UpdateSettings(ctx, daniel); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ = respond("สวัสดี", port.Understanding{Route: pick("greeting", 0.9)}); got.Reply.Text != "สวัสดีครับ คุณลูกค้า ผมชื่อแดเนียล เป็นผู้ช่วยของ หอสุขใจ ยินดีให้ข้อมูลเกี่ยวกับห้องเช่าครับ" {
+	if got, _ = respond("สวัสดี", port.Understanding{Route: pick("greeting", 0.9)}); got.Reply.Text != "สวัสดีครับ คุณลูกค้า ผมชื่อแดเนียล เป็นผู้ช่วยของ หอสุขใจ ให้ข้อมูลเกี่ยวกับห้องเช่าได้ครับ สอบถามเรื่องใดครับ" {
 		t.Errorf("Daniel's greeting: %q", got.Reply.Text)
 	}
-	if got, _ = respond("205 ว่างไหม", port.Understanding{Route: pick("room_search", 0.9)}); !strings.HasSuffix(got.Reply.Text, "ยังว่างอยู่ครับ") {
+	if got, _ = respond("205 ว่างไหม", port.Understanding{Route: pick("room_search", 0.9)}); !strings.HasSuffix(got.Reply.Text, "ยังว่างอยู่ครับ สนใจนัดเข้าชมห้องไหมครับ") {
 		t.Errorf("Daniel's answer: %q", got.Reply.Text)
 	}
 	f.answerer.got = port.Answer{Answerable: true, Text: "ได้ครับ"}
@@ -305,11 +305,11 @@ func TestRespond(t *testing.T) {
 
 	// Greeting and off-topic are fixed replies.
 	if got, _ = respond("สวัสดี", port.Understanding{Route: pick("greeting", 0.9)}); got.Path != port.PathGreeting ||
-		got.Reply.Text != "สวัสดีค่ะ คุณลูกค้า หนูชื่ออลิส เป็นผู้ช่วยของ หอสุขใจ ยินดีให้ข้อมูลเรื่องห้องเช่า ถามได้เลยนะคะ 😊" {
+		got.Reply.Text != "สวัสดีค่ะ คุณลูกค้า 😊 หนูชื่ออลิส เป็นผู้ช่วยของ หอสุขใจ ยินดีให้ข้อมูลเรื่องห้องเช่า อยากดูห้องแบบไหนบอกหนูได้เลยนะคะ" {
 		t.Errorf("greeting: %+v", got.Reply)
 	}
 	if got, _ = respond("หุ้นตัวไหนดี", port.Understanding{Route: pick("off_topic", 0.9)}); got.Path != port.PathOffTopic ||
-		got.Reply.Text != "ขออภัยค่ะ อลิส ตอบได้เฉพาะเรื่องห้องเช่าของ หอสุขใจ นะคะ" || f.answerer.calls != 0 {
+		got.Reply.Text != "ขออภัยนะคะ อลิส ตอบได้เฉพาะเรื่องห้องเช่าของ หอสุขใจ ค่ะ 🙏" || f.answerer.calls != 0 {
 		t.Errorf("off topic: %+v", got.Reply)
 	}
 
@@ -397,27 +397,27 @@ func TestRespondWithoutAI(t *testing.T) {
 		t.Errorf("capabilities: %+v", caps)
 	}
 	f.understander.got = port.Understanding{Route: pick("rental_question", 0.9)}
-	got, err := noGemini.Respond(ctx, f.a, "หอสุขใจ", "ค่าไฟเท่าไหร่")
+	got, err := noGemini.Respond(ctx, f.a, "หอสุขใจ", "ค่าไฟเท่าไหร่", nil)
 	if err != nil || got.Path != port.PathHandoff || got.Reason != port.ReasonNoAnswerer {
 		t.Errorf("no Gemini: %+v %v", got, err)
 	}
 	f.understander.got = port.Understanding{Route: pick("room_search", 0.9)}
-	if got, err = noGemini.Respond(ctx, f.a, "หอสุขใจ", "มีห้องว่างไหม"); err != nil || got.Path != port.PathSearch || len(got.Reply.Rooms) != 1 {
+	if got, err = noGemini.Respond(ctx, f.a, "หอสุขใจ", "มีห้องว่างไหม", nil); err != nil || got.Path != port.PathSearch || len(got.Reply.Rooms) != 1 {
 		t.Errorf("search without Gemini: %+v %v", got, err)
 	}
 
 	// Without the AI that reads messages there's nothing to go on.
 	blind := service.New(repo, f.rooms, tx, nil, "", nil)
-	_, err = blind.Respond(ctx, f.a, "หอสุขใจ", "มีห้องว่างไหม")
+	_, err = blind.Respond(ctx, f.a, "หอสุขใจ", "มีห้องว่างไหม", nil)
 	wantKind(t, err, apperr.KindValidation)
 
 	// A message that can't be read, or can't be sent.
 	f.understander.err = errors.New("down")
-	_, err = f.svc.Respond(ctx, f.a, "หอสุขใจ", "มีห้องว่างไหม")
+	_, err = f.svc.Respond(ctx, f.a, "หอสุขใจ", "มีห้องว่างไหม", nil)
 	wantKind(t, err, apperr.KindValidation)
 	f.understander.err = nil
 	for _, bad := range []string{"  ", strings.Repeat("ก", entity.MaxMessageText+1)} {
-		_, err = f.svc.Respond(ctx, f.a, "หอสุขใจ", bad)
+		_, err = f.svc.Respond(ctx, f.a, "หอสุขใจ", bad, nil)
 		wantKind(t, err, apperr.KindValidation)
 	}
 
@@ -426,7 +426,52 @@ func TestRespondWithoutAI(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.understander.got = port.Understanding{Route: pick("greeting", 0.9)}
-	if _, err := f.svc.Respond(ctx, f.a, "A", "สวัสดี"); err != nil || len(f.understander.asked.Customs) != 0 {
+	if _, err := f.svc.Respond(ctx, f.a, "A", "สวัสดี", nil); err != nil || len(f.understander.asked.Customs) != 0 {
 		t.Errorf("A was offered %d custom replies of B's (%v)", len(f.understander.asked.Customs), err)
+	}
+}
+
+func TestRespondRemembersTheConversation(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	f.rooms.listed = []port.RoomInfo{studio, penthouse, asok, taken}
+	history := []port.Turn{
+		{FromTenant: true, Text: "คอนโดที่สาทรยังว่างอยู่มั้ย"},
+		{Text: "ห้อง 3001 (สาทร สกาย · เพนต์เฮาส์ · 85,000 บาท) ยังว่างอยู่ค่ะ สนใจนัดชมห้องไหมคะ"},
+	}
+
+	// The AI is shown the conversation, to read a short reply by.
+	f.understander.got = port.Understanding{Route: pick("rental_question", 0.9)}
+	f.answerer.got = port.Answer{Answerable: true, Text: "ได้เลยค่ะ วันไหนสะดวกคะ"}
+	if _, err := f.svc.Respond(ctx, f.a, "หอสุขใจ", "ได้เลย", history); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.understander.asked.History) != 2 || len(f.answerer.asked.History) != 2 {
+		t.Errorf("history not passed on: %+v %+v", f.understander.asked.History, f.answerer.asked.History)
+	}
+
+	// "ห้องนั้น" is the room last talked about, and a project not named again is the one before.
+	f.understander.got = port.Understanding{Route: pick("room_search", 0.9)}
+	got, err := f.svc.Respond(ctx, f.a, "หอสุขใจ", "ห้องนั้นยังว่างอยู่ไหม", history)
+	if err != nil || got.Path != port.PathSearch || len(got.Filters.RoomNumbers) != 1 || got.Filters.RoomNumbers[0] != "3001" {
+		t.Errorf("that room: %+v %v", got, err)
+	}
+	got, err = f.svc.Respond(ctx, f.a, "หอสุขใจ", "มีห้องว่างอีกไหม", history)
+	if err != nil || got.Filters.Project != "สาทร สกาย" {
+		t.Errorf("the project: %+v %v", got.Filters, err)
+	}
+	// Without history, nothing is carried.
+	got, _ = f.svc.Respond(ctx, f.a, "หอสุขใจ", "มีห้องว่างอีกไหม", nil)
+	if got.Filters.Project != "" {
+		t.Errorf("nothing to remember: %+v", got.Filters)
+	}
+
+	// Only the latest turns are kept.
+	var long []port.Turn
+	for range 30 {
+		long = append(long, port.Turn{FromTenant: true, Text: "ก"})
+	}
+	if _, err := f.svc.Respond(ctx, f.a, "หอสุขใจ", "ข", long); err != nil || len(f.understander.asked.History) != port.MaxHistory {
+		t.Errorf("kept %d turns: %v", len(f.understander.asked.History), err)
 	}
 }

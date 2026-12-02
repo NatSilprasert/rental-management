@@ -63,9 +63,26 @@ type SettingsResponse struct {
 	CanAnswer bool `json:"canAnswer" validate:"required"`
 } //	@name	ChatbotSettings
 
+// HistoryTurn is a message earlier in the test chat.
+type HistoryTurn struct {
+	Role string `json:"role" binding:"required,oneof=tenant bot" enums:"tenant,bot"`
+	Text string `json:"text" binding:"required,max=2000"`
+} //	@name	ChatbotHistoryTurn
+
 type TestRequest struct {
 	Message string `json:"message" binding:"required,max=2000" example:"มีห้องว่างไหม"`
+	// History is the chat so far, oldest first, so the bot can follow it. Only
+	// the latest turns are used.
+	History []HistoryTurn `json:"history" binding:"max=100,dive" validate:"required"`
 } //	@name	ChatbotTestRequest
+
+func (r TestRequest) turns() []port.Turn {
+	out := make([]port.Turn, len(r.History))
+	for i, t := range r.History {
+		out[i] = port.Turn{FromTenant: t.Role == "tenant", Text: t.Text}
+	}
+	return out
+}
 
 type ReplyRoom struct {
 	ID            string   `json:"id" binding:"required"`
