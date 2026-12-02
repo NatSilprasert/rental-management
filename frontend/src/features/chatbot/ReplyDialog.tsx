@@ -4,9 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -14,8 +12,7 @@ import { useCreateChatbotIntent, useUpdateChatbotIntent } from "@/lib/api/genera
 import type { Intent, IntentRequest } from "@/lib/api/generated/model";
 import { useErrorMessage } from "@/lib/errors";
 import { useToast } from "@/lib/useToast";
-import { Bubble } from "./ReplyView";
-import { BLANK_REPLY, fillNames, invalidateReplies, replyFields } from "./replies";
+import { BLANK_REPLY, invalidateReplies, replyFields } from "./replies";
 
 const PLACEHOLDERS = ["{name}", "{business}"];
 
@@ -35,8 +32,6 @@ export function ReplyDialog({
   const { workspace, can } = useWorkspace();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<IntentRequest>(BLANK_REPLY);
-  // Kept as typed, so a new line can be started.
-  const [examples, setExamples] = useState("");
   const [showInvalid, setShowInvalid] = useState(false);
   const [wasOpen, setWasOpen] = useState(false);
   const readOnly = !can("chatbot:manage");
@@ -47,7 +42,6 @@ export function ReplyDialog({
     setWasOpen(open);
     if (open) {
       setForm(reply ? replyFields(reply) : BLANK_REPLY);
-      setExamples(reply?.examples.join("\n") ?? "");
       setShowInvalid(false);
     }
   }
@@ -63,8 +57,7 @@ export function ReplyDialog({
   const busy = create.isPending || update.isPending;
 
   const set = (change: Partial<IntentRequest>) => setForm((prev) => ({ ...prev, ...change }));
-  const lines = examples.split("\n").map((e) => e.trim()).filter(Boolean);
-  const invalid = { name: !form.name.trim(), examples: lines.length === 0, replyText: !form.replyText.trim() };
+  const invalid = { question: !form.question.trim(), replyText: !form.replyText.trim() };
 
   const submit = () => {
     if (readOnly) return;
@@ -72,9 +65,8 @@ export function ReplyDialog({
       setShowInvalid(true);
       return;
     }
-    const data = { ...form, examples: lines };
-    if (reply) update.mutate({ wid: workspace.id, iid: reply.id, data });
-    else create.mutate({ wid: workspace.id, data });
+    if (reply) update.mutate({ wid: workspace.id, iid: reply.id, data: form });
+    else create.mutate({ wid: workspace.id, data: form });
   };
 
   return (
@@ -95,32 +87,23 @@ export function ReplyDialog({
 
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 sm:px-5">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="reply-name">{f.name}</Label>
-              <Input
-                id="reply-name"
-                maxLength={60}
-                placeholder={f.namePlaceholder}
-                value={form.name}
-                disabled={readOnly}
-                aria-invalid={showInvalid && invalid.name}
-                onChange={(e) => set({ name: e.target.value })}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="reply-examples">{f.examples}</Label>
+              <Label htmlFor="reply-question">{f.question}</Label>
               <Textarea
-                id="reply-examples"
-                placeholder={f.examplesPlaceholder}
-                value={examples}
+                id="reply-question"
+                className="min-h-20"
+                maxLength={1000}
+                placeholder={f.questionPlaceholder}
+                value={form.question}
                 disabled={readOnly}
-                aria-invalid={showInvalid && invalid.examples}
-                onChange={(e) => setExamples(e.target.value)}
+                aria-invalid={showInvalid && invalid.question}
+                onChange={(e) => set({ question: e.target.value })}
               />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="reply-text">{f.reply}</Label>
               <Textarea
                 id="reply-text"
+                className="min-h-24"
                 maxLength={2000}
                 value={form.replyText}
                 disabled={readOnly}
@@ -138,21 +121,6 @@ export function ReplyDialog({
                 </div>
               )}
             </div>
-
-            {form.replyText.trim() && (
-              <div className="flex flex-col gap-2 rounded-lg bg-muted/50 p-3">
-                <p className="text-xs text-muted-foreground">{f.preview}</p>
-                <Bubble from="bot">{fillNames(form.replyText, workspace.name)}</Bubble>
-              </div>
-            )}
-
-            <label className="flex items-center justify-between gap-3">
-              <span>
-                <span className="block text-base font-semibold">{f.active}</span>
-                <span className="block text-xs text-muted-foreground">{f.activeHint}</span>
-              </span>
-              <Switch checked={form.active} disabled={readOnly} onCheckedChange={(active) => set({ active })} />
-            </label>
           </div>
 
           <DialogFooter className="mx-0 mb-0 sm:mx-0 sm:mb-0">

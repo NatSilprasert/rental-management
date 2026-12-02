@@ -12,5 +12,5 @@ func (s *Service) UpdateIntent(ctx context.Context, workspaceID, id uuid.UUID, d
 	if err := d.Normalize(); err != nil {
 		return nil, err
 	}
-	return explainConflict(s.repo.UpdateIntent(ctx, workspaceID, id, d))
+	return s.repo.UpdateIntent(ctx, workspaceID, id, d)
 }

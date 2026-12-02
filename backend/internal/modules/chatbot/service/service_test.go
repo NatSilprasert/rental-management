@@ -92,47 +92,46 @@ func wantKind(t *testing.T, err error, kind apperr.Kind) {
 	}
 }
 
-func reply(name string) entity.IntentDetails {
-	return entity.IntentDetails{Name: name, Examples: []string{"ถาม" + name}, ReplyText: "ตอบ " + name, Active: true}
+func reply(question string) entity.IntentDetails {
+	return entity.IntentDetails{Question: question, ReplyText: "ตอบ " + question, Active: true}
 }
 
 func TestIntents(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
 
-	d := reply("  สัตว์เลี้ยง ")
-	d.Examples = []string{" เลี้ยงแมวได้ไหม ", "", "เลี้ยงแมวได้ไหม", "หมาล่ะ"}
-	created, err := f.svc.CreateIntent(ctx, f.a, d)
+	created, err := f.svc.CreateIntent(ctx, f.a, reply("  ถามเรื่องเลี้ยงสัตว์ เช่น เลี้ยงแมวได้ไหม "))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if created.Name != "สัตว์เลี้ยง" || len(created.Examples) != 2 || !strings.HasPrefix(created.Key, "reply_") {
+	if created.Question != "ถามเรื่องเลี้ยงสัตว์ เช่น เลี้ยงแมวได้ไหม" || !strings.HasPrefix(created.Key, "reply_") {
 		t.Errorf("stored as %+v", created)
 	}
-	_, err = f.svc.CreateIntent(ctx, f.a, reply("สัตว์เลี้ยง"))
-	wantKind(t, err, apperr.KindConflict)
-	if _, err := f.svc.CreateIntent(ctx, f.b, reply("สัตว์เลี้ยง")); err != nil {
-		t.Fatalf("same name in another workspace: %v", err)
+	// Two replies can be about the same thing: there's no name to repeat.
+	other, err := f.svc.CreateIntent(ctx, f.a, reply("ถามเรื่องเลี้ยงสัตว์ เช่น เลี้ยงแมวได้ไหม"))
+	if err != nil || other.Key == created.Key {
+		t.Fatalf("a second reply: %v %+v", err, other)
+	}
+	if err := f.svc.DeleteIntent(ctx, f.a, other.ID); err != nil {
+		t.Fatal(err)
 	}
 
 	// Updating writes every field, and keeps the key.
-	d = reply("สัตว์เลี้ยง")
-	d.Active, d.Examples = false, []string{"หมาได้ไหม"}
+	d := reply("Can I keep a dog?")
+	d.Active = false
 	updated, err := f.svc.UpdateIntent(ctx, f.a, created.ID, d)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if updated.Active || len(updated.Examples) != 1 || updated.Key != created.Key {
+	if updated.Active || updated.Question != "Can I keep a dog?" || updated.Key != created.Key {
 		t.Errorf("update didn't replace fields: %+v", updated)
 	}
 
 	for name, bad := range map[string]func(*entity.IntentDetails){
-		"no name":      func(d *entity.IntentDetails) { d.Name = " " },
-		"long name":    func(d *entity.IntentDetails) { d.Name = strings.Repeat("ก", entity.MaxIntentName+1) },
-		"no examples":  func(d *entity.IntentDetails) { d.Examples = []string{" "} },
-		"no reply":     func(d *entity.IntentDetails) { d.ReplyText = "" },
-		"unfinished":   func(d *entity.IntentDetails) { d.ReplyText = "ค่าไฟ __ บาท" },
-		"long example": func(d *entity.IntentDetails) { d.Examples = []string{strings.Repeat("ก", entity.MaxExample+1)} },
+		"no question":   func(d *entity.IntentDetails) { d.Question = " " },
+		"long question": func(d *entity.IntentDetails) { d.Question = strings.Repeat("ก", entity.MaxQuestion+1) },
+		"no reply":      func(d *entity.IntentDetails) { d.ReplyText = "" },
+		"unfinished":    func(d *entity.IntentDetails) { d.ReplyText = "ค่าไฟ __ บาท" },
 	} {
 		d := reply("x")
 		bad(&d)
@@ -251,7 +250,7 @@ func TestRespondWithFixedReplies(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
 	f.rooms.listed = []port.RoomInfo{studio, penthouse, asok, taken}
-	pets, err := f.svc.CreateIntent(ctx, f.a, entity.IntentDetails{Name: "สัตว์เลี้ยง", Examples: []string{"เลี้ยงแมวได้ไหม"}, ReplyText: "เลี้ยงแมวได้ค่ะ {name} จาก {business}", Active: true})
+	pets, err := f.svc.CreateIntent(ctx, f.a, entity.IntentDetails{Question: "ถามเรื่องเลี้ยงสัตว์", ReplyText: "เลี้ยงแมวได้ค่ะ {name} จาก {business}", Active: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -263,16 +262,38 @@ func TestRespondWithFixedReplies(t *testing.T) {
 
 	// The owner's reply is sent as written.
 	got := f.respond(t, "เลี้ยงแมวได้ไหมคะ", port.Plan{Action: port.ActionCustom, Custom: pets.Key, Lang: "th"})
-	if got.Action != port.ActionCustom || got.CustomName != "สัตว์เลี้ยง" || got.Reply.Text != "เลี้ยงแมวได้ค่ะ คุณลูกค้า จาก หอสุขใจ" {
+	if got.Action != port.ActionCustom || got.Reply.Text != "เลี้ยงแมวได้ค่ะ คุณลูกค้า จาก หอสุขใจ" {
 		t.Errorf("custom: %+v", got)
 	}
 	// The AI is told only of the replies that are on, the properties there are rooms for, and today.
 	in := f.planner.asked[0]
-	if len(in.Customs) != 1 || in.Customs[0].Name != "สัตว์เลี้ยง" || len(in.Properties) != 2 || in.Message != "เลี้ยงแมวได้ไหมคะ" || in.Today.IsZero() {
+	if len(in.Customs) != 1 || in.Customs[0].Question != "ถามเรื่องเลี้ยงสัตว์" || len(in.Properties) != 2 || in.Message != "เลี้ยงแมวได้ไหมคะ" || in.Today.IsZero() {
 		t.Errorf("asked %+v", in)
 	}
 	if p := in.Properties[0]; p.Name != "สาทร สกาย" || p.Free != 2 || p.Total != 2 || *p.RentLow != 850000 || *p.RentHigh != 8500000 {
 		t.Errorf("property: %+v", p)
+	}
+	// An English question gets the owner's reply in English: the AI's translation of it.
+	if got = f.respond(t, "Can I keep a cat?", port.Plan{Action: port.ActionCustom, Custom: pets.Key, Lang: "en", Text: "Yes, cats are welcome, {name} of {business}."}); got.Action != port.ActionCustom ||
+		got.Reply.Text != "Yes, cats are welcome, คุณลูกค้า of หอสุขใจ." {
+		t.Errorf("English custom: %+v", got)
+	}
+	// Without a translation, or with one still in Thai, the owner's own words go.
+	for _, text := range []string{"", "ได้ค่ะ"} {
+		if got = f.respond(t, "Can I keep a cat?", port.Plan{Action: port.ActionCustom, Custom: pets.Key, Lang: "en", Text: text}); got.Reply.Text != "เลี้ยงแมวได้ค่ะ คุณลูกค้า จาก หอสุขใจ" {
+			t.Errorf("untranslated %q: %q", text, got.Reply.Text)
+		}
+	}
+	// A reply the owner wrote in English, asked in Thai, is translated to Thai.
+	english, err := f.svc.CreateIntent(ctx, f.a, entity.IntentDetails{Question: "Parking", ReplyText: "Parking is 1,500 baht a month.", Active: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got = f.respond(t, "จอดรถเท่าไหร่", port.Plan{Action: port.ActionCustom, Custom: english.Key, Lang: "th", Text: "ค่าจอดรถ 1,500 บาทต่อเดือนค่ะ"}); got.Reply.Text != "ค่าจอดรถ 1,500 บาทต่อเดือนค่ะ" {
+		t.Errorf("Thai from English: %q", got.Reply.Text)
+	}
+	if got = f.respond(t, "parking?", port.Plan{Action: port.ActionCustom, Custom: english.Key, Lang: "en"}); got.Reply.Text != "Parking is 1,500 baht a month." {
+		t.Errorf("English from English: %q", got.Reply.Text)
 	}
 	// A reply that doesn't exist, or is off, isn't sent.
 	if got = f.respond(t, "x", port.Plan{Action: port.ActionCustom, Custom: "nope"}); got.Action != port.ActionHandoff || got.Reason != port.ReasonNoAnswer {

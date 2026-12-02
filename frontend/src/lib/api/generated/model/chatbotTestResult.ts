@@ -13,8 +13,6 @@ import type { ChatbotTestResultReason } from './chatbotTestResultReason';
 export interface ChatbotTestResult {
   /** Action is what the bot did: the AI's pick, or handoff when it couldn't. */
   action: ChatbotTestResultAction;
-  /** CustomName is the owner's reply used, for action custom. */
-  customName: string;
   /** @nullable */
   filterBedrooms: number | null;
   filterExceptProperty: string;

@@ -25,6 +25,9 @@ import { useToast } from "@/lib/useToast";
 import { cn } from "@/lib/utils";
 import { invalidateReplies, replyFields } from "./replies";
 
+/** A question guideline can run long, so a name for it is its start. */
+const short = (text: string) => (text.length > 40 ? `${text.slice(0, 40)}…` : text);
+
 /** One row per custom reply; the row opens it, the switch turns it on or off. */
 export function ReplyList({ replies, onOpen }: { replies: Intent[]; onOpen: (reply: Intent) => void }) {
   const { t } = useI18n();
@@ -61,17 +64,16 @@ export function ReplyList({ replies, onOpen }: { replies: Intent[]; onOpen: (rep
               <button
                 type="button"
                 onClick={() => onOpen(reply)}
-                className="block max-w-full truncate text-left font-semibold outline-none after:absolute after:-inset-x-2 after:inset-y-0 after:rounded-lg focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
+                className="block max-w-full text-left font-semibold outline-none line-clamp-2 after:absolute after:-inset-x-2 after:inset-y-0 after:rounded-lg focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
               >
-                {reply.name}
+                {reply.question}
               </button>
-              <p className="truncate text-xs text-muted-foreground">{reply.examples.join(" · ")}</p>
-              <p className="truncate text-xs">{reply.replyText}</p>
+              <p className="truncate text-xs text-muted-foreground">{reply.replyText}</p>
             </div>
             {/* Above the row's button, so these take their own clicks. */}
             <div className="relative z-10 flex items-center gap-2">
               <Switch
-                aria-label={t.chatbot.toggle(reply.name)}
+                aria-label={t.chatbot.toggle(short(reply.question))}
                 checked={reply.active}
                 disabled={!manage || update.isPending}
                 onCheckedChange={(active) =>
@@ -80,7 +82,7 @@ export function ReplyList({ replies, onOpen }: { replies: Intent[]; onOpen: (rep
               />
               {manage && (
                 <DropdownMenu>
-                  <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`${t.rooms.more}: ${reply.name}`} />}>
+                  <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`${t.rooms.more}: ${short(reply.question)}`} />}>
                     <MoreHorizontalIcon />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
@@ -109,7 +111,7 @@ export function ReplyList({ replies, onOpen }: { replies: Intent[]; onOpen: (rep
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t.chatbot.deleteTitle(deleting?.name ?? "")}</AlertDialogTitle>
+            <AlertDialogTitle>{t.chatbot.deleteTitle(short(deleting?.question ?? ""))}</AlertDialogTitle>
             <AlertDialogDescription>{t.chatbot.deleteText}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

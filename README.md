@@ -51,7 +51,7 @@ What it can plan, and what the code then does:
 | `rooms` | is a room free, find rooms, see a room, other properties | searches the rooms (nearest if nothing fits), writes each room's status itself and sends LINE Flex cards, then adds what Gemini said about anything else asked, or a push for a viewing |
 | `reply` | a question answered in words | sends Gemini's answer, unless it holds a figure that's in none of the facts |
 | `photos`, `location` | more photos, where it is | sends the room's photos, or the property's address and map pin |
-| `custom` | matches a reply the owner wrote | sends it exactly as written |
+| `custom` | a question that fits a question guideline the owner wrote, in any language | sends the owner's reply as written, or translated as it stands when the customer writes in another language |
 | `greeting`, `off_topic`, `goodbye`, `handoff` | | sends the character's fixed reply; haggling and asking for a person always go to staff |
 
 The bot speaks as one of four characters the owner picks (Alice and Ben are friendly, Emma and Daniel professional; a woman says ค่ะ, a man ครับ). A character sets its name and tone, and the greeting, off-topic, handoff and goodbye replies, which the owner can rewrite. Someone writing in English gets English: the code's sentences have English versions, and Gemini writes in the customer's language. The characters themselves are fixed, in `chatbot/entity/persona.go`; the prompt is in `chatbot/adapter/planner/prompt.go`.

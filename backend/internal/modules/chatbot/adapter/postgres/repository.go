@@ -58,7 +58,7 @@ func (r *Repository) CreateIntent(ctx context.Context, i *entity.Intent) (*entit
 func (r *Repository) UpdateIntent(ctx context.Context, workspaceID, id uuid.UUID, d entity.IntentDetails) (*entity.Intent, error) {
 	m := columns(d)
 	res := r.scoped(ctx, workspaceID).Model(&Intent{}).Where("id = ?", id).
-		Select("Name", "Examples", "ReplyText", "Active", "UpdatedAt").Updates(&m)
+		Select("Question", "ReplyText", "Active", "UpdatedAt").Updates(&m)
 	if err := requireRow("chatbot.UpdateIntent", res); err != nil {
 		return nil, err
 	}

@@ -8,11 +8,10 @@ export const CONTACT = "คุณลูกค้า";
 export const fillNames = (text: string, business: string, bot = "") =>
   text.replaceAll("{business}", business).replaceAll("{name}", CONTACT).replaceAll("{bot}", bot);
 
-export const BLANK_REPLY: IntentRequest = { name: "", examples: [], replyText: "", active: true };
+export const BLANK_REPLY: IntentRequest = { question: "", replyText: "", active: true };
 
 export const replyFields = (i: Intent): IntentRequest => ({
-  name: i.name,
-  examples: i.examples,
+  question: i.question,
   replyText: i.replyText,
   active: i.active,
 });

@@ -1904,7 +1904,6 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "action",
-                "customName",
                 "filterBedrooms",
                 "filterExceptProperty",
                 "filterFloorMax",
@@ -1945,10 +1944,6 @@ const docTemplate = `{
                         "goodbye",
                         "handoff"
                     ]
-                },
-                "customName": {
-                    "description": "CustomName is the owner's reply used, for action custom.",
-                    "type": "string"
                 },
                 "filterBedrooms": {
                     "type": "integer",
@@ -2253,29 +2248,22 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "active",
-                "examples",
                 "id",
-                "name",
+                "question",
                 "replyText"
             ],
             "properties": {
                 "active": {
                     "type": "boolean"
                 },
-                "examples": {
-                    "type": "array",
-                    "maxItems": 100,
-                    "items": {
-                        "type": "string"
-                    }
-                },
                 "id": {
                     "type": "string"
                 },
-                "name": {
+                "question": {
+                    "description": "Question describes what customers ask, in any words and any language.",
                     "type": "string",
-                    "maxLength": 200,
-                    "example": "สัตว์เลี้ยง"
+                    "maxLength": 1000,
+                    "example": "ถามเรื่องเลี้ยงสัตว์ เช่น เลี้ยงแมวหรือหมาได้ไหม"
                 },
                 "replyText": {
                     "type": "string",
@@ -2287,25 +2275,18 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "active",
-                "examples",
-                "name",
+                "question",
                 "replyText"
             ],
             "properties": {
                 "active": {
                     "type": "boolean"
                 },
-                "examples": {
-                    "type": "array",
-                    "maxItems": 100,
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "name": {
+                "question": {
+                    "description": "Question describes what customers ask, in any words and any language.",
                     "type": "string",
-                    "maxLength": 200,
-                    "example": "สัตว์เลี้ยง"
+                    "maxLength": 1000,
+                    "example": "ถามเรื่องเลี้ยงสัตว์ เช่น เลี้ยงแมวหรือหมาได้ไหม"
                 },
                 "replyText": {
                     "type": "string",

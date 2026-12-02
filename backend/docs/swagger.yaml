@@ -281,9 +281,6 @@ definitions:
         - goodbye
         - handoff
         type: string
-      customName:
-        description: CustomName is the owner's reply used, for action custom.
-        type: string
       filterBedrooms:
         type: integer
         x-nullable: true
@@ -377,7 +374,6 @@ definitions:
         type: integer
     required:
     - action
-    - customName
     - filterBedrooms
     - filterExceptProperty
     - filterFloorMax
@@ -532,47 +528,37 @@ definitions:
     properties:
       active:
         type: boolean
-      examples:
-        items:
-          type: string
-        maxItems: 100
-        type: array
       id:
         type: string
-      name:
-        example: สัตว์เลี้ยง
-        maxLength: 200
+      question:
+        description: Question describes what customers ask, in any words and any language.
+        example: ถามเรื่องเลี้ยงสัตว์ เช่น เลี้ยงแมวหรือหมาได้ไหม
+        maxLength: 1000
         type: string
       replyText:
         maxLength: 10000
         type: string
     required:
     - active
-    - examples
     - id
-    - name
+    - question
     - replyText
     type: object
   IntentRequest:
     properties:
       active:
         type: boolean
-      examples:
-        items:
-          type: string
-        maxItems: 100
-        type: array
-      name:
-        example: สัตว์เลี้ยง
-        maxLength: 200
+      question:
+        description: Question describes what customers ask, in any words and any language.
+        example: ถามเรื่องเลี้ยงสัตว์ เช่น เลี้ยงแมวหรือหมาได้ไหม
+        maxLength: 1000
         type: string
       replyText:
         maxLength: 10000
         type: string
     required:
     - active
-    - examples
-    - name
+    - question
     - replyText
     type: object
   Invitation:

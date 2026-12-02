@@ -28,7 +28,7 @@ func (s *Service) CreateIntent(ctx context.Context, workspaceID uuid.UUID, d ent
 		}
 		id := uuid.New()
 		key := "reply_" + strings.ReplaceAll(id.String(), "-", "")[:12]
-		created, err = explainConflict(s.repo.CreateIntent(ctx, &entity.Intent{ID: id, WorkspaceID: workspaceID, Key: key, IntentDetails: d}))
+		created, err = s.repo.CreateIntent(ctx, &entity.Intent{ID: id, WorkspaceID: workspaceID, Key: key, IntentDetails: d})
 		return err
 	})
 	if err != nil {

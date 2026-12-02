@@ -135,7 +135,6 @@ func (t *turn) act(plan port.Plan) {
 			t.handoff(port.ReasonNoAnswer)
 			return
 		}
-		out.CustomName = t.customs[at].Name
 		out.Reply = port.Reply{Text: t.fixed(t.customs[at].ReplyText)}
 	case port.ActionGreeting, port.ActionOffTopic, port.ActionGoodbye:
 		out.Reply = port.Reply{Text: t.fixed(map[port.Action]string{
@@ -214,6 +213,9 @@ func (t *turn) fixed(text string) string {
 	switch {
 	case t.voice.English && translated(t.plan.Text):
 		return t.name(t.plan.Text)
+	// The shop wrote it in another language than Thai, and a Thai customer asked.
+	case !t.voice.English && hasThai(t.plan.Text) && !hasThai(text):
+		return t.name(t.plan.Text)
 	case t.voice.English && english[t.plan.Action] != "":
 		return t.name(english[t.plan.Action])
 	}
@@ -221,8 +223,10 @@ func (t *turn) fixed(text string) string {
 }
 
 // translated is whether the AI gave a translation: some text, and no Thai.
-func translated(text string) bool {
-	return text != "" && !strings.ContainsFunc(text, func(r rune) bool { return r >= 0x0E00 && r <= 0x0E7F })
+func translated(text string) bool { return text != "" && !hasThai(text) }
+
+func hasThai(text string) bool {
+	return strings.ContainsFunc(text, func(r rune) bool { return r >= 0x0E00 && r <= 0x0E7F })
 }
 
 // english stand in for the owner's replies when the AI gave no translation.

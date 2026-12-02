@@ -141,9 +141,8 @@ type Outcome struct {
 	// Action is what the bot did: the AI's pick, or handoff when it couldn't.
 	Action       Action
 	Reason       Reason
-	Plan         Plan   // what the AI decided, on its last round
-	Rounds       int    // AI calls made: 2 when it asked for rooms' details
-	CustomName   string // the owner's reply used, for ActionCustom
+	Plan         Plan // what the AI decided, on its last round
+	Rounds       int  // AI calls made: 2 when it asked for rooms' details
 	Filters      Filters
 	Reply        Reply
 	Model        string

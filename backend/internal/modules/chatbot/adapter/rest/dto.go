@@ -11,10 +11,10 @@ import (
 // IntentFields are shared by the request and response, so they can't drift
 // apart. `validate:"required"` only tells swag the key is always sent.
 type IntentFields struct {
-	Name      string   `json:"name" binding:"required,max=200" validate:"required" example:"สัตว์เลี้ยง"`
-	Examples  []string `json:"examples" binding:"required,max=100,dive,max=1000" validate:"required"`
-	ReplyText string   `json:"replyText" binding:"required,max=10000" validate:"required"`
-	Active    bool     `json:"active" validate:"required"`
+	// Question describes what customers ask, in any words and any language.
+	Question  string `json:"question" binding:"required,max=1000" validate:"required" example:"ถามเรื่องเลี้ยงสัตว์ เช่น เลี้ยงแมวหรือหมาได้ไหม"`
+	ReplyText string `json:"replyText" binding:"required,max=10000" validate:"required"`
+	Active    bool   `json:"active" validate:"required"`
 } //	@name	IntentFields
 
 type IntentRequest struct {
@@ -128,8 +128,6 @@ type TestResponse struct {
 	Action string `json:"action" binding:"required" enums:"rooms,reply,photos,location,custom,greeting,off_topic,goodbye,handoff"`
 	// Reason says why it handed over or fell back.
 	Reason string `json:"reason" binding:"required" enums:"negotiate,asked_person,no_answer,made_up,ai_fails,room_not_found,no_photos,no_location,"`
-	// CustomName is the owner's reply used, for action custom.
-	CustomName string `json:"customName" binding:"required"`
 	// PlanAction is what the AI picked, on its last round.
 	PlanAction string `json:"planAction" binding:"required"`
 	// Lang is the language the AI says the customer wrote in.
@@ -166,12 +164,12 @@ type TestResponse struct {
 // --- mappers ---
 
 func (f IntentFields) details() entity.IntentDetails {
-	return entity.IntentDetails{Name: f.Name, Examples: f.Examples, ReplyText: f.ReplyText, Active: f.Active}
+	return entity.IntentDetails{Question: f.Question, ReplyText: f.ReplyText, Active: f.Active}
 }
 
 func toIntentResponse(i entity.Intent) IntentResponse {
 	return IntentResponse{ID: i.ID.String(), IntentFields: IntentFields{
-		Name: i.Name, Examples: nonNil(i.Examples), ReplyText: i.ReplyText, Active: i.Active,
+		Question: i.Question, ReplyText: i.ReplyText, Active: i.Active,
 	}}
 }
 
@@ -238,7 +236,7 @@ func toTestResponse(o *port.Outcome) (TestResponse, error) {
 	}
 	f := o.Filters
 	return TestResponse{
-		Action: string(o.Action), Reason: string(o.Reason), CustomName: o.CustomName,
+		Action: string(o.Action), Reason: string(o.Reason),
 		PlanAction: string(o.Plan.Action), Lang: o.Plan.Lang, NeedRooms: nonNil(o.Plan.NeedRooms),
 		FilterProperty: f.Property, FilterExceptProperty: f.ExceptProperty, FilterRooms: nonNil(f.RoomNumbers), FilterRoomType: f.RoomType,
 		FilterBedrooms: f.Bedrooms, FilterSizeSqm: f.SizeSqm, FilterFloorMin: f.FloorMin, FilterFloorMax: f.FloorMax,

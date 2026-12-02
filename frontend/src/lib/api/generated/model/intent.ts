@@ -8,11 +8,12 @@
 
 export interface Intent {
   active: boolean;
-  /** @maxItems 100 */
-  examples: string[];
   id: string;
-  /** @maxLength 200 */
-  name: string;
+  /**
+     * Question describes what customers ask, in any words and any language.
+     * @maxLength 1000
+     */
+  question: string;
   /** @maxLength 10000 */
   replyText: string;
 }

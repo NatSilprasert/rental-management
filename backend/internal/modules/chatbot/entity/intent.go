@@ -2,7 +2,6 @@
 package entity
 
 import (
-	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -14,9 +13,7 @@ import (
 
 const (
 	MaxIntents     = 50
-	MaxIntentName  = 60
-	MaxExamples    = 20
-	MaxExample     = 200
+	MaxQuestion    = 1000
 	MaxReplyText   = 2000
 	MaxMessageText = 500 // characters of a message the bot reads
 
@@ -24,8 +21,9 @@ const (
 	Blank = "__"
 )
 
-// Intent is a question the owner has set an exact answer for. It's a custom
-// reply: when a message is about it, the bot sends the owner's words.
+// Intent is a kind of question the owner has set an answer for. It's a custom
+// reply: when a message is about it, in any language, the bot sends the owner's
+// words, in the customer's language.
 type Intent struct {
 	ID          uuid.UUID
 	WorkspaceID uuid.UUID
@@ -38,30 +36,22 @@ type Intent struct {
 
 // IntentDetails are the fields people edit.
 type IntentDetails struct {
-	Name      string
-	Examples  []string // how people ask it
-	ReplyText string   // sent as written, with {name} and {business} filled in
-	Active    bool     // only active intents are recognised
+	// Question describes the questions it answers, in the owner's words: what
+	// they are about and maybe how people ask.
+	Question  string
+	ReplyText string // sent as written, with {name} and {business} filled in
+	Active    bool   // only active intents are recognised
 }
 
 // Normalize tidies the fields and checks them.
 func (d *IntentDetails) Normalize() error {
-	d.Name = strings.TrimSpace(d.Name)
+	d.Question = strings.TrimSpace(d.Question)
 	d.ReplyText = strings.TrimSpace(d.ReplyText)
-	examples := []string{}
-	for _, e := range d.Examples {
-		if e = strings.TrimSpace(e); e != "" && !slices.Contains(examples, e) {
-			examples = append(examples, e)
-		}
-	}
-	d.Examples = examples
 
 	long := func(s string, max int) bool { return utf8.RuneCountInString(s) > max }
 	switch {
-	case d.Name == "" || long(d.Name, MaxIntentName):
-		return apperr.Validation("Give the reply a name of up to 60 characters")
-	case len(d.Examples) == 0 || len(d.Examples) > MaxExamples || slices.ContainsFunc(d.Examples, func(e string) bool { return long(e, MaxExample) }):
-		return apperr.Validation("Give 1 to 20 example questions of up to 200 characters each")
+	case d.Question == "" || long(d.Question, MaxQuestion):
+		return apperr.Validation("Describe the questions this reply is for, in up to 1,000 characters")
 	case d.ReplyText == "":
 		return apperr.Validation("Write the reply to send")
 	case long(d.ReplyText, MaxReplyText):
@@ -70,9 +60,4 @@ func (d *IntentDetails) Normalize() error {
 		return apperr.Validation("Fill in the blanks (__) in the reply before switching it on")
 	}
 	return nil
-}
-
-// Criteria is what the AI is told about the intent.
-func (i Intent) Criteria() string {
-	return i.Name + " ตัวอย่าง: " + strings.Join(i.Examples, " | ")
 }

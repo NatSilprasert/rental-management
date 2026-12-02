@@ -33,7 +33,7 @@ var input = port.PlanInput{
 	History:   []port.Turn{{FromTenant: true, Text: "สาทรมีห้องไหม"}, {Text: "ห้อง 205 ยังว่างค่ะ"}},
 	Business:  "หอสุขใจ",
 	Knowledge: "ค่าไฟหน่วยละ 8 บาท",
-	Customs:   []entity.Intent{{Key: "reply_a", IntentDetails: entity.IntentDetails{Name: "สัตว์เลี้ยง", Examples: []string{"เลี้ยงแมวได้ไหม"}, ReplyText: "ได้ค่ะ"}}},
+	Customs:   []entity.Intent{{Key: "reply_a", IntentDetails: entity.IntentDetails{Question: "ถามเรื่องเลี้ยงสัตว์ เช่น เลี้ยงแมวได้ไหม", ReplyText: "ได้ค่ะ"}}},
 	Properties: []port.Property{{Name: "สาทร สกาย", Address: "ถนนสาทรใต้", Kinds: []string{"studio"}, Free: 1, Total: 2,
 		RentLow: ptr[int64](850000), RentHigh: ptr[int64](900000), Rooms: []string{"205", "206"}}},
 	Settings: entity.DefaultSettings(uuid.New()),
@@ -59,7 +59,7 @@ func TestPlan(t *testing.T) {
 	}
 	// The instructions hold the rules, the character, the properties, the owner's words and today; no room's details.
 	for _, want := range []string{"action (เลือกหนึ่งอย่าง)", "อลิส", "สาทร สกาย | ถนนสาทรใต้ | สตูดิโอ | 1/2 | 8500-9000 | - | 205, 206", "ค่าไฟหน่วยละ 8 บาท",
-		"reply_a: สัตว์เลี้ยง", "goodbye: ยินดีให้บริการค่ะ คุณลูกค้า", "วันนี้: 2026-12-02"} {
+		"reply_a: ถามเรื่องเลี้ยงสัตว์ เช่น เลี้ยงแมวได้ไหม => ได้ค่ะ", "goodbye: ยินดีให้บริการค่ะ คุณลูกค้า", "วันนี้: 2026-12-02"} {
 		if !strings.Contains(client.asked.Instructions, want) {
 			t.Errorf("instructions lack %q", want)
 		}
