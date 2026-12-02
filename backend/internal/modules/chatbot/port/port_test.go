@@ -8,7 +8,7 @@ import (
 )
 
 func TestFill(t *testing.T) {
-	if got := Fill("สวัสดี {name} จาก {business} {other}", "หอสุขใจ", Contact); got != "สวัสดี คุณลูกค้า จาก หอสุขใจ {other}" {
+	if got := Fill("สวัสดี {name} จาก {business} ผมชื่อ{bot} {other}", "หอสุขใจ", Contact, "เบน"); got != "สวัสดี คุณลูกค้า จาก หอสุขใจ ผมชื่อเบน {other}" {
 		t.Errorf("got %q", got)
 	}
 }

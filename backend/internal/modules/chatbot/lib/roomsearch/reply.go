@@ -14,19 +14,19 @@ import (
 
 // nothingFree says there's no free room, in the project if there's one, and
 // when the first frees up.
-func nothingFree(project string, rooms []port.RoomInfo, today time.Time) string {
-	text := "ตอนนี้ยังไม่มีห้องว่างค่ะ"
+func nothingFree(v Voice, project string, rooms []port.RoomInfo, today time.Time) string {
+	text := v.say(phNoFree)
 	if project != "" {
-		text = "ตอนนี้ " + project + " ยังไม่มีห้องว่างค่ะ"
+		text = v.say(phNoFreeIn, project)
 	}
-	if soon := freesUp(rooms, today); soon != "" {
+	if soon := freesUp(v, rooms, today); soon != "" {
 		text += " " + soon
 	}
 	return text
 }
 
 // freesUp names the room that frees up first, if any says when.
-func freesUp(rooms []port.RoomInfo, today time.Time) string {
+func freesUp(v Voice, rooms []port.RoomInfo, today time.Time) string {
 	var first *port.RoomInfo
 	for i, r := range rooms {
 		if r.AvailableFrom != nil && !r.AvailableFrom.Before(today) && (first == nil || r.AvailableFrom.Before(*first.AvailableFrom)) {
@@ -36,16 +36,16 @@ func freesUp(rooms []port.RoomInfo, today time.Time) string {
 	if first == nil {
 		return ""
 	}
-	return fmt.Sprintf("ห้องที่จะว่างเร็วที่สุดคือห้อง %s วันที่ %s ค่ะ", first.Number, entity.ThaiDate(*first.AvailableFrom))
+	return v.say(phFreesUp, first.Number, entity.ThaiDate(*first.AvailableFrom))
 }
 
 // whichProject asks which project, with a button for each.
-func whichProject(rooms []port.RoomInfo, projects []string) port.Reply {
+func whichProject(v Voice, rooms []port.RoomInfo, projects []string) port.Reply {
 	// Projects with free rooms come first.
 	slices.SortStableFunc(projects, func(a, b string) int {
 		return cmp.Compare(freeIn(rooms, b), freeIn(rooms, a))
 	})
-	reply := port.Reply{Text: "สอบถามโครงการไหนคะ"}
+	reply := port.Reply{Text: v.say(phWhichProject)}
 	for _, p := range projects[:min(len(projects), maxQuickReplies)] {
 		reply.QuickReplies = append(reply.QuickReplies, port.QuickReply{Label: label(p), Text: p + " ยังว่างไหม"})
 	}
@@ -123,7 +123,7 @@ func describe(project string, f port.Filters) string {
 }
 
 // statusLine says how a room is: "ห้อง A202 (Ideo Mobi · 1 ห้องนอน · 12,000 บาท) ยังว่างอยู่ค่ะ".
-func statusLine(r port.RoomInfo, today time.Time) string {
+func statusLine(v Voice, r port.RoomInfo, today time.Time) string {
 	what := []string{r.ProjectName}
 	if r.ForRent() {
 		what = append(what, entity.Thai(entity.RoomTypeThai, r.Type))
@@ -136,22 +136,22 @@ func statusLine(r port.RoomInfo, today time.Time) string {
 	switch r.Status {
 	case "available":
 		if future {
-			return line + "ว่างตั้งแต่วันที่ " + entity.ThaiDate(*r.AvailableFrom) + " ค่ะ"
+			return line + v.say(phAvailableFrom, entity.ThaiDate(*r.AvailableFrom))
 		}
-		return line + "ยังว่างอยู่ค่ะ"
+		return line + v.say(phAvailable)
 	case "reserved":
-		return line + "ถูกจองแล้วค่ะ"
+		return line + v.say(phReserved)
 	case "occupied":
 		if future {
-			return line + "มีผู้เช่าอยู่ จะว่างวันที่ " + entity.ThaiDate(*r.AvailableFrom) + " ค่ะ"
+			return line + v.say(phOccupiedUntil, entity.ThaiDate(*r.AvailableFrom))
 		}
-		return line + "มีผู้เช่าอยู่ค่ะ"
+		return line + v.say(phOccupied)
 	case "maintenance":
-		return line + "อยู่ระหว่างซ่อมแซมค่ะ"
+		return line + v.say(phMaintenance)
 	case "unlisted":
-		return line + "ไม่เปิดให้เช่าค่ะ"
+		return line + v.say(phUnlisted)
 	}
-	return line + entity.Thai(entity.StatusThai, r.Status) + "ค่ะ"
+	return line + v.say(phStatusOther, entity.Thai(entity.StatusThai, r.Status))
 }
 
 // formatBaht writes satang as whole baht with separators: "12,000".

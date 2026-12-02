@@ -81,20 +81,39 @@ func (r *Repository) GetSettings(ctx context.Context, workspaceID uuid.UUID) (*e
 	if err := r.scoped(ctx, workspaceID).Take(&m).Error; err != nil {
 		return nil, database.MapError("chatbot.GetSettings", err)
 	}
-	return &entity.Settings{
-		WorkspaceID: m.WorkspaceID, GreetingText: m.GreetingText,
-		OffTopicText: m.OffTopicText, HandoffText: m.HandoffText, Knowledge: m.Knowledge,
-	}, nil
+	return toSettings(m), nil
+}
+
+// toSettings fills in the character's own reply wherever the owner hasn't
+// written one.
+func toSettings(m Settings) *entity.Settings {
+	s := entity.WithPersona(entity.Settings{WorkspaceID: m.WorkspaceID, Knowledge: m.Knowledge}, entity.Personality(m.Personality))
+	for text, own := range map[*string]*string{&s.GreetingText: m.GreetingText, &s.OffTopicText: m.OffTopicText, &s.HandoffText: m.HandoffText} {
+		if own != nil {
+			*text = *own
+		}
+	}
+	return &s
 }
 
 func (r *Repository) SaveSettings(ctx context.Context, s entity.Settings) (*entity.Settings, error) {
+	// A reply that is the character's own is kept as "not written", so that
+	// changing the character changes it too.
+	own := entity.WithPersona(entity.Settings{}, s.Personality)
+	written := func(text, theirs string) *string {
+		if text == theirs {
+			return nil
+		}
+		return &text
+	}
 	m := Settings{
-		WorkspaceID: s.WorkspaceID, GreetingText: s.GreetingText,
-		OffTopicText: s.OffTopicText, HandoffText: s.HandoffText, Knowledge: s.Knowledge,
+		WorkspaceID: s.WorkspaceID, Personality: string(s.Personality), Knowledge: s.Knowledge,
+		GreetingText: written(s.GreetingText, own.GreetingText), OffTopicText: written(s.OffTopicText, own.OffTopicText),
+		HandoffText: written(s.HandoffText, own.HandoffText),
 	}
 	err := database.Conn(ctx, r.db).Omit("Workspace").Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "workspace_id"}},
-		DoUpdates: clause.AssignmentColumns([]string{"greeting_text", "off_topic_text", "handoff_text", "knowledge", "updated_at"}),
+		DoUpdates: clause.AssignmentColumns([]string{"personality", "greeting_text", "off_topic_text", "handoff_text", "knowledge", "updated_at"}),
 	}).Create(&m).Error
 	if err != nil {
 		return nil, database.MapError("chatbot.SaveSettings", err)

@@ -61,7 +61,8 @@ func (s *Service) Respond(ctx context.Context, workspaceID uuid.UUID, business, 
 		return nil, apperr.Validation("Couldn't reach the AI, try again")
 	}
 
-	name := func(text string) string { return port.Fill(text, business, port.Contact) }
+	persona := settings.Persona()
+	name := func(text string) string { return port.Fill(text, business, port.Contact, persona.ThaiName) }
 	out := &port.Outcome{Understanding: u}
 	sure := func(p port.Pick) bool { return p.Value != "" && p.Confidence >= entity.ConfidenceThreshold }
 	route := port.Route(u.Route.Value)
@@ -80,7 +81,7 @@ func (s *Service) Respond(ctx context.Context, workspaceID uuid.UUID, business, 
 		if sure(u.Project) {
 			out.Filters.Project = u.Project.Value
 		}
-		out.Reply, out.Filters.Relaxed, out.Reason = roomsearch.Search(rooms, out.Filters, time.Now())
+		out.Reply, out.Filters.Relaxed, out.Reason = roomsearch.Search(rooms, out.Filters, time.Now(), roomsearch.VoiceOf(persona))
 	default:
 		// A question about renting, or one the AI wasn't sure of: Gemini decides.
 		if !sure(u.Route) {

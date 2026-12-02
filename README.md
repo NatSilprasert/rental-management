@@ -49,6 +49,8 @@ The bot answers tenants without any setup. One AI call reads each message (Jev, 
 3. any other question about renting, or a message the AI is unsure of, answered in plain text by **Gemini** from the rooms, the owner's custom replies and a free-text "information about your business"; if the facts don't hold the answer, a person is asked to reply
 4. anything else is declined politely
 
+The bot speaks as one of four characters the owner picks (Alice and Ben are friendly, Emma and Daniel professional; a woman says ค่ะ, a man ครับ). A character sets its name, its tone and wording in the answers about rooms and Gemini's answers, and the starting greeting, off-topic and handoff replies, which the owner can rewrite. The characters themselves are fixed, in `chatbot/entity/persona.go`.
+
 Reading messages needs `JEV_API_KEY` (preferred when both are set) or `GEMINI_API_KEY`; step 3 needs `GEMINI_API_KEY`. `CHATBOT_CLASSIFIER=jev|gemini` picks the reader explicitly. Without keys everything but the Chatbot page's test chat works. Messages and room details are sent to those providers; Gemini's free tier may use them for training, so turn billing on before real tenant messages go there. Room "details" can be quoted to customers, so keep private notes out of them.
 
 ## Everyday commands

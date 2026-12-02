@@ -191,6 +191,35 @@ func TestSettings(t *testing.T) {
 	if other, _ := f.svc.GetSettings(ctx, f.b); *other != entity.DefaultSettings(f.b) {
 		t.Errorf("B got A's settings: %+v", other)
 	}
+
+	// The replies the owner didn't write follow the character; the ones they did stay.
+	daniel := entity.WithPersona(entity.DefaultSettings(f.a), entity.ProfessionalMale)
+	daniel.Knowledge, daniel.GreetingText = "x", "สวัสดีครับ จาก {business}"
+	saved, err := f.svc.UpdateSettings(ctx, daniel)
+	if err != nil || saved.Personality != entity.ProfessionalMale || saved.GreetingText != "สวัสดีครับ จาก {business}" {
+		t.Fatalf("a character with a reply of their own: %+v %v", saved, err)
+	}
+	ben := entity.Personas[1]
+	switched := *saved
+	switched.Personality, switched.OffTopicText, switched.HandoffText = ben.Key, ben.OffTopicText, ben.HandoffText
+	if got, err := f.svc.UpdateSettings(ctx, switched); err != nil || got.Personality != entity.FriendlyMale || got.GreetingText != "สวัสดีครับ จาก {business}" ||
+		got.OffTopicText != ben.OffTopicText || got.HandoffText != ben.HandoffText {
+		t.Errorf("switching: %+v %v", got, err)
+	}
+	// Saved as the character's own, the reply moves with it when they change characters again.
+	var raw chatbotpg.Settings
+	if err := f.db.Where("workspace_id = ?", f.a).Take(&raw).Error; err != nil || raw.OffTopicText != nil || raw.HandoffText != nil || raw.GreetingText == nil {
+		t.Errorf("stored: %+v %v", raw, err)
+	}
+	for name, bad := range map[string]func(*entity.Settings){
+		"no character": func(s *entity.Settings) { s.Personality = "grok" },
+	} {
+		s := entity.DefaultSettings(f.a)
+		bad(&s)
+		if _, err := f.svc.UpdateSettings(ctx, s); apperr.KindOf(err) != apperr.KindValidation {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
 	for name, bad := range map[string]func(*entity.Settings){
 		"no greeting":   func(s *entity.Settings) { s.GreetingText = " " },
 		"no off topic":  func(s *entity.Settings) { s.OffTopicText = "" },
@@ -253,13 +282,34 @@ func TestRespond(t *testing.T) {
 		t.Errorf("an unsure custom match should not win: %+v", got.Path)
 	}
 
+	// Another character words the fixed replies and the answers as a man would.
+	daniel := entity.WithPersona(entity.DefaultSettings(f.a), entity.ProfessionalMale)
+	if _, err := f.svc.UpdateSettings(ctx, daniel); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ = respond("สวัสดี", port.Understanding{Route: pick("greeting", 0.9)}); got.Reply.Text != "สวัสดีครับ คุณลูกค้า ผมชื่อแดเนียล เป็นผู้ช่วยของ หอสุขใจ ยินดีให้ข้อมูลเกี่ยวกับห้องเช่าครับ" {
+		t.Errorf("Daniel's greeting: %q", got.Reply.Text)
+	}
+	if got, _ = respond("205 ว่างไหม", port.Understanding{Route: pick("room_search", 0.9)}); !strings.HasSuffix(got.Reply.Text, "ยังว่างอยู่ครับ") {
+		t.Errorf("Daniel's answer: %q", got.Reply.Text)
+	}
+	f.answerer.got = port.Answer{Answerable: true, Text: "ได้ครับ"}
+	respond("เลี้ยงสัตว์ได้ไหม", port.Understanding{Route: pick("rental_question", 0.9)})
+	if f.answerer.asked.Persona.Key != entity.ProfessionalMale {
+		t.Errorf("Gemini should be told who it is: %+v", f.answerer.asked.Persona)
+	}
+	f.answerer.got, f.answerer.calls = port.Answer{}, 0
+	if _, err := f.svc.UpdateSettings(ctx, entity.DefaultSettings(f.a)); err != nil {
+		t.Fatal(err)
+	}
+
 	// Greeting and off-topic are fixed replies.
 	if got, _ = respond("สวัสดี", port.Understanding{Route: pick("greeting", 0.9)}); got.Path != port.PathGreeting ||
-		got.Reply.Text != "สวัสดีค่ะ คุณลูกค้า ยินดีต้อนรับสู่ หอสุขใจ สอบถามเรื่องห้องเช่าได้เลยนะคะ" {
+		got.Reply.Text != "สวัสดีค่ะ คุณลูกค้า หนูชื่ออลิส เป็นผู้ช่วยของ หอสุขใจ ยินดีให้ข้อมูลเรื่องห้องเช่า ถามได้เลยนะคะ 😊" {
 		t.Errorf("greeting: %+v", got.Reply)
 	}
 	if got, _ = respond("หุ้นตัวไหนดี", port.Understanding{Route: pick("off_topic", 0.9)}); got.Path != port.PathOffTopic ||
-		got.Reply.Text != "ขออภัยค่ะ ตอบได้เฉพาะเรื่องห้องเช่าของ หอสุขใจ เท่านั้นนะคะ" || f.answerer.calls != 0 {
+		got.Reply.Text != "ขออภัยค่ะ อลิส ตอบได้เฉพาะเรื่องห้องเช่าของ หอสุขใจ นะคะ" || f.answerer.calls != 0 {
 		t.Errorf("off topic: %+v", got.Reply)
 	}
 
@@ -271,11 +321,11 @@ func TestRespond(t *testing.T) {
 	}
 	got = search("สตูดิโอที่สาทรสกาย ยังว่างไหม", pick("สาทร สกาย", 0.9))
 	if got.Path != port.PathSearch || got.Filters.Project != "สาทร สกาย" || got.Filters.RoomType != "studio" ||
-		len(got.Reply.Rooms) != 1 || got.Reply.Rooms[0].Number != "205" || !strings.Contains(got.Reply.Text, "ห้อง 205 (สาทร สกาย · สตูดิโอ · 8,500 บาท) ยังว่างอยู่ค่ะ") {
+		len(got.Reply.Rooms) != 1 || got.Reply.Rooms[0].Number != "205" || !strings.Contains(got.Reply.Text, "ห้อง 205 (สาทร สกาย · สตูดิโอ · 8,500 บาท) ยังว่างอยู่เลยค่ะ ✨") {
 		t.Errorf("search: %+v %+v", got.Reply, got.Filters)
 	}
 	// A project the AI wasn't sure of doesn't count, so it asks which.
-	if got = search("ยังว่างไหมคะ", pick("สาทร สกาย", 0.4)); got.Filters.Project != "" || got.Reply.Text != "สอบถามโครงการไหนคะ" || len(got.Reply.QuickReplies) != 2 {
+	if got = search("ยังว่างไหมคะ", pick("สาทร สกาย", 0.4)); got.Filters.Project != "" || got.Reply.Text != "สนใจโครงการไหนดีคะ" || len(got.Reply.QuickReplies) != 2 {
 		t.Errorf("unsure project: %+v", got.Reply)
 	}
 	// A room is found by its number whatever its status.

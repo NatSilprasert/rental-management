@@ -29,14 +29,17 @@ func (Intent) TableName() string { return "chat_intents" }
 
 // Settings is the "chatbot_settings" table, one row per workspace.
 type Settings struct {
-	WorkspaceID  uuid.UUID             `gorm:"type:uuid;primaryKey"`
-	Workspace    workspacepg.Workspace `gorm:"constraint:OnDelete:CASCADE"`
-	CreatedAt    time.Time             `gorm:"not null"`
-	UpdatedAt    time.Time             `gorm:"not null"`
-	GreetingText string                `gorm:"type:text;not null"`
-	OffTopicText string                `gorm:"type:text;not null"`
-	HandoffText  string                `gorm:"type:text;not null"`
-	Knowledge    string                `gorm:"type:text;not null;default:''"`
+	WorkspaceID uuid.UUID             `gorm:"type:uuid;primaryKey"`
+	Workspace   workspacepg.Workspace `gorm:"constraint:OnDelete:CASCADE"`
+	CreatedAt   time.Time             `gorm:"not null"`
+	UpdatedAt   time.Time             `gorm:"not null"`
+	Personality string                `gorm:"type:text;not null;default:'friendly_female'"`
+	// The fixed replies are empty until the owner writes their own: then the
+	// character's own are used.
+	GreetingText *string `gorm:"type:text"`
+	OffTopicText *string `gorm:"type:text"`
+	HandoffText  *string `gorm:"type:text"`
+	Knowledge    string  `gorm:"type:text;not null;default:''"`
 }
 
 func (Settings) TableName() string { return "chatbot_settings" }

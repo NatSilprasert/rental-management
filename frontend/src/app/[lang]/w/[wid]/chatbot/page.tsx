@@ -16,12 +16,14 @@ import type { Intent } from "@/lib/api/generated/model";
 import { useErrorMessage } from "@/lib/errors";
 
 export default function ChatbotPage() {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const errorMessage = useErrorMessage();
   const { workspace, can } = useWorkspace();
   const manage = can("chatbot:manage");
   const { data: replies, error: repliesError } = useListChatbotIntents(workspace.id);
   const { data: settings, error: settingsError } = useGetChatbotSettings(workspace.id);
+  const bot = settings?.personalities.find((p) => p.key === settings.personality);
+  const botName = (locale === "th" ? bot?.thaiName : bot?.name) ?? "";
   // Kept after the dialog closes, so it doesn't change while it fades.
   const [editing, setEditing] = useState<Intent | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -87,7 +89,7 @@ export default function ChatbotPage() {
           {/* Stays in view beside the settings while they're edited. */}
           {manage && (
             <div className="min-w-0 xl:sticky xl:top-20">
-              <TestPanel key={workspace.id} ready={!!settings.aiProvider} canAnswer={settings.canAnswer} />
+              <TestPanel key={workspace.id} ready={!!settings.aiProvider} canAnswer={settings.canAnswer} botName={botName} />
             </div>
           )}
         </div>

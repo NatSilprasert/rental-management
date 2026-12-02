@@ -7,6 +7,8 @@
  */
 
 export * from './addPhotoRequest';
+export * from './chatbotPersonality';
+export * from './chatbotPersonalityKey';
 export * from './chatbotPick';
 export * from './chatbotQuickReply';
 export * from './chatbotReply';
@@ -15,7 +17,9 @@ export * from './chatbotReplyRoomStatus';
 export * from './chatbotReplyRoomType';
 export * from './chatbotSettings';
 export * from './chatbotSettingsAiProvider';
+export * from './chatbotSettingsPersonality';
 export * from './chatbotSettingsRequest';
+export * from './chatbotSettingsRequestPersonality';
 export * from './chatbotTestRequest';
 export * from './chatbotTestResult';
 export * from './chatbotTestResultFilterRelaxedItem';

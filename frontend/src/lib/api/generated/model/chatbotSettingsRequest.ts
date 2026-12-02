@@ -5,6 +5,7 @@
  * Backend API for Rentique.
  * OpenAPI spec version: 0.1.0
  */
+import type { ChatbotSettingsRequestPersonality } from './chatbotSettingsRequestPersonality';
 
 export interface ChatbotSettingsRequest {
   /** @maxLength 10000 */
@@ -15,4 +16,6 @@ export interface ChatbotSettingsRequest {
   knowledge: string;
   /** @maxLength 10000 */
   offTopicText: string;
+  /** Personality is the character the bot speaks as. */
+  personality: ChatbotSettingsRequestPersonality;
 }

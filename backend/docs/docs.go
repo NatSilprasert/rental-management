@@ -1555,6 +1555,51 @@ const docTemplate = `{
                 }
             }
         },
+        "ChatbotPersonality": {
+            "type": "object",
+            "required": [
+                "female",
+                "friendly",
+                "greetingText",
+                "handoffText",
+                "key",
+                "name",
+                "offTopicText",
+                "thaiName"
+            ],
+            "properties": {
+                "female": {
+                    "type": "boolean"
+                },
+                "friendly": {
+                    "type": "boolean"
+                },
+                "greetingText": {
+                    "type": "string"
+                },
+                "handoffText": {
+                    "type": "string"
+                },
+                "key": {
+                    "type": "string",
+                    "enum": [
+                        "friendly_female",
+                        "friendly_male",
+                        "professional_female",
+                        "professional_male"
+                    ]
+                },
+                "name": {
+                    "type": "string"
+                },
+                "offTopicText": {
+                    "type": "string"
+                },
+                "thaiName": {
+                    "type": "string"
+                }
+            }
+        },
         "ChatbotPick": {
             "type": "object",
             "required": [
@@ -1692,7 +1737,9 @@ const docTemplate = `{
                 "greetingText",
                 "handoffText",
                 "knowledge",
-                "offTopicText"
+                "offTopicText",
+                "personalities",
+                "personality"
             ],
             "properties": {
                 "aiProvider": {
@@ -1723,6 +1770,23 @@ const docTemplate = `{
                 "offTopicText": {
                     "type": "string",
                     "maxLength": 10000
+                },
+                "personalities": {
+                    "description": "Personalities are the characters to pick from.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ChatbotPersonality"
+                    }
+                },
+                "personality": {
+                    "description": "Personality is the character the bot speaks as.",
+                    "type": "string",
+                    "enum": [
+                        "friendly_female",
+                        "friendly_male",
+                        "professional_female",
+                        "professional_male"
+                    ]
                 }
             }
         },
@@ -1732,7 +1796,8 @@ const docTemplate = `{
                 "greetingText",
                 "handoffText",
                 "knowledge",
-                "offTopicText"
+                "offTopicText",
+                "personality"
             ],
             "properties": {
                 "greetingText": {
@@ -1750,6 +1815,16 @@ const docTemplate = `{
                 "offTopicText": {
                     "type": "string",
                     "maxLength": 10000
+                },
+                "personality": {
+                    "description": "Personality is the character the bot speaks as.",
+                    "type": "string",
+                    "enum": [
+                        "friendly_female",
+                        "friendly_male",
+                        "professional_female",
+                        "professional_male"
+                    ]
                 }
             }
         },

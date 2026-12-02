@@ -27,9 +27,10 @@ type answerRequest struct {
 // can't. Nothing Gemini says is sent unless it says it can answer and every
 // figure in it comes from the facts.
 func (s *Service) answer(ctx context.Context, out *port.Outcome, req answerRequest) {
+	persona := req.settings.Persona()
 	handoff := func(reason port.Reason) {
 		out.Path, out.Reason = port.PathHandoff, reason
-		out.Reply = port.Reply{Text: port.Fill(req.settings.HandoffText, req.business, port.Contact)}
+		out.Reply = port.Reply{Text: port.Fill(req.settings.HandoffText, req.business, port.Contact, persona.ThaiName)}
 	}
 	if s.answerer == nil {
 		handoff(port.ReasonNoAnswerer)
@@ -38,7 +39,7 @@ func (s *Service) answer(ctx context.Context, out *port.Outcome, req answerReque
 
 	facts := narrow(req.rooms, req.project, req.message)
 	got, err := s.answerer.Answer(ctx, port.AnswerInput{
-		Message: req.message, Business: req.business, Knowledge: req.settings.Knowledge, Customs: req.customs, Rooms: facts,
+		Message: req.message, Business: req.business, Knowledge: req.settings.Knowledge, Customs: req.customs, Rooms: facts, Persona: persona,
 	})
 	if err != nil {
 		slog.WarnContext(ctx, "couldn't get an answer", "error", err)
@@ -49,7 +50,7 @@ func (s *Service) answer(ctx context.Context, out *port.Outcome, req answerReque
 
 	if got.OffTopic {
 		out.Path = port.PathOffTopic
-		out.Reply = port.Reply{Text: port.Fill(req.settings.OffTopicText, req.business, port.Contact)}
+		out.Reply = port.Reply{Text: port.Fill(req.settings.OffTopicText, req.business, port.Contact, persona.ThaiName)}
 		return
 	}
 	text := strings.TrimSpace(got.Text)
@@ -71,7 +72,7 @@ func (s *Service) answer(ctx context.Context, out *port.Outcome, req answerReque
 	}
 
 	out.Path = port.PathAnswer
-	out.Reply = port.Reply{Text: port.Fill(text, req.business, port.Contact)}
+	out.Reply = port.Reply{Text: port.Fill(text, req.business, port.Contact, persona.ThaiName)}
 }
 
 // narrow picks the rooms worth telling Gemini about: those of the project the

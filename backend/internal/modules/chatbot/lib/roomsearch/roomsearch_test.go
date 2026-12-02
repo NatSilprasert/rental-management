@@ -8,8 +8,12 @@ import (
 
 	"github.com/google/uuid"
 
+	"rental-management/backend/internal/modules/chatbot/entity"
 	"rental-management/backend/internal/modules/chatbot/port"
 )
+
+// professional is the voice the answers were first written in.
+var professional = Voice{Female: true}
 
 func ptr[T any](v T) *T { return &v }
 
@@ -147,7 +151,7 @@ func TestSearch(t *testing.T) {
 		// Across every project when only the kind is given.
 		"kind anywhere": {f: port.Filters{RoomType: "studio", RentMax: baht(9000)}, rooms: "A101,A205,301", text: []string{"สตูดิโอ ไม่เกิน 9,000 บาท ยังมีห้องว่าง 3 ห้องค่ะ"}},
 	} {
-		reply, relaxed, reason := Search(rooms, tc.f, today)
+		reply, relaxed, reason := Search(rooms, tc.f, today, professional)
 		if numbers(reply) != tc.rooms || !slices.Equal(relaxed, tc.relaxed) || reason != tc.reason || len(reply.QuickReplies) != tc.buttons {
 			t.Errorf("%s: rooms %q (want %q), relaxed %v, reason %q, %d buttons\n%s", name, numbers(reply), tc.rooms, relaxed, reason, len(reply.QuickReplies), reply.Text)
 		}
@@ -160,11 +164,11 @@ func TestSearch(t *testing.T) {
 
 	// A project with nothing free says so, and when one frees up.
 	empty := []port.RoomInfo{ideoTaken, ideoTaken2, room("Other", "1", "studio", "available", 9000)}
-	reply, _, _ := Search(empty, port.Filters{Project: "Ideo"}, today)
+	reply, _, _ := Search(empty, port.Filters{Project: "Ideo"}, today, professional)
 	if reply.Text != "ตอนนี้ Ideo ยังไม่มีห้องว่างค่ะ ห้องที่จะว่างเร็วที่สุดคือห้อง B305 วันที่ 1 มกราคม 2570 ค่ะ" || len(reply.Rooms) != 0 {
 		t.Errorf("nothing free in a project: %q", reply.Text)
 	}
-	if reply, _, _ := Search(nil, port.Filters{}, today); reply.Text != "ตอนนี้ยังไม่มีห้องว่างค่ะ" {
+	if reply, _, _ := Search(nil, port.Filters{}, today, professional); reply.Text != "ตอนนี้ยังไม่มีห้องว่างค่ะ" {
 		t.Errorf("no rooms: %q", reply.Text)
 	}
 	// It never reorders the caller's rooms.
@@ -172,7 +176,7 @@ func TestSearch(t *testing.T) {
 		t.Error("search changed the list it was given")
 	}
 	// The buttons send a message that reads back as that kind.
-	reply, _, _ = Search(rooms, port.Filters{Project: "Ideo"}, today)
+	reply, _, _ = Search(rooms, port.Filters{Project: "Ideo"}, today, professional)
 	if reply.QuickReplies[0] != (port.QuickReply{Label: "สตูดิโอ", Text: "Ideo สตูดิโอ ยังว่างไหม"}) {
 		t.Errorf("buttons: %+v", reply.QuickReplies)
 	}
@@ -185,7 +189,7 @@ func TestSearch(t *testing.T) {
 	for range port.MaxListed + 4 {
 		many = append(many, room("A", "1", "studio", "available", 9000))
 	}
-	reply, _, _ = Search(many, port.Filters{}, today)
+	reply, _, _ = Search(many, port.Filters{}, today, professional)
 	if len(reply.Rooms) != port.MaxListed || reply.TotalRooms != port.MaxListed+4 || !strings.Contains(reply.Text, "แสดง 10 ห้องที่ราคาถูกที่สุด") {
 		t.Errorf("long list: %d shown of %d, %q", len(reply.Rooms), reply.TotalRooms, reply.Text)
 	}
@@ -195,10 +199,51 @@ func TestStatusLine(t *testing.T) {
 	soon := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
 	r := room("Ideo", "A202", "one_bedroom", "available", 12000)
 	r.AvailableFrom = &soon
-	if got := statusLine(r, today); got != "ห้อง A202 (Ideo · 1 ห้องนอน · 12,000 บาท) ว่างตั้งแต่วันที่ 1 มกราคม 2570 ค่ะ" {
+	if got := statusLine(professional, r, today); got != "ห้อง A202 (Ideo · 1 ห้องนอน · 12,000 บาท) ว่างตั้งแต่วันที่ 1 มกราคม 2570 ค่ะ" {
 		t.Errorf("free later: %q", got)
 	}
 	if got := formatBaht(123456700); got != "1,234,567" {
 		t.Errorf("baht: %q", got)
+	}
+}
+
+func TestVoices(t *testing.T) {
+	r := room("Ideo", "A202", "one_bedroom", "available", 12000)
+	soon := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+	taken := room("Ideo", "B305", "two_bedroom", "occupied", 20000)
+	taken.AvailableFrom = &soon
+	for name, tc := range map[string]struct {
+		voice       Voice
+		free, owned string
+	}{
+		"professional woman": {Voice{Female: true}, "ยังว่างอยู่ค่ะ", "มีผู้เช่าอยู่ จะว่างวันที่ 1 มกราคม 2570 ค่ะ"},
+		"professional man":   {Voice{}, "ยังว่างอยู่ครับ", "มีผู้เช่าอยู่ จะว่างวันที่ 1 มกราคม 2570 ครับ"},
+		"friendly woman":     {Voice{Friendly: true, Female: true}, "ยังว่างอยู่เลยค่ะ ✨", "ตอนนี้มีผู้เช่าอยู่ แต่จะว่างวันที่ 1 มกราคม 2570 นะคะ"},
+		"friendly man":       {Voice{Friendly: true}, "ยังว่างอยู่เลยครับ ✨", "ตอนนี้มีผู้เช่าอยู่ แต่จะว่างวันที่ 1 มกราคม 2570 นะครับ"},
+	} {
+		if got := statusLine(tc.voice, r, today); !strings.HasSuffix(got, tc.free) {
+			t.Errorf("%s: %q lacks %q", name, got, tc.free)
+		}
+		if got := statusLine(tc.voice, taken, today); !strings.HasSuffix(got, tc.owned) {
+			t.Errorf("%s: %q lacks %q", name, got, tc.owned)
+		}
+	}
+	// Every answer is worded in every voice, with its particle for a woman or a man.
+	rooms := []port.RoomInfo{r, taken, room("Ideo", "A203", "one_bedroom", "available", 12500), room("Ideo", "A204", "studio", "available", 9000), room("Sathon", "1", "studio", "available", 9000)}
+	for _, p := range entity.Personas {
+		v := VoiceOf(p)
+		if v.Friendly != p.Friendly || v.Female != p.Female {
+			t.Errorf("%s: %+v", p.Name, v)
+		}
+		for _, f := range []port.Filters{{Project: "Ideo"}, {}, {RoomNumbers: []string{"B305"}}, {RoomNumbers: []string{"999"}, Project: "Ideo"}, {Project: "Ideo", RoomType: "penthouse"}} {
+			reply, _, _ := Search(rooms, f, today, v)
+			wrong := "ครับ"
+			if !p.Female {
+				wrong = "ค่ะ"
+			}
+			if reply.Text == "" || strings.Contains(reply.Text, wrong) || strings.Contains(reply.Text, "{") || strings.Contains(reply.Text, "%") {
+				t.Errorf("%s, %+v: %q", p.Name, f, reply.Text)
+			}
+		}
 	}
 }

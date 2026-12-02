@@ -27,6 +27,8 @@ type IntentResponse struct {
 } //	@name	Intent
 
 type SettingsFields struct {
+	// Personality is the character the bot speaks as.
+	Personality  string `json:"personality" binding:"required,oneof=friendly_female friendly_male professional_female professional_male" enums:"friendly_female,friendly_male,professional_female,professional_male"`
 	GreetingText string `json:"greetingText" binding:"required,max=10000" validate:"required"`
 	OffTopicText string `json:"offTopicText" binding:"required,max=10000" validate:"required"`
 	HandoffText  string `json:"handoffText" binding:"required,max=10000" validate:"required"`
@@ -37,8 +39,23 @@ type SettingsRequest struct {
 	SettingsFields
 } //	@name	ChatbotSettingsRequest
 
+// PersonalityInfo is a character the bot can speak as, with the replies it
+// starts with.
+type PersonalityInfo struct {
+	Key          string `json:"key" binding:"required" enums:"friendly_female,friendly_male,professional_female,professional_male"`
+	Name         string `json:"name" binding:"required"`
+	ThaiName     string `json:"thaiName" binding:"required"`
+	Female       bool   `json:"female" validate:"required"`
+	Friendly     bool   `json:"friendly" validate:"required"`
+	GreetingText string `json:"greetingText" binding:"required"`
+	OffTopicText string `json:"offTopicText" binding:"required"`
+	HandoffText  string `json:"handoffText" binding:"required"`
+} //	@name	ChatbotPersonality
+
 type SettingsResponse struct {
 	SettingsFields
+	// Personalities are the characters to pick from.
+	Personalities []PersonalityInfo `json:"personalities" binding:"required"`
 	// AIProvider names the AI that reads messages; empty when none is set up,
 	// so messages can't be tested.
 	AIProvider string `json:"aiProvider" binding:"required" enums:"jev,gemini,"`
@@ -141,14 +158,25 @@ func toIntentResponses(intents []entity.Intent) []IntentResponse {
 
 func toSettingsFields(s *entity.Settings) SettingsFields {
 	return SettingsFields{
-		GreetingText: s.GreetingText, OffTopicText: s.OffTopicText,
+		Personality: string(s.Personality), GreetingText: s.GreetingText, OffTopicText: s.OffTopicText,
 		HandoffText: s.HandoffText, Knowledge: s.Knowledge,
 	}
 }
 
+func toPersonalities() []PersonalityInfo {
+	out := make([]PersonalityInfo, 0, len(entity.Personas))
+	for _, p := range entity.Personas {
+		out = append(out, PersonalityInfo{
+			Key: string(p.Key), Name: p.Name, ThaiName: p.ThaiName, Female: p.Female, Friendly: p.Friendly,
+			GreetingText: p.GreetingText, OffTopicText: p.OffTopicText, HandoffText: p.HandoffText,
+		})
+	}
+	return out
+}
+
 func (f SettingsFields) settings() entity.Settings {
 	return entity.Settings{
-		GreetingText: f.GreetingText, OffTopicText: f.OffTopicText,
+		Personality: entity.Personality(f.Personality), GreetingText: f.GreetingText, OffTopicText: f.OffTopicText,
 		HandoffText: f.HandoffText, Knowledge: f.Knowledge,
 	}
 }

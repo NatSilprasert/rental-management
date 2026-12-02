@@ -15,7 +15,7 @@ import { Bubble, ReplyView } from "./ReplyView";
 type Exchange = { message: string; result?: ChatbotTestResult; error?: string };
 
 /** A pretend chat: type as a tenant would and see what the bot answers, and why. */
-export function TestPanel({ ready, canAnswer }: { ready: boolean; canAnswer: boolean }) {
+export function TestPanel({ ready, canAnswer, botName }: { ready: boolean; canAnswer: boolean; botName: string }) {
   const { locale, t } = useI18n();
   const c = t.chatbot;
   const errorMessage = useErrorMessage();
@@ -107,7 +107,7 @@ export function TestPanel({ ready, canAnswer }: { ready: boolean; canAnswer: boo
       <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
         <div>
           <h2 className="text-base font-semibold">{c.testTitle}</h2>
-          <p className="text-xs text-muted-foreground">{c.testText}</p>
+          <p className="text-xs text-muted-foreground">{c.testAs(botName)}</p>
         </div>
         {chat.length > 0 && (
           <Button variant="ghost" size="xs" disabled={test.isPending} onClick={() => setChat([])}>

@@ -38,9 +38,9 @@ const MaxListed = 10
 // Contact is what the bot calls someone whose name it doesn't know.
 const Contact = "คุณลูกค้า"
 
-// Fill puts the names into a prepared message: {business} and {name}.
-func Fill(text, business, contact string) string {
-	return strings.NewReplacer("{business}", business, "{name}", contact).Replace(text)
+// Fill puts the names into a prepared message: {business}, {name} and {bot}.
+func Fill(text, business, contact, bot string) string {
+	return strings.NewReplacer("{business}", business, "{name}", contact, "{bot}", bot).Replace(text)
 }
 
 // Path is how the bot came to its reply.
@@ -129,6 +129,7 @@ type AnswerInput struct {
 	Knowledge string
 	Customs   []entity.Intent // the owner's own answers, as further facts
 	Rooms     []RoomInfo
+	Persona   entity.Persona // who is answering
 }
 
 // Answer is Gemini's reply.

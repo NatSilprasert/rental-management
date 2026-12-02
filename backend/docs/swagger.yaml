@@ -7,6 +7,39 @@ definitions:
     required:
     - uploadId
     type: object
+  ChatbotPersonality:
+    properties:
+      female:
+        type: boolean
+      friendly:
+        type: boolean
+      greetingText:
+        type: string
+      handoffText:
+        type: string
+      key:
+        enum:
+        - friendly_female
+        - friendly_male
+        - professional_female
+        - professional_male
+        type: string
+      name:
+        type: string
+      offTopicText:
+        type: string
+      thaiName:
+        type: string
+    required:
+    - female
+    - friendly
+    - greetingText
+    - handoffText
+    - key
+    - name
+    - offTopicText
+    - thaiName
+    type: object
   ChatbotPick:
     properties:
       confidence:
@@ -127,6 +160,19 @@ definitions:
       offTopicText:
         maxLength: 10000
         type: string
+      personalities:
+        description: Personalities are the characters to pick from.
+        items:
+          $ref: '#/definitions/ChatbotPersonality'
+        type: array
+      personality:
+        description: Personality is the character the bot speaks as.
+        enum:
+        - friendly_female
+        - friendly_male
+        - professional_female
+        - professional_male
+        type: string
     required:
     - aiProvider
     - canAnswer
@@ -134,6 +180,8 @@ definitions:
     - handoffText
     - knowledge
     - offTopicText
+    - personalities
+    - personality
     type: object
   ChatbotSettingsRequest:
     properties:
@@ -149,11 +197,20 @@ definitions:
       offTopicText:
         maxLength: 10000
         type: string
+      personality:
+        description: Personality is the character the bot speaks as.
+        enum:
+        - friendly_female
+        - friendly_male
+        - professional_female
+        - professional_male
+        type: string
     required:
     - greetingText
     - handoffText
     - knowledge
     - offTopicText
+    - personality
     type: object
   ChatbotTestRequest:
     properties:
