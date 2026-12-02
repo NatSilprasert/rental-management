@@ -19,54 +19,6 @@ func ptr[T any](v T) *T { return &v }
 
 func baht(b int64) *int64 { return ptr(b * 100) }
 
-func TestReadFilters(t *testing.T) {
-	rooms := []port.RoomInfo{{Number: "A202"}, {Number: "301"}, {Number: "5"}, {Number: "1201"}}
-	type want struct {
-		numbers            []string
-		kind               string
-		bedrooms           *int
-		size               *float64
-		floorMin, floorMax *int
-		rentMin, rentMax   *int64
-		rentAbout          *int64
-	}
-	for message, w := range map[string]want{
-		"ไอดีโอ 1 นอน 12,000 ยังว่างมั้ยคะ":       {bedrooms: ptr(1), rentMin: baht(10800), rentMax: baht(13200), rentAbout: baht(12000)},
-		"สตูดิโอที่สาทร ชั้น 20 กว่าๆ ยังอยู่ไหม": {kind: "studio", floorMin: ptr(20), floorMax: ptr(29)},
-		"ideo 28 ตร.ม. ยังว่างไหม":                {size: ptr(28.0)},
-		"a202 ว่างไหม":          {numbers: []string{"A202"}},
-		"A202ว่างไหมคะ":         {numbers: []string{"A202"}},
-		"ห้อง 301 ราคาเท่าไหร่": {numbers: []string{"301"}},
-		"ห้อง 5 ว่างไหม":        {numbers: []string{"5"}},
-		"ห้อง 1 นอน":            {bedrooms: ptr(1)}, // a count, not room 1
-		"ห้อง 1201 ว่างไหม":     {numbers: []string{"1201"}},
-		"1201 ยังอยู่ไหม":       {numbers: []string{"1201"}}, // a room, not a rent
-		"งบ 9000":               {rentMax: baht(9000)},
-		"ไม่เกิน 9 พัน":         {rentMax: baht(9000)},
-		"งบหมื่นนึง":            {rentMax: baht(10000)},
-		"หมื่นสองยังว่างไหม":    {rentMin: baht(10800), rentMax: baht(13200), rentAbout: baht(12000)},
-		"ห้องสองหมื่น":          {rentMin: baht(18000), rentMax: baht(22000), rentAbout: baht(20000)},
-		"ห้อง 8-10k":            {rentMin: baht(8000), rentMax: baht(10000)},
-		"8,000 - 12,000 บาท":    {rentMin: baht(8000), rentMax: baht(12000)},
-		"ตั้งแต่ 15000":         {rentMin: baht(15000)},
-		"2 ห้องนอน ชั้น 12":     {bedrooms: ptr(2), floorMin: ptr(12), floorMax: ptr(12)},
-		"ชั้น 10 ขึ้นไป":        {floorMin: ptr(10)},
-		"เพนต์เฮาส์ 3 ห้องนอน":  {kind: "penthouse", bedrooms: ptr(3)},
-		"มีห้องว่างไหม":         {},
-		"ห้อง 12 ตร.ม. ชั้น 3":  {size: ptr(12.0), floorMin: ptr(3), floorMax: ptr(3)}, // small numbers aren't rents
-	} {
-		f := ReadFilters(message, rooms, today)
-		eq := func(a, b *int64) bool { return (a == nil) == (b == nil) && (a == nil || *a == *b) }
-		eqi := func(a, b *int) bool { return (a == nil) == (b == nil) && (a == nil || *a == *b) }
-		eqf := func(a, b *float64) bool { return (a == nil) == (b == nil) && (a == nil || *a == *b) }
-		if !slices.Equal(f.RoomNumbers, w.numbers) || f.RoomType != w.kind || !eqi(f.Bedrooms, w.bedrooms) || !eqf(f.SizeSqm, w.size) ||
-			!eqi(f.FloorMin, w.floorMin) || !eqi(f.FloorMax, w.floorMax) || !eq(f.RentMin, w.rentMin) || !eq(f.RentMax, w.rentMax) || !eq(f.RentAbout, w.rentAbout) {
-			t.Errorf("%q: got numbers %v kind %q bedrooms %v size %v floor %v-%v rent %v-%v", message,
-				f.RoomNumbers, f.RoomType, deref(f.Bedrooms), deref(f.SizeSqm), deref(f.FloorMin), deref(f.FloorMax), deref(f.RentMin), deref(f.RentMax))
-		}
-	}
-}
-
 func deref[T any](p *T) any {
 	if p == nil {
 		return nil
@@ -180,9 +132,6 @@ func TestSearch(t *testing.T) {
 	if reply.QuickReplies[0] != (port.QuickReply{Label: "สตูดิโอ", Text: "Ideo สตูดิโอ ยังว่างไหม"}) {
 		t.Errorf("buttons: %+v", reply.QuickReplies)
 	}
-	if f := ReadFilters(reply.QuickReplies[1].Text, rooms, time.Now()); f.Bedrooms == nil || *f.Bedrooms != 1 {
-		t.Errorf("a button's message should read as its kind: %+v", f)
-	}
 
 	// A long list is cut to what a reply holds.
 	var many []port.RoomInfo
@@ -231,8 +180,8 @@ func TestVoices(t *testing.T) {
 	// Every answer is worded in every voice, with its particle for a woman or a man.
 	rooms := []port.RoomInfo{r, taken, room("Ideo", "A203", "one_bedroom", "available", 12500), room("Ideo", "A204", "studio", "available", 9000), room("Sathon", "1", "studio", "available", 9000)}
 	for _, p := range entity.Personas {
-		v := VoiceOf(p)
-		if v.Friendly != p.Friendly || v.Female != p.Female {
+		v := VoiceOf(p, "th")
+		if v.Friendly != p.Friendly || v.Female != p.Female || v.English {
 			t.Errorf("%s: %+v", p.Name, v)
 		}
 		for _, f := range []port.Filters{{Project: "Ideo"}, {}, {RoomNumbers: []string{"B305"}}, {RoomNumbers: []string{"999"}, Project: "Ideo"}, {Project: "Ideo", RoomType: "penthouse"}} {
@@ -264,7 +213,59 @@ func TestMoveIn(t *testing.T) {
 	if closed := Close(professional, reply, &jan); !strings.HasSuffix(closed.Text, "สนใจนัดเข้าชมห้องไหมคะ") {
 		t.Errorf("close: %q", closed.Text)
 	}
-	if f := ReadFilters("จะเข้าอยู่ 1 ม.ค. 70 งบ 12000", nil, today); f.MoveIn == nil || !f.MoveIn.Equal(jan) || f.RentMax == nil || *f.RentMax != 1200000 {
-		t.Errorf("read: %+v", f)
+}
+
+func TestOthers(t *testing.T) {
+	room := func(project, address, number string, status string) port.RoomInfo {
+		return port.RoomInfo{ID: uuid.New(), ProjectName: project, Address: address, Number: number, Type: "studio", Status: status, Rent: ptr[int64](900000)}
+	}
+	rooms := []port.RoomInfo{
+		room("สาทร สกาย", "ถนนสาทรใต้ แขวงยานนาวา เขตสาทร", "1", "available"),
+		room("ริเวอร์วิว", "ถนนพระรามที่ 3 แขวงบางโพงพาง เขตยานนาวา", "2", "available"),
+		room("สาทร พลาซ่า", "ถนนนราธิวาส แขวงยานนาวา เขตสาทร", "3", "available"),
+		room("อโศก", "ถนนอโศก เขตวัฒนา", "4", "available"),
+	}
+	// Projects in the same district come first, the project talked about never.
+	reply := Others(professional, rooms, "สาทร สกาย", nil)
+	if len(reply.Rooms) != 1 || reply.Rooms[0].Number != "3" || !strings.Contains(reply.Text, "ใกล้เคียง") {
+		t.Errorf("near: %+v", reply)
+	}
+	// With none near, every other project's free rooms.
+	reply = Others(professional, rooms, "อโศก", nil)
+	if len(reply.Rooms) != 3 || strings.Contains(reply.Text, "ใกล้เคียง") {
+		t.Errorf("any: %+v", reply)
+	}
+	// None free elsewhere.
+	if reply = Others(professional, rooms[:1], "สาทร สกาย", nil); len(reply.Rooms) != 0 || !strings.Contains(reply.Text, "ยังไม่มีห้องว่าง") {
+		t.Errorf("none: %+v", reply)
+	}
+}
+
+func TestEnglish(t *testing.T) {
+	soon := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+	r := room("Ideo", "A202", "one_bedroom", "available", 12000)
+	taken := room("Ideo", "B305", "two_bedroom", "occupied", 20000)
+	taken.AvailableFrom = &soon
+	en := VoiceOf(entity.Personas[0], "en")
+	if !en.English || VoiceOf(entity.Personas[0], "th").English || VoiceOf(entity.Personas[0], "").English {
+		t.Fatal("English is for any language but Thai")
+	}
+	if got := statusLine(en, r, today); got != "Room A202 (Ideo · 1 bedroom · 12,000 THB) is available." {
+		t.Errorf("free: %q", got)
+	}
+	if got := statusLine(en, taken, today); got != "Room B305 (Ideo · 2 bedrooms · 20,000 THB) is rented out until 1 Jan 2027." {
+		t.Errorf("taken: %q", got)
+	}
+	// No Thai in any answer.
+	rooms := []port.RoomInfo{r, taken, room("Ideo", "A204", "studio", "available", 9000), room("Sathon", "1", "studio", "available", 9000)}
+	for _, f := range []port.Filters{{Project: "Ideo"}, {}, {RoomNumbers: []string{"B305"}}, {RoomNumbers: []string{"999"}, Project: "Ideo"}, {Project: "Ideo", RoomType: "penthouse"}, {Project: "Ideo", MoveIn: &soon}} {
+		reply, _, _ := Search(rooms, f, today, en)
+		reply = Close(en, reply, f.MoveIn)
+		for _, c := range reply.Text {
+			if c >= 0x0E00 && c <= 0x0E7F {
+				t.Errorf("%+v: Thai in %q", f, reply.Text)
+				break
+			}
+		}
 	}
 }

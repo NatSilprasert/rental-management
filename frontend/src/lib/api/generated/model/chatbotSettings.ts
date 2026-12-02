@@ -6,17 +6,14 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ChatbotPersonality } from './chatbotPersonality';
-import type { ChatbotSettingsAiProvider } from './chatbotSettingsAiProvider';
 import type { ChatbotSettingsPersonality } from './chatbotSettingsPersonality';
 
 export interface ChatbotSettings {
   /**
-     * AIProvider names the AI that reads messages; empty when none is set up,
-     * so messages can't be tested.
+     * AIModel is the model that reads and answers messages; empty when none
+     * is set up, so messages can't be tested.
      */
-  aiProvider: ChatbotSettingsAiProvider;
-  /** CanAnswer is whether Gemini is set up to answer other questions. */
-  canAnswer: boolean;
+  aiModel: string;
   /** @maxLength 10000 */
   goodbyeText: string;
   /** @maxLength 10000 */

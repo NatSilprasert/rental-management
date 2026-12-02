@@ -216,7 +216,7 @@ func (h *Handler) Test(c *gin.Context) {
 
 func (h *Handler) settings(s *entity.Settings) SettingsResponse {
 	caps := h.svc.Capabilities()
-	return SettingsResponse{SettingsFields: toSettingsFields(s), Personalities: toPersonalities(), AIProvider: caps.Understander, CanAnswer: caps.Answerer}
+	return SettingsResponse{SettingsFields: toSettingsFields(s), Personalities: toPersonalities(), AIModel: caps.AI}
 }
 
 func intentID(c *gin.Context) (uuid.UUID, bool) {

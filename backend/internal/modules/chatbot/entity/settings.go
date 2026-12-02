@@ -11,10 +11,6 @@ import (
 
 const MaxKnowledge = 5000
 
-// ConfidenceThreshold is how sure the AI must be before the bot acts on what
-// it understood. It's the same for every workspace; owners don't set it.
-const ConfidenceThreshold = 0.8
-
 // Settings are one workspace's chatbot settings. All have working defaults.
 type Settings struct {
 	WorkspaceID uuid.UUID

@@ -42,16 +42,21 @@ Photos go straight from the browser to the bucket: the API hands out a 10-minute
 
 ### Chatbot
 
-The bot answers tenants without any setup. One AI call reads each message (Jev, or Gemini as the alternative) and the code picks the path:
+The bot answers tenants without any setup. **Gemini decides, the code does it.** One Gemini call reads each message with the chat before it (the last 12 messages) and answers with a plan, as JSON: what to do, and what to say. It's told of the rooms only as projects (where, kinds of room, how many are free, rent and deposit ranges, room numbers, facilities); when it needs a room's details to answer ("how much is the deposit on 3001?") it asks, and is called a second time with just those rooms. About 2,000 input tokens a message, whatever the number of rooms.
 
-1. a **custom reply** the owner wrote, sent exactly as written
-2. a **question about a room**, such as an agent asking whether "the 1-bedroom at Ideo for 12,000" is still free: the AI picks the project, the code reads the room number, kind, size, floor and rent from the message, finds the rooms that fit (or the nearest), and answers with each room's real status and LINE Flex cards, with no Gemini
-3. any other question about renting, or a message the AI is unsure of, answered in plain text by **Gemini** from the rooms, the owner's custom replies and a free-text "information about your business"; if the facts don't hold the answer, a person is asked to reply
-4. anything else is declined politely
+What it can plan, and what the code then does:
 
-The bot speaks as one of four characters the owner picks (Alice and Ben are friendly, Emma and Daniel professional; a woman says ค่ะ, a man ครับ). A character sets its name, its tone and wording in the answers about rooms and Gemini's answers, and the starting greeting, off-topic, handoff and goodbye replies, which the owner can rewrite. Haggling and asking for a person always go to staff; where a project is comes with a map pin, a room's photos are sent on request, a move-in date counts rooms that free up by then, a room question that asks something else too gets the cards and a Gemini answer, and a message in English is answered in English. The characters themselves are fixed, in `chatbot/entity/persona.go`.
+| Action | When | The code |
+|---|---|---|
+| `rooms` | is a room free, find rooms, see a room, other projects | searches the rooms (nearest if nothing fits), writes each room's status itself and sends LINE Flex cards, then adds what Gemini said about anything else asked, or a push for a viewing |
+| `reply` | a question answered in words | sends Gemini's answer, unless it holds a figure that's in none of the facts |
+| `photos`, `location` | more photos, where it is | sends the room's photos, or the project's address and map pin |
+| `custom` | matches a reply the owner wrote | sends it exactly as written |
+| `greeting`, `off_topic`, `goodbye`, `handoff` | | sends the character's fixed reply; haggling and asking for a person always go to staff |
 
-Reading messages needs `JEV_API_KEY` (preferred when both are set) or `GEMINI_API_KEY`; step 3 needs `GEMINI_API_KEY`. `CHATBOT_CLASSIFIER=jev|gemini` picks the reader explicitly. Without keys everything but the Chatbot page's test chat works. Messages and room details are sent to those providers; Gemini's free tier may use them for training, so turn billing on before real tenant messages go there. Room "details" can be quoted to customers, so keep private notes out of them.
+The bot speaks as one of four characters the owner picks (Alice and Ben are friendly, Emma and Daniel professional; a woman says ค่ะ, a man ครับ). A character sets its name and tone, and the greeting, off-topic, handoff and goodbye replies, which the owner can rewrite. Someone writing in English gets English: the code's sentences have English versions, and Gemini writes in the customer's language. The characters themselves are fixed, in `chatbot/entity/persona.go`; the prompt is in `chatbot/adapter/planner/prompt.go`.
+
+Answering needs `GEMINI_API_KEY` (`GEMINI_MODEL` picks the model). Without it everything but the Chatbot page's test chat works. Messages and room details are sent to Gemini; its free tier may use them for training, so turn billing on before real tenant messages go there. Room "details" can be quoted to customers, so keep private notes out of them.
 
 ## Everyday commands
 

@@ -7,20 +7,18 @@
  */
 
 /**
- * Reason says why, when it isn't obvious from the path.
+ * Reason says why it handed over or fell back.
  */
 export type ChatbotTestResultReason = typeof ChatbotTestResultReason[keyof typeof ChatbotTestResultReason];
 
 
 export const ChatbotTestResultReason = {
-  unsure: 'unsure',
-  no_answerer: 'no_answerer',
-  answer_fails: 'answer_fails',
-  no_answer: 'no_answer',
-  made_up: 'made_up',
-  room_not_found: 'room_not_found',
   negotiate: 'negotiate',
   asked_person: 'asked_person',
+  no_answer: 'no_answer',
+  made_up: 'made_up',
+  ai_fails: 'ai_fails',
+  room_not_found: 'room_not_found',
   no_photos: 'no_photos',
   no_location: 'no_location',
   '': '',

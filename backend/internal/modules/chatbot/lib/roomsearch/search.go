@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"rental-management/backend/internal/modules/chatbot/entity"
 	"rental-management/backend/internal/modules/chatbot/port"
 )
 
@@ -42,7 +41,7 @@ const (
 func Search(rooms []port.RoomInfo, f port.Filters, today time.Time, v Voice) (port.Reply, []string, port.Reason) {
 	reply, relaxed, reason := search(rooms, f, today, v)
 	if f.MoveIn != nil && len(f.RoomNumbers) == 0 && len(reply.Rooms) > 0 {
-		reply.Text = "สำหรับเข้าอยู่วันที่ " + entity.ThaiDate(*f.MoveIn) + "\n" + reply.Text
+		reply.Text = v.pick("สำหรับเข้าอยู่วันที่ ", "For moving in on ") + v.date(*f.MoveIn) + "\n" + reply.Text
 	}
 	return reply, relaxed, reason
 }
@@ -72,7 +71,7 @@ func search(rooms []port.RoomInfo, f port.Filters, today time.Time, v Voice) (po
 		project = projects[0]
 	}
 	if project == "" && !f.Any() && len(projects) > 1 {
-		return whichProject(v, forRent, projects, "%s ยังว่างไหม"), nil, port.ReasonNone // 8
+		return whichProject(v, forRent, projects, v.pick("%s ยังว่างไหม", "Any rooms free at %s?")), nil, port.ReasonNone // 8
 	}
 	scope := slices.DeleteFunc(forRent, func(r port.RoomInfo) bool { return project != "" && r.ProjectName != project })
 	if len(scope) == 0 {
@@ -94,7 +93,7 @@ func search(rooms []port.RoomInfo, f port.Filters, today time.Time, v Voice) (po
 		relaxed = append(relaxed, drop)
 		found = fits(relaxed)
 	}
-	about := describe(project, f)
+	about := describe(v, project, f)
 	switch {
 	case len(found) == 0:
 		return port.Reply{Text: nothingFree(v, project, scope, today)}, relaxed, port.ReasonNone // 9
@@ -131,7 +130,7 @@ func search(rooms []port.RoomInfo, f port.Filters, today time.Time, v Voice) (po
 		}
 		reply := roomsReply(text, free)
 		if f.RoomType == "" && f.Bedrooms == nil {
-			reply.QuickReplies = kindButtons(project, free)
+			reply.QuickReplies = kindButtons(v, project, free)
 		}
 		return reply, nil, port.ReasonNone // 4
 	}
@@ -164,7 +163,7 @@ func byNumber(v Voice, rooms []port.RoomInfo, f port.Filters, today time.Time) (
 
 	in := ""
 	if f.Project != "" {
-		in = " ใน " + f.Project
+		in = v.pick(" ใน ", " at ") + f.Project
 	}
 	text := v.say(phNotFound, strings.Join(f.RoomNumbers, ", "), in) // 7
 	if f.Project == "" {

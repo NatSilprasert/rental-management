@@ -73,16 +73,6 @@ definitions:
     - offTopicText
     - thaiName
     type: object
-  ChatbotPick:
-    properties:
-      confidence:
-        type: number
-      value:
-        type: string
-    required:
-    - confidence
-    - value
-    type: object
   ChatbotQuickReply:
     properties:
       label:
@@ -181,18 +171,11 @@ definitions:
     type: object
   ChatbotSettings:
     properties:
-      aiProvider:
+      aiModel:
         description: |-
-          AIProvider names the AI that reads messages; empty when none is set up,
-          so messages can't be tested.
-        enum:
-        - jev
-        - gemini
-        - ""
+          AIModel is the model that reads and answers messages; empty when none
+          is set up, so messages can't be tested.
         type: string
-      canAnswer:
-        description: CanAnswer is whether Gemini is set up to answer other questions.
-        type: boolean
       goodbyeText:
         maxLength: 10000
         type: string
@@ -222,8 +205,7 @@ definitions:
         - professional_male
         type: string
     required:
-    - aiProvider
-    - canAnswer
+    - aiModel
     - goodbyeText
     - greetingText
     - handoffText
@@ -285,23 +267,28 @@ definitions:
     type: object
   ChatbotTestResult:
     properties:
-      also:
-        allOf:
-        - $ref: '#/definitions/ChatbotPick'
-        description: Also is "yes" when a room question asks something else too.
-      answerModel:
-        description: AnswerModel is Gemini's model, when it was asked.
+      action:
+        description: 'Action is what the bot did: the AI''s pick, or handoff when
+          it couldn''t.'
+        enum:
+        - rooms
+        - reply
+        - photos
+        - location
+        - custom
+        - greeting
+        - off_topic
+        - goodbye
+        - handoff
         type: string
-      custom:
-        allOf:
-        - $ref: '#/definitions/ChatbotPick'
-        description: What the AI made of the message.
       customName:
-        description: CustomName is the custom reply used, for path custom.
+        description: CustomName is the owner's reply used, for action custom.
         type: string
       filterBedrooms:
         type: integer
         x-nullable: true
+      filterExceptProject:
+        type: string
       filterFloorMax:
         type: integer
         x-nullable: true
@@ -309,14 +296,12 @@ definitions:
         type: integer
         x-nullable: true
       filterMoveIn:
-        description: FilterMoveIn is when they want to move in.
         format: date
         type: string
         x-nullable: true
       filterProject:
-        description: |-
-          What a room search looked for, for path search: the project the AI
-          picked and what the code read from the message. Rent is in satang.
+        description: What the AI looked for, for rooms, photos and location. Rent
+          is in satang.
         type: string
       filterRelaxed:
         description: FilterRelaxed are the conditions dropped to find the nearest
@@ -330,8 +315,6 @@ definitions:
           type: string
         type: array
       filterRentAbout:
-        description: FilterRentAbout is a price given, which rooms at exactly are
-          preferred.
         type: integer
         x-nullable: true
       filterRentMax:
@@ -354,50 +337,49 @@ definitions:
           FlexJSON is the LINE message that would carry the room cards; empty when
           there are none. Paste it into LINE's Flex Message Simulator to see it.
         type: string
+      inputTokens:
+        type: integer
+      lang:
+        description: Lang is the language the AI says the customer wrote in.
+        type: string
       latencyMs:
         type: integer
       model:
         type: string
-      path:
-        description: Path is how the bot came to its reply.
-        enum:
-        - custom
-        - greeting
-        - search
-        - ai_answer
-        - off_topic
-        - handoff
-        - goodbye
-        - location
-        - photos
+      needRooms:
+        description: NeedRooms are the rooms whose details the AI asked for.
+        items:
+          type: string
+        type: array
+      outputTokens:
+        type: integer
+      planAction:
+        description: PlanAction is what the AI picked, on its last round.
         type: string
-      project:
-        $ref: '#/definitions/ChatbotPick'
       reason:
-        description: Reason says why, when it isn't obvious from the path.
+        description: Reason says why it handed over or fell back.
         enum:
-        - unsure
-        - no_answerer
-        - answer_fails
-        - no_answer
-        - made_up
-        - room_not_found
         - negotiate
         - asked_person
+        - no_answer
+        - made_up
+        - ai_fails
+        - room_not_found
         - no_photos
         - no_location
         - ""
         type: string
       reply:
         $ref: '#/definitions/ChatbotReply'
-      route:
-        $ref: '#/definitions/ChatbotPick'
+      rounds:
+        description: 'Rounds is how many times the AI was asked: 2 when it needed
+          rooms'' details.'
+        type: integer
     required:
-    - also
-    - answerModel
-    - custom
+    - action
     - customName
     - filterBedrooms
+    - filterExceptProject
     - filterFloorMax
     - filterFloorMin
     - filterMoveIn
@@ -410,13 +392,16 @@ definitions:
     - filterRooms
     - filterSizeSqm
     - flexJson
+    - inputTokens
+    - lang
     - latencyMs
     - model
-    - path
-    - project
+    - needRooms
+    - outputTokens
+    - planAction
     - reason
     - reply
-    - route
+    - rounds
     type: object
   CompleteOnboardingRequest:
     properties:

@@ -10,10 +10,9 @@ import (
 	"rental-management/backend/internal/modules/chatbot/entity"
 )
 
-// Capabilities say which AI services are set up.
+// Capabilities say whether the AI is set up.
 type Capabilities struct {
-	Understander string // "jev" or "gemini"; empty when messages can't be read
-	Answerer     bool   // whether Gemini can answer other questions
+	AI string // the model that reads and answers messages; empty when there's none
 }
 
 // UseCase is the inbound port. Every call is scoped to one workspace.
@@ -45,40 +44,43 @@ func Fill(text, business, contact, bot string) string {
 	return strings.NewReplacer("{business}", business, "{name}", contact, "{bot}", bot).Replace(text)
 }
 
-// Path is how the bot came to its reply.
-type Path string
+// Action is what the bot does with a message. The AI picks it; the code does it.
+type Action string
 
 const (
-	PathCustom   Path = "custom"    // the owner's own reply to a question they set
-	PathGreeting Path = "greeting"  // hello or thanks
-	PathSearch   Path = "search"    // rooms found in the database, shown as cards
-	PathAnswer   Path = "ai_answer" // Gemini answered from the facts it was given
-	PathOffTopic Path = "off_topic" // declined: nothing to do with renting
-	PathHandoff  Path = "handoff"   // the bot can't answer; a person should
-	PathGoodbye  Path = "goodbye"   // the customer ended the chat
-	PathLocation Path = "location"  // where a project is, with a map pin
-	PathPhotos   Path = "photos"    // a room's photos
+	ActionRooms    Action = "rooms"     // show rooms as cards: whether they're free, or which fit
+	ActionReply    Action = "reply"     // answer in words, from the facts
+	ActionPhotos   Action = "photos"    // send a room's photos
+	ActionLocation Action = "location"  // send where a project is, with a map pin
+	ActionCustom   Action = "custom"    // send a reply the owner wrote
+	ActionGreeting Action = "greeting"  // the greeting, at the start of a chat
+	ActionOffTopic Action = "off_topic" // decline: nothing to do with renting
+	ActionGoodbye  Action = "goodbye"   // the customer ends the chat
+	ActionHandoff  Action = "handoff"   // a person should answer
 )
 
-// Reason says why a message took the path it did, where that isn't obvious.
+// Actions are every action, in the order the AI is told of them.
+var Actions = []Action{ActionRooms, ActionReply, ActionPhotos, ActionLocation, ActionCustom, ActionGreeting, ActionOffTopic, ActionGoodbye, ActionHandoff}
+
+// Reason says why the bot handed a message to a person, or fell back.
 type Reason string
 
 const (
 	ReasonNone        Reason = ""
-	ReasonUnsure      Reason = "unsure"         // the AI wasn't sure enough, so Gemini was asked
-	ReasonNoAnswerer  Reason = "no_answerer"    // there's no Gemini to ask
-	ReasonAnswerFails Reason = "answer_fails"   // Gemini couldn't be reached
-	ReasonNoAnswer    Reason = "no_answer"      // the facts don't hold the answer
-	ReasonMadeUp      Reason = "made_up"        // the answer had a figure not in the facts
-	ReasonNotFound    Reason = "room_not_found" // the room asked about isn't known; a person should check
 	ReasonNegotiate   Reason = "negotiate"      // prices are agreed by a person
 	ReasonAskedPerson Reason = "asked_person"   // the customer asked for a person
-	ReasonNoPhotos    Reason = "no_photos"      // the room has no more photos to send
+	ReasonNoAnswer    Reason = "no_answer"      // the facts don't hold the answer
+	ReasonMadeUp      Reason = "made_up"        // the answer had a figure not in the facts
+	ReasonAIFails     Reason = "ai_fails"       // the AI couldn't be reached
+	ReasonNotFound    Reason = "room_not_found" // the room asked about isn't known; a person should check
+	ReasonNoPhotos    Reason = "no_photos"      // the room has no photos to send
 	ReasonNoLocation  Reason = "no_location"    // the project has no address or map pin
 )
 
-// Filters are what a room search looked for: the project the AI picked, and
-// what the code read from the message.
+// HandoffReasons are the reasons the AI may give for handing over.
+var HandoffReasons = []Reason{ReasonNegotiate, ReasonAskedPerson, ReasonNoAnswer}
+
+// Filters are what a room search looks for, as the AI read them.
 type Filters struct {
 	Project     string
 	RoomNumbers []string
@@ -92,6 +94,8 @@ type Filters struct {
 	// RentAbout is a price someone gave: rooms near it fit, and rooms at it
 	// exactly are preferred.
 	RentAbout *int64
+	// ExceptProject is a project already talked about, when others are wanted.
+	ExceptProject string
 	// MoveIn is when they want to move in: rooms free by then count as free.
 	MoveIn *time.Time
 	// Relaxed are the conditions dropped to find the nearest rooms, when
@@ -101,7 +105,7 @@ type Filters struct {
 
 // Any is whether the message described the room: its kind, size, floor or rent.
 func (f Filters) Any() bool {
-	return f.RoomType != "" || f.Bedrooms != nil || f.SizeSqm != nil || f.FloorMin != nil || f.FloorMax != nil || f.RentMin != nil || f.RentMax != nil
+	return f.RoomType != "" || f.Bedrooms != nil || f.SizeSqm != nil || f.FloorMin != nil || f.FloorMax != nil || f.RentMin != nil || f.RentMax != nil || f.RentAbout != nil
 }
 
 // Reply is what the bot would send.
@@ -134,15 +138,18 @@ type QuickReply struct {
 
 // Outcome is what the bot would do with a message, and why.
 type Outcome struct {
-	Path          Path
-	Reason        Reason
-	Understanding Understanding
-	CustomName    string  // the custom reply used, for PathCustom
-	Filters       Filters // for PathSearch
-	Reply         Reply
-	// AnswerModel is Gemini's model, when it was asked.
-	AnswerModel string
-	Latency     time.Duration
+	// Action is what the bot did: the AI's pick, or handoff when it couldn't.
+	Action       Action
+	Reason       Reason
+	Plan         Plan   // what the AI decided, on its last round
+	Rounds       int    // AI calls made: 2 when it asked for rooms' details
+	CustomName   string // the owner's reply used, for ActionCustom
+	Filters      Filters
+	Reply        Reply
+	Model        string
+	InputTokens  int // over every round
+	OutputTokens int
+	Latency      time.Duration
 }
 
 // Turn is one message earlier in the conversation.
@@ -153,40 +160,3 @@ type Turn struct {
 
 // MaxHistory is how many earlier messages the bot remembers.
 const MaxHistory = 12
-
-// Transcript writes earlier turns as lines, for an AI to read.
-func Transcript(history []Turn) string {
-	var b strings.Builder
-	for _, t := range history {
-		who := "บอท"
-		if t.FromTenant {
-			who = "ลูกค้า"
-		}
-		b.WriteString(who + ": " + t.Text + "\n")
-	}
-	return b.String()
-}
-
-// AnswerInput is what Gemini is asked to answer from.
-type AnswerInput struct {
-	Message string
-	History []Turn   // what was said before, oldest first
-	Focus   []string // the rooms last talked about, by number
-	// Shown is what the bot already says about the rooms, when Gemini answers
-	// the rest of a message.
-	Shown     string
-	Business  string
-	Knowledge string
-	Customs   []entity.Intent // the owner's own answers, as further facts
-	Rooms     []RoomInfo
-	Persona   entity.Persona // who is answering
-}
-
-// Answer is Gemini's reply.
-type Answer struct {
-	// Answerable is false when the facts don't hold the answer.
-	Answerable bool
-	OffTopic   bool
-	Text       string
-	Model      string
-}

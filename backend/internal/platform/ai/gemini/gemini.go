@@ -48,6 +48,9 @@ func New(ctx context.Context, cfg Config) (*Client, error) {
 	return &Client{client: client, model: cfg.Model, sleep: sleep}, nil
 }
 
+// Model is the model the client asks.
+func (c *Client) Model() string { return c.model }
+
 // Thinking is how much the model reasons before answering. More is slower and
 // costs more tokens.
 type Thinking string

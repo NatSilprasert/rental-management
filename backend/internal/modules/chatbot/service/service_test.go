@@ -33,38 +33,33 @@ func (r *rooms) AllRooms(context.Context, uuid.UUID) ([]port.RoomInfo, error) {
 	return slices.Clone(r.listed), nil
 }
 
-// understander answers with whatever the test sets, and records what it was given.
-type understander struct {
-	got   port.Understanding
+// planner answers each round with the next plan the test set, and records
+// what it was asked.
+type planner struct {
+	plans []port.Plan
 	err   error
-	asked port.UnderstandInput
+	asked []port.PlanInput
 }
 
-func (u *understander) Understand(_ context.Context, in port.UnderstandInput) (port.Understanding, error) {
-	u.asked = in
-	return u.got, u.err
-}
-
-type answerer struct {
-	got   port.Answer
-	err   error
-	calls int
-	asked port.AnswerInput
-}
-
-func (a *answerer) Answer(_ context.Context, in port.AnswerInput) (port.Answer, error) {
-	a.calls++
-	a.asked = in
-	return a.got, a.err
+func (p *planner) Plan(_ context.Context, in port.PlanInput) (port.Plan, error) {
+	p.asked = append(p.asked, in)
+	if p.err != nil {
+		return port.Plan{}, p.err
+	}
+	plan := p.plans[0]
+	if len(p.plans) > 1 {
+		p.plans = p.plans[1:]
+	}
+	plan.Model, plan.InputTokens, plan.OutputTokens = "gemini-test", 2000, 80
+	return plan, nil
 }
 
 type fixture struct {
-	db           *gorm.DB
-	svc          *service.Service
-	a, b         uuid.UUID
-	rooms        *rooms
-	understander *understander
-	answerer     *answerer
+	db      *gorm.DB
+	svc     *service.Service
+	a, b    uuid.UUID
+	rooms   *rooms
+	planner *planner
 }
 
 func setup(t *testing.T) fixture {
@@ -85,8 +80,8 @@ func setup(t *testing.T) fixture {
 		}
 		ids = append(ids, m.WorkspaceID)
 	}
-	f := fixture{db: db, a: ids[0], b: ids[1], rooms: &rooms{}, understander: &understander{}, answerer: &answerer{}}
-	f.svc = service.New(chatbotpg.NewRepository(db), f.rooms, database.NewTxManager(db), f.understander, "jev", f.answerer)
+	f := fixture{db: db, a: ids[0], b: ids[1], rooms: &rooms{}, planner: &planner{}}
+	f.svc = service.New(chatbotpg.NewRepository(db), f.rooms, database.NewTxManager(db), f.planner, "gemini-test")
 	return f
 }
 
@@ -241,11 +236,18 @@ var (
 	taken     = port.RoomInfo{ID: uuid.New(), ProjectName: "อโศก การ์เด้น", Number: "712", Type: "studio", Status: "occupied", Rent: ptr[int64](900000)}
 )
 
-func pick(value string, confidence float64) port.Pick {
-	return port.Pick{Value: value, Confidence: confidence}
+// respond answers a message as if the AI decided the plans given, one a round.
+func (f fixture) respond(t *testing.T, message string, plans ...port.Plan) *port.Outcome {
+	t.Helper()
+	f.planner.plans, f.planner.asked, f.planner.err = plans, nil, nil
+	got, err := f.svc.Respond(context.Background(), f.a, "หอสุขใจ", message, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return got
 }
 
-func TestRespond(t *testing.T) {
+func TestRespondWithFixedReplies(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
 	f.rooms.listed = []port.RoomInfo{studio, penthouse, asok, taken}
@@ -258,295 +260,197 @@ func TestRespond(t *testing.T) {
 	if _, err := f.svc.CreateIntent(ctx, f.a, off); err != nil {
 		t.Fatal(err)
 	}
-	respond := func(message string, u port.Understanding) (*port.Outcome, error) {
-		f.understander.got = u
-		return f.svc.Respond(ctx, f.a, "หอสุขใจ", message, nil)
-	}
 
-	// 1. A custom reply the owner set is sent as written, whatever else the AI thinks.
-	got, err := respond("เลี้ยงแมวได้ไหมคะ", port.Understanding{Custom: pick(pets.Key, 0.95), Route: pick("room_search", 0.99)})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.Path != port.PathCustom || got.CustomName != "สัตว์เลี้ยง" || got.Reply.Text != "เลี้ยงแมวได้ค่ะ คุณลูกค้า จาก หอสุขใจ" || f.answerer.calls != 0 {
+	// The owner's reply is sent as written.
+	got := f.respond(t, "เลี้ยงแมวได้ไหมคะ", port.Plan{Action: port.ActionCustom, Custom: pets.Key, Lang: "th"})
+	if got.Action != port.ActionCustom || got.CustomName != "สัตว์เลี้ยง" || got.Reply.Text != "เลี้ยงแมวได้ค่ะ คุณลูกค้า จาก หอสุขใจ" {
 		t.Errorf("custom: %+v", got)
 	}
-	// The AI is offered only replies that are on, and the projects there are rooms for.
-	if len(f.understander.asked.Customs) != 1 || f.understander.asked.Customs[0].Name != "สัตว์เลี้ยง" ||
-		len(f.understander.asked.Rooms) != 4 || f.understander.asked.Message != "เลี้ยงแมวได้ไหมคะ" {
-		t.Errorf("asked %+v", f.understander.asked)
+	// The AI is told only of the replies that are on, the projects there are rooms for, and today.
+	in := f.planner.asked[0]
+	if len(in.Customs) != 1 || in.Customs[0].Name != "สัตว์เลี้ยง" || len(in.Projects) != 2 || in.Message != "เลี้ยงแมวได้ไหมคะ" || in.Today.IsZero() {
+		t.Errorf("asked %+v", in)
 	}
-	// Not sure enough, it's not used.
-	got, _ = respond("x", port.Understanding{Custom: pick(pets.Key, 0.5), Route: pick("greeting", 0.9)})
-	if got.Path != port.PathGreeting {
-		t.Errorf("an unsure custom match should not win: %+v", got.Path)
+	if p := in.Projects[0]; p.Name != "สาทร สกาย" || p.Free != 2 || p.Total != 2 || *p.RentLow != 850000 || *p.RentHigh != 8500000 {
+		t.Errorf("project: %+v", p)
 	}
-
-	// Another character words the fixed replies and the answers as a man would.
-	daniel := entity.WithPersona(entity.DefaultSettings(f.a), entity.ProfessionalMale)
-	if _, err := f.svc.UpdateSettings(ctx, daniel); err != nil {
-		t.Fatal(err)
-	}
-	if got, _ = respond("สวัสดี", port.Understanding{Route: pick("greeting", 0.9)}); got.Reply.Text != "สวัสดีครับ คุณลูกค้า ผมชื่อแดเนียล เป็นผู้ช่วยของ หอสุขใจ ให้ข้อมูลเกี่ยวกับห้องเช่าได้ครับ สอบถามเรื่องไหนครับ" {
-		t.Errorf("Daniel's greeting: %q", got.Reply.Text)
-	}
-	if got, _ = respond("205 ว่างไหม", port.Understanding{Route: pick("room_search", 0.9)}); !strings.HasSuffix(got.Reply.Text, "ยังว่างอยู่ครับ สนใจนัดเข้าชมห้องไหมครับ") {
-		t.Errorf("Daniel's answer: %q", got.Reply.Text)
-	}
-	f.answerer.got = port.Answer{Answerable: true, Text: "ได้ครับ"}
-	respond("เลี้ยงสัตว์ได้ไหม", port.Understanding{Route: pick("rental_question", 0.9)})
-	if f.answerer.asked.Persona.Key != entity.ProfessionalMale {
-		t.Errorf("Gemini should be told who it is: %+v", f.answerer.asked.Persona)
-	}
-	f.answerer.got, f.answerer.calls = port.Answer{}, 0
-	if _, err := f.svc.UpdateSettings(ctx, entity.DefaultSettings(f.a)); err != nil {
-		t.Fatal(err)
+	// A reply that doesn't exist, or is off, isn't sent.
+	if got = f.respond(t, "x", port.Plan{Action: port.ActionCustom, Custom: "nope"}); got.Action != port.ActionHandoff || got.Reason != port.ReasonNoAnswer {
+		t.Errorf("unknown custom: %+v", got)
 	}
 
-	// Greeting and off-topic are fixed replies.
-	if got, _ = respond("สวัสดี", port.Understanding{Route: pick("greeting", 0.9)}); got.Path != port.PathGreeting ||
-		got.Reply.Text != "สวัสดีค่ะ คุณลูกค้า 😊 หนูชื่ออลิส เป็นผู้ช่วยของ หอสุขใจ ยินดีให้ข้อมูลเรื่องห้องเช่า อยากดูห้องแบบไหนบอกหนูได้เลยนะคะ" {
-		t.Errorf("greeting: %+v", got.Reply)
+	// The character's fixed replies.
+	for action, want := range map[port.Action]string{
+		port.ActionGreeting: "สวัสดีค่ะ คุณลูกค้า 😊 หนูชื่ออลิส เป็นผู้ช่วยของ หอสุขใจ ยินดีให้ข้อมูลเรื่องห้องเช่า อยากดูห้องแบบไหนบอกหนูได้เลยนะคะ",
+		port.ActionOffTopic: "ขออภัยนะคะ อลิส ตอบได้เฉพาะเรื่องห้องเช่าของ หอสุขใจ ค่ะ 🙏",
+		port.ActionGoodbye:  "ยินดีให้บริการค่ะ คุณลูกค้า 😊 ถ้าสนใจห้องไหนเพิ่มเติม ทักหาอลิสได้ตลอดเลยนะคะ",
+	} {
+		if got = f.respond(t, "x", port.Plan{Action: action, Lang: "th"}); got.Action != action || got.Reply.Text != want {
+			t.Errorf("%s: %q", action, got.Reply.Text)
+		}
 	}
-	if got, _ = respond("หุ้นตัวไหนดี", port.Understanding{Route: pick("off_topic", 0.9)}); got.Path != port.PathOffTopic ||
-		got.Reply.Text != "ขออภัยนะคะ อลิส ตอบได้เฉพาะเรื่องห้องเช่าของ หอสุขใจ ค่ะ 🙏" || f.answerer.calls != 0 {
-		t.Errorf("off topic: %+v", got.Reply)
+	// Someone writing in English gets the AI's translation.
+	if got = f.respond(t, "hello", port.Plan{Action: port.ActionGreeting, Lang: "en", Text: "Hello! I'm Alice from {business}."}); got.Reply.Text != "Hello! I'm Alice from หอสุขใจ." {
+		t.Errorf("English greeting: %q", got.Reply.Text)
+	}
+	// A "translation" still in Thai isn't one; a Thai particle on English is dropped.
+	if got = f.respond(t, "talk to someone", port.Plan{Action: port.ActionHandoff, Handoff: port.ReasonAskedPerson, Lang: "en", Text: "เรื่องนี้ขอให้เจ้าหน้าที่ตอบค่ะ"}); got.Reply.Text != "Let me pass this to our staff. They'll get back to you shortly." {
+		t.Errorf("English handoff: %q", got.Reply.Text)
+	}
+	if got = f.respond(t, "deposit?", port.Plan{Action: port.ActionReply, Lang: "en", Text: "Room 3001 at สาทร สกาย costs 85,000 THBค่ะ ✨"}); got.Reply.Text != "Room 3001 at สาทร สกาย costs 85,000 THB ✨" {
+		t.Errorf("particle: %q", got.Reply.Text)
 	}
 
-	// 2. A question about rooms is answered from the database, without Gemini:
-	// the project the AI picked, and what the code reads from the message.
-	search := func(message string, project port.Pick) *port.Outcome {
-		got, _ := respond(message, port.Understanding{Route: pick("room_search", 0.9), Project: project})
-		return got
+	// Haggling and asking for a person go to a person; so does a reason the AI made up.
+	for reason, want := range map[port.Reason]port.Reason{port.ReasonNegotiate: port.ReasonNegotiate, port.ReasonAskedPerson: port.ReasonAskedPerson, "whatever": port.ReasonNoAnswer} {
+		got = f.respond(t, "ลดได้ไหม", port.Plan{Action: port.ActionHandoff, Handoff: reason, Lang: "th"})
+		if got.Action != port.ActionHandoff || got.Reason != want || got.Reply.Text != "เรื่องนี้หนูขอให้เจ้าหน้าที่มาตอบให้นะคะ รอสักครู่น้า 🙏" {
+			t.Errorf("%s: %+v", reason, got)
+		}
 	}
-	got = search("สตูดิโอที่สาทรสกาย ยังว่างไหม", pick("สาทร สกาย", 0.9))
-	if got.Path != port.PathSearch || got.Filters.Project != "สาทร สกาย" || got.Filters.RoomType != "studio" ||
-		len(got.Reply.Rooms) != 1 || got.Reply.Rooms[0].Number != "205" || !strings.Contains(got.Reply.Text, "ห้อง 205 (สาทร สกาย · สตูดิโอ · 8,500 บาท) ยังว่างอยู่เลยค่ะ ✨") {
-		t.Errorf("search: %+v %+v", got.Reply, got.Filters)
+	// The AI couldn't be reached: a person answers.
+	f.planner.err = errors.New("down")
+	if got, err = f.svc.Respond(ctx, f.a, "หอสุขใจ", "x", nil); err != nil || got.Action != port.ActionHandoff || got.Reason != port.ReasonAIFails || got.Rounds != 1 {
+		t.Errorf("AI down: %+v %v", got, err)
 	}
-	// A project the AI wasn't sure of doesn't count, so it asks which.
-	if got = search("ยังว่างไหมคะ", pick("สาทร สกาย", 0.4)); got.Filters.Project != "" || got.Reply.Text != "สนใจโครงการไหนดีคะ" || len(got.Reply.QuickReplies) != 2 {
-		t.Errorf("unsure project: %+v", got.Reply)
-	}
-	// A room is found by its number whatever its status.
-	if got = search("712 ยังอยู่ไหม", port.Pick{}); len(got.Reply.Rooms) != 1 || !strings.Contains(got.Reply.Text, "ห้อง 712") || !strings.Contains(got.Reply.Text, "มีผู้เช่าอยู่") {
-		t.Errorf("by number: %+v", got.Reply)
-	}
-	// One nobody has is for a person to check.
-	if got = search("ห้อง 4040 ว่างไหม", port.Pick{}); got.Reason != port.ReasonNotFound || len(got.Reply.Rooms) != 0 {
-		t.Errorf("unknown room: %+v", got)
-	}
-	f.rooms.listed = []port.RoomInfo{taken}
-	if got = search("มีห้องว่างไหม", port.Pick{}); !strings.HasPrefix(got.Reply.Text, "ห้อง 712") {
-		t.Errorf("only one project, with one room taken: %+v", got.Reply)
-	}
+}
+
+func TestRespondWithAnswers(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
 	f.rooms.listed = []port.RoomInfo{studio, penthouse, asok, taken}
-	if f.answerer.calls != 0 {
-		t.Errorf("room searches don't need Gemini (%d calls)", f.answerer.calls)
+	settings := entity.DefaultSettings(f.a)
+	settings.Knowledge = "ค่าไฟหน่วยละ 8 บาท ค่าน้ำเหมาจ่าย 150 บาท"
+	if _, err := f.svc.UpdateSettings(ctx, settings); err != nil {
+		t.Fatal(err)
 	}
-
-	// 3. Other questions go to Gemini, which answers in plain text, with the
-	// rooms of the project the AI took the message to be about.
-	f.answerer.got = port.Answer{Answerable: true, Text: "ห้อง 205 ค่าเช่า 8,500 บาทค่ะ", Model: "gemini-test"}
-	got, _ = respond("ห้อง 205 ค่าเช่าเท่าไหร่", port.Understanding{Route: pick("rental_question", 0.9), Project: pick("สาทร สกาย", 0.9)})
-	if got.Path != port.PathAnswer || got.Reply.Text != "ห้อง 205 ค่าเช่า 8,500 บาทค่ะ" || got.AnswerModel != "gemini-test" ||
-		len(got.Reply.Rooms) != 0 || got.Reason != port.ReasonNone {
+	// An answer from the facts is sent.
+	got := f.respond(t, "ค่าน้ำเท่าไหร่", port.Plan{Action: port.ActionReply, Lang: "th", Text: "ค่าน้ำเหมาจ่าย 150 บาทค่ะ สนใจนัดชมห้องไหมคะ"})
+	if got.Action != port.ActionReply || got.Reply.Text != "ค่าน้ำเหมาจ่าย 150 บาทค่ะ สนใจนัดชมห้องไหมคะ" || got.Rounds != 1 || got.InputTokens != 2000 {
 		t.Errorf("answer: %+v", got)
 	}
-	// Gemini is given only the room asked about, and the owner's own words.
-	if len(f.answerer.asked.Rooms) != 1 || f.answerer.asked.Rooms[0].Number != "205" || len(f.answerer.asked.Customs) != 1 || f.answerer.asked.Business != "หอสุขใจ" {
-		t.Errorf("asked Gemini %+v", f.answerer.asked)
+	// A figure that's in no fact isn't; nor is nothing.
+	if got = f.respond(t, "ค่าส่วนกลางเท่าไหร่", port.Plan{Action: port.ActionReply, Text: "ค่าส่วนกลาง 1,500 บาทค่ะ"}); got.Action != port.ActionHandoff || got.Reason != port.ReasonMadeUp {
+		t.Errorf("made up: %+v", got)
 	}
-	// A message the AI wasn't sure of goes to Gemini too, which decides.
-	got, _ = respond("เอ่อ", port.Understanding{Route: pick("room_search", 0.4)})
-	if got.Path != port.PathAnswer || got.Reason != port.ReasonUnsure {
-		t.Errorf("unsure: %+v", got)
+	if got = f.respond(t, "x", port.Plan{Action: port.ActionReply}); got.Action != port.ActionHandoff || got.Reason != port.ReasonNoAnswer {
+		t.Errorf("empty: %+v", got)
 	}
 
-	// Gemini declines, doesn't know, or makes a figure up.
-	f.answerer.got = port.Answer{OffTopic: true}
-	if got, _ = respond("ซื้อหุ้น", port.Understanding{Route: pick("rental_question", 0.9)}); got.Path != port.PathOffTopic {
-		t.Errorf("Gemini says off topic: %+v", got)
+	// Needing a room's details, the AI is asked again with them.
+	ask := port.Plan{Action: port.ActionReply, NeedRooms: []string{"3001"}}
+	answer := port.Plan{Action: port.ActionReply, Lang: "th", Text: "ห้อง 3001 ค่าเช่า 85,000 บาทค่ะ"}
+	got = f.respond(t, "3001 ค่าเช่าเท่าไหร่", ask, answer)
+	if got.Rounds != 2 || got.InputTokens != 4000 || got.Action != port.ActionReply || got.Reply.Text != answer.Text {
+		t.Errorf("second round: %+v", got)
 	}
-	f.answerer.got = port.Answer{Answerable: false, Text: "ไม่มีข้อมูล"}
-	if got, _ = respond("ค่าไฟเท่าไหร่", port.Understanding{Route: pick("rental_question", 0.9)}); got.Path != port.PathHandoff ||
-		got.Reason != port.ReasonNoAnswer || got.Reply.Text != entity.DefaultSettings(f.a).HandoffText {
-		t.Errorf("no answer: %+v", got)
+	if second := f.planner.asked[1]; len(second.Details) != 1 || second.Details[0].Number != "3001" || len(f.planner.asked[0].Details) != 0 {
+		t.Errorf("details: %+v", second.Details)
 	}
-	f.answerer.got = port.Answer{Answerable: true, Text: "ห้อง 205 ค่าเช่า 7,900 บาทค่ะ"}
-	if got, _ = respond("ห้อง 205 ค่าเช่าเท่าไหร่", port.Understanding{Route: pick("rental_question", 0.9)}); got.Path != port.PathHandoff || got.Reason != port.ReasonMadeUp {
-		t.Errorf("a made-up price must not be sent: %+v", got)
+	// A room nobody has is said so, without asking again.
+	got = f.respond(t, "999 ค่าเช่าเท่าไหร่", port.Plan{Action: port.ActionReply, NeedRooms: []string{"999"}})
+	if got.Rounds != 1 || got.Reason != port.ReasonNotFound || !strings.Contains(got.Reply.Text, "ไม่พบห้อง 999") {
+		t.Errorf("no such room: %+v", got)
 	}
-	f.answerer.err = errors.New("down")
-	if got, _ = respond("ถามอะไรสักอย่าง", port.Understanding{Route: pick("rental_question", 0.9)}); got.Path != port.PathHandoff || got.Reason != port.ReasonAnswerFails {
-		t.Errorf("Gemini down: %+v", got)
+}
+
+func TestRespondWithRooms(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	lat, lng := 13.72, 100.53
+	sathorn := studio
+	sathorn.Address, sathorn.Latitude, sathorn.Longitude = "ถนนสาทรใต้ เขตสาทร", &lat, &lng
+	sathorn.Photos = []string{"https://x/1.jpg", "https://x/2.jpg"}
+	f.rooms.listed = []port.RoomInfo{sathorn, penthouse, asok, taken}
+	rooms := func(filters port.Filters, text string) port.Plan {
+		return port.Plan{Action: port.ActionRooms, Filters: filters, Lang: "th", Text: text}
 	}
 
+	// Rooms are found by the code, said by the code, and pushed for a viewing.
+	got := f.respond(t, "สาทร สกายว่างไหม", rooms(port.Filters{Project: "สาทร สกาย"}, ""))
+	if got.Action != port.ActionRooms || len(got.Reply.Rooms) != 2 || !strings.HasSuffix(got.Reply.Text, "สนใจนัดชมห้องไหมคะ") {
+		t.Errorf("rooms: %+v", got.Reply)
+	}
+	// What else the message asked, the AI answers after them, and pushes the sale itself.
+	got = f.respond(t, "205 ว่างไหม ค่าไฟเท่าไหร่", rooms(port.Filters{RoomNumbers: []string{"205"}}, "ส่วนค่าไฟหน่วยละ 8 บาทค่ะ นัดชมวันไหนดีคะ"))
+	if len(got.Reply.Rooms) != 1 || !strings.HasSuffix(got.Reply.Text, "\nส่วนค่าไฟหน่วยละ 8 บาทค่ะ นัดชมวันไหนดีคะ") || strings.Contains(got.Reply.Text, "สนใจนัดชมห้องไหม") {
+		t.Errorf("rooms and more: %q", got.Reply.Text)
+	}
+	// ...unless it made a figure up: then just the rooms.
+	got = f.respond(t, "205 ว่างไหม ค่าส่วนกลางเท่าไหร่", rooms(port.Filters{RoomNumbers: []string{"205"}}, "ค่าส่วนกลาง 1,500 บาทค่ะ"))
+	if strings.Contains(got.Reply.Text, "1,500") || !strings.HasSuffix(got.Reply.Text, "สนใจนัดชมห้องไหมคะ") {
+		t.Errorf("made up: %q", got.Reply.Text)
+	}
+	// Other projects than the one talked about.
+	got = f.respond(t, "ได้ค่ะ", rooms(port.Filters{ExceptProject: "สาทร สกาย"}, ""))
+	if len(got.Reply.Rooms) != 1 || got.Reply.Rooms[0].ProjectName != "อโศก การ์เด้น" {
+		t.Errorf("others: %+v", got.Reply)
+	}
+	// In English, the code's own sentences are English.
+	got = f.respond(t, "is 205 free?", port.Plan{Action: port.ActionRooms, Filters: port.Filters{RoomNumbers: []string{"205"}}, Lang: "en"})
+	if got.Reply.Text != "Room 205 (สาทร สกาย · Studio · 8,500 THB) is available. Would you like to book a viewing?" {
+		t.Errorf("English: %q", got.Reply.Text)
+	}
+
+	// Photos of a room; without a room, its cards; without photos, a person.
+	if got = f.respond(t, "ขอรูป 205", port.Plan{Action: port.ActionPhotos, Filters: port.Filters{RoomNumbers: []string{"205"}}, Lang: "th"}); got.Action != port.ActionPhotos || len(got.Reply.Photos) != 2 {
+		t.Errorf("photos: %+v", got.Reply)
+	}
+	if got = f.respond(t, "ขอรูป", port.Plan{Action: port.ActionPhotos, Lang: "th"}); got.Action != port.ActionRooms {
+		t.Errorf("photos of no room: %+v", got)
+	}
+	if got = f.respond(t, "ขอรูป 3001", port.Plan{Action: port.ActionPhotos, Filters: port.Filters{RoomNumbers: []string{"3001"}}}); got.Action != port.ActionHandoff || got.Reason != port.ReasonNoPhotos {
+		t.Errorf("no photos: %+v", got)
+	}
+	// Where a project is.
+	if got = f.respond(t, "อยู่ไหน", port.Plan{Action: port.ActionLocation, Filters: port.Filters{Project: "สาทร สกาย"}}); got.Reply.Location == nil || got.Reply.Location.Latitude != lat {
+		t.Errorf("location: %+v", got.Reply)
+	}
+	if got = f.respond(t, "อยู่ไหน", port.Plan{Action: port.ActionLocation, Filters: port.Filters{Project: "อโศก การ์เด้น"}}); got.Action != port.ActionHandoff || got.Reason != port.ReasonNoLocation {
+		t.Errorf("no location: %+v", got)
+	}
+
+	// Another character words it as a man would.
+	if _, err := f.svc.UpdateSettings(ctx, entity.WithPersona(entity.DefaultSettings(f.a), entity.ProfessionalMale)); err != nil {
+		t.Fatal(err)
+	}
+	if got = f.respond(t, "205 ว่างไหม", rooms(port.Filters{RoomNumbers: []string{"205"}}, "")); !strings.HasSuffix(got.Reply.Text, "ยังว่างอยู่ครับ สนใจนัดเข้าชมห้องไหมครับ") {
+		t.Errorf("Daniel: %q", got.Reply.Text)
+	}
+	if f.planner.asked[0].Settings.Personality != entity.ProfessionalMale {
+		t.Error("the AI should be told who it is")
+	}
+}
+
+func TestRespondRemembers(t *testing.T) {
+	f := setup(t)
+	f.rooms.listed = []port.RoomInfo{studio}
+	f.planner.plans = []port.Plan{{Action: port.ActionReply, Lang: "th", Text: "ได้เลยค่ะ วันไหนสะดวกคะ"}}
+	var long []port.Turn
+	for range 30 {
+		long = append(long, port.Turn{FromTenant: true, Text: "ก"})
+	}
+	if _, err := f.svc.Respond(context.Background(), f.a, "หอสุขใจ", "ได้เลย", long); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.planner.asked[0].History; len(got) != port.MaxHistory {
+		t.Errorf("kept %d turns", len(got))
+	}
 }
 
 func TestRespondWithoutAI(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
-	f.rooms.listed = []port.RoomInfo{studio}
-	tx := database.NewTxManager(f.db)
-	repo := chatbotpg.NewRepository(f.db)
-
-	// Without Gemini, searching and the owner's replies still work, and the rest goes to a person.
-	noGemini := service.New(repo, f.rooms, tx, f.understander, "jev", nil)
-	if caps := noGemini.Capabilities(); caps.Understander != "jev" || caps.Answerer {
-		t.Errorf("capabilities: %+v", caps)
+	blind := service.New(chatbotpg.NewRepository(f.db), f.rooms, database.NewTxManager(f.db), nil, "")
+	if _, err := blind.Respond(ctx, f.a, "หอสุขใจ", "มีห้องว่างไหม", nil); apperr.KindOf(err) != apperr.KindValidation {
+		t.Errorf("no AI: %v", err)
 	}
-	f.understander.got = port.Understanding{Route: pick("rental_question", 0.9)}
-	got, err := noGemini.Respond(ctx, f.a, "หอสุขใจ", "ค่าไฟเท่าไหร่", nil)
-	if err != nil || got.Path != port.PathHandoff || got.Reason != port.ReasonNoAnswerer {
-		t.Errorf("no Gemini: %+v %v", got, err)
+	if blind.Capabilities().AI != "" || f.svc.Capabilities().AI != "gemini-test" {
+		t.Error("capabilities")
 	}
-	f.understander.got = port.Understanding{Route: pick("room_search", 0.9)}
-	if got, err = noGemini.Respond(ctx, f.a, "หอสุขใจ", "มีห้องว่างไหม", nil); err != nil || got.Path != port.PathSearch || len(got.Reply.Rooms) != 1 {
-		t.Errorf("search without Gemini: %+v %v", got, err)
-	}
-
-	// Without the AI that reads messages there's nothing to go on.
-	blind := service.New(repo, f.rooms, tx, nil, "", nil)
-	_, err = blind.Respond(ctx, f.a, "หอสุขใจ", "มีห้องว่างไหม", nil)
-	wantKind(t, err, apperr.KindValidation)
-
-	// A message that can't be read, or can't be sent.
-	f.understander.err = errors.New("down")
-	_, err = f.svc.Respond(ctx, f.a, "หอสุขใจ", "มีห้องว่างไหม", nil)
-	wantKind(t, err, apperr.KindValidation)
-	f.understander.err = nil
-	for _, bad := range []string{"  ", strings.Repeat("ก", entity.MaxMessageText+1)} {
-		_, err = f.svc.Respond(ctx, f.a, "หอสุขใจ", bad, nil)
-		wantKind(t, err, apperr.KindValidation)
-	}
-
-	// Another workspace's custom replies are never offered.
-	if _, err := f.svc.CreateIntent(ctx, f.b, reply("ของ B")); err != nil {
-		t.Fatal(err)
-	}
-	f.understander.got = port.Understanding{Route: pick("greeting", 0.9)}
-	if _, err := f.svc.Respond(ctx, f.a, "A", "สวัสดี", nil); err != nil || len(f.understander.asked.Customs) != 0 {
-		t.Errorf("A was offered %d custom replies of B's (%v)", len(f.understander.asked.Customs), err)
-	}
-}
-
-func TestRespondRemembersTheConversation(t *testing.T) {
-	f := setup(t)
-	ctx := context.Background()
-	f.rooms.listed = []port.RoomInfo{studio, penthouse, asok, taken}
-	history := []port.Turn{
-		{FromTenant: true, Text: "คอนโดที่สาทรยังว่างอยู่มั้ย"},
-		{Text: "ห้อง 3001 (สาทร สกาย · เพนต์เฮาส์ · 85,000 บาท) ยังว่างอยู่ค่ะ สนใจนัดชมห้องไหมคะ"},
-	}
-
-	// The AI is shown the conversation, to read a short reply by.
-	f.understander.got = port.Understanding{Route: pick("rental_question", 0.9)}
-	f.answerer.got = port.Answer{Answerable: true, Text: "ได้เลยค่ะ วันไหนสะดวกคะ"}
-	if _, err := f.svc.Respond(ctx, f.a, "หอสุขใจ", "ได้เลย", history); err != nil {
-		t.Fatal(err)
-	}
-	if len(f.understander.asked.History) != 2 || len(f.answerer.asked.History) != 2 {
-		t.Errorf("history not passed on: %+v %+v", f.understander.asked.History, f.answerer.asked.History)
-	}
-
-	// "ห้องนั้น" is the room last talked about, and a project not named again is the one before.
-	f.understander.got = port.Understanding{Route: pick("room_search", 0.9)}
-	got, err := f.svc.Respond(ctx, f.a, "หอสุขใจ", "ห้องนั้นยังว่างอยู่ไหม", history)
-	if err != nil || got.Path != port.PathSearch || len(got.Filters.RoomNumbers) != 1 || got.Filters.RoomNumbers[0] != "3001" {
-		t.Errorf("that room: %+v %v", got, err)
-	}
-	got, err = f.svc.Respond(ctx, f.a, "หอสุขใจ", "มีห้องว่างอีกไหม", history)
-	if err != nil || got.Filters.Project != "สาทร สกาย" {
-		t.Errorf("the project: %+v %v", got.Filters, err)
-	}
-	// Without history, nothing is carried.
-	got, _ = f.svc.Respond(ctx, f.a, "หอสุขใจ", "มีห้องว่างอีกไหม", nil)
-	if got.Filters.Project != "" {
-		t.Errorf("nothing to remember: %+v", got.Filters)
-	}
-
-	// Only the latest turns are kept.
-	var long []port.Turn
-	for range 30 {
-		long = append(long, port.Turn{FromTenant: true, Text: "ก"})
-	}
-	if _, err := f.svc.Respond(ctx, f.a, "หอสุขใจ", "ข", long); err != nil || len(f.understander.asked.History) != port.MaxHistory {
-		t.Errorf("kept %d turns: %v", len(f.understander.asked.History), err)
-	}
-}
-
-func (a *answerer) Translate(_ context.Context, reply, _ string) (string, error) {
-	return "[en] " + reply, a.err
-}
-
-func TestRespondToTheOtherCases(t *testing.T) {
-	f := setup(t)
-	ctx := context.Background()
-	lat, lng := 13.72, 100.53
-	sathorn := studio
-	sathorn.Address, sathorn.Latitude, sathorn.Longitude = "ถนนสาทรใต้", &lat, &lng
-	sathorn.Photos = []string{"https://x/1.jpg", "https://x/2.jpg"}
-	f.rooms.listed = []port.RoomInfo{sathorn, penthouse, asok, taken}
-	f.answerer.got = port.Answer{Answerable: true, Text: "ค่าไฟหน่วยละ 8 บาทค่ะ สนใจนัดชมวันไหนดีคะ"}
-	respond := func(message string, u port.Understanding, history ...port.Turn) *port.Outcome {
-		t.Helper()
-		f.understander.got = u
-		got, err := f.svc.Respond(ctx, f.a, "หอสุขใจ", message, history)
-		if err != nil {
-			t.Fatal(err)
+	for _, bad := range []string{"", "   ", strings.Repeat("ก", entity.MaxMessageText+1)} {
+		if _, err := f.svc.Respond(ctx, f.a, "หอสุขใจ", bad, nil); apperr.KindOf(err) != apperr.KindValidation {
+			t.Errorf("%q: %v", bad, err)
 		}
-		return got
-	}
-	route := func(r string) port.Understanding { return port.Understanding{Route: pick(r, 0.9)} }
-
-	// Ending the chat is thanked for, without a push.
-	if got := respond("ไม่เป็นไรค่ะ ขอบคุณ", route("goodbye")); got.Path != port.PathGoodbye || !strings.HasPrefix(got.Reply.Text, "ยินดีให้บริการค่ะ คุณลูกค้า") {
-		t.Errorf("goodbye: %+v", got)
-	}
-	// Haggling and asking for a person go to a person.
-	if got := respond("ลดได้ไหม", route("negotiate")); got.Path != port.PathHandoff || got.Reason != port.ReasonNegotiate {
-		t.Errorf("negotiate: %+v", got)
-	}
-	if got := respond("ขอคุยกับแอดมิน", route("ask_person")); got.Path != port.PathHandoff || got.Reason != port.ReasonAskedPerson {
-		t.Errorf("ask person: %+v", got)
-	}
-	// Where a project is: with a pin, or which project when it's not said.
-	if got := respond("สาทร สกายอยู่ตรงไหน", port.Understanding{Route: pick("location", 0.9), Project: pick("สาทร สกาย", 0.9)}); got.Path != port.PathLocation ||
-		got.Reply.Location == nil || got.Reply.Location.Latitude != lat || !strings.Contains(got.Reply.Text, "ถนนสาทรใต้") {
-		t.Errorf("location: %+v", got.Reply)
-	}
-	if got := respond("อยู่ตรงไหน", route("location")); len(got.Reply.QuickReplies) != 2 || got.Reply.Location != nil {
-		t.Errorf("which project: %+v", got.Reply)
-	}
-	if got := respond("อโศก การ์เด้นอยู่ไหน", port.Understanding{Route: pick("location", 0.9), Project: pick("อโศก การ์เด้น", 0.9)}); got.Path != port.PathHandoff || got.Reason != port.ReasonNoLocation {
-		t.Errorf("no location: %+v", got)
-	}
-	// A room's photos; without a room, its cards.
-	if got := respond("ขอรูปห้อง 205 เพิ่ม", route("photos")); got.Path != port.PathPhotos || len(got.Reply.Photos) != 2 {
-		t.Errorf("photos: %+v", got.Reply)
-	}
-	if got := respond("ขอรูปห้อง 3001", route("photos")); got.Path != port.PathHandoff || got.Reason != port.ReasonNoPhotos {
-		t.Errorf("no photos: %+v", got)
-	}
-	if got := respond("ขอรูปหน่อย", route("photos")); got.Path != port.PathSearch {
-		t.Errorf("photos of no room: %+v", got)
-	}
-	// A room question that asks something else too: the rooms, then Gemini on the rest.
-	got := respond("205 ว่างไหม ค่าไฟเท่าไหร่", port.Understanding{Route: pick("room_search", 0.9), Also: pick("yes", 0.9)})
-	if got.Path != port.PathSearch || len(got.Reply.Rooms) != 1 || !strings.HasSuffix(got.Reply.Text, "\nค่าไฟหน่วยละ 8 บาทค่ะ สนใจนัดชมวันไหนดีคะ") ||
-		strings.Contains(got.Reply.Text, "สนใจนัดชมห้องไหมคะ") || !strings.Contains(f.answerer.asked.Shown, "ห้อง 205") {
-		t.Errorf("also: %q", got.Reply.Text)
-	}
-	// Moving in later counts rooms that free up by then.
-	if got := respond("จะเข้าอยู่ ม.ค. มีสตูดิโอที่อโศกไหม", port.Understanding{Route: pick("room_search", 0.9), Project: pick("อโศก การ์เด้น", 0.9)}); got.Filters.MoveIn == nil {
-		t.Errorf("move in: %+v", got.Filters)
-	}
-	// Written in English, the reply is translated; Gemini answers in English itself.
-	if got := respond("is room 205 available?", route("room_search")); !strings.HasPrefix(got.Reply.Text, "[en] ") {
-		t.Errorf("english: %q", got.Reply.Text)
-	}
-	if got := respond("how much is the deposit?", route("rental_question")); strings.HasPrefix(got.Reply.Text, "[en] ") {
-		t.Errorf("Gemini's answer shouldn't be translated: %q", got.Reply.Text)
 	}
 }

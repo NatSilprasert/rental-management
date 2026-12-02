@@ -1640,21 +1640,6 @@
                 }
             }
         },
-        "ChatbotPick": {
-            "type": "object",
-            "required": [
-                "confidence",
-                "value"
-            ],
-            "properties": {
-                "confidence": {
-                    "type": "number"
-                },
-                "value": {
-                    "type": "string"
-                }
-            }
-        },
         "ChatbotQuickReply": {
             "type": "object",
             "required": [
@@ -1790,8 +1775,7 @@
         "ChatbotSettings": {
             "type": "object",
             "required": [
-                "aiProvider",
-                "canAnswer",
+                "aiModel",
                 "goodbyeText",
                 "greetingText",
                 "handoffText",
@@ -1801,18 +1785,9 @@
                 "personality"
             ],
             "properties": {
-                "aiProvider": {
-                    "description": "AIProvider names the AI that reads messages; empty when none is set up,\nso messages can't be tested.",
-                    "type": "string",
-                    "enum": [
-                        "jev",
-                        "gemini",
-                        ""
-                    ]
-                },
-                "canAnswer": {
-                    "description": "CanAnswer is whether Gemini is set up to answer other questions.",
-                    "type": "boolean"
+                "aiModel": {
+                    "description": "AIModel is the model that reads and answers messages; empty when none\nis set up, so messages can't be tested.",
+                    "type": "string"
                 },
                 "goodbyeText": {
                     "type": "string",
@@ -1921,11 +1896,10 @@
         "ChatbotTestResult": {
             "type": "object",
             "required": [
-                "also",
-                "answerModel",
-                "custom",
+                "action",
                 "customName",
                 "filterBedrooms",
+                "filterExceptProject",
                 "filterFloorMax",
                 "filterFloorMin",
                 "filterMoveIn",
@@ -1938,42 +1912,43 @@
                 "filterRooms",
                 "filterSizeSqm",
                 "flexJson",
+                "inputTokens",
+                "lang",
                 "latencyMs",
                 "model",
-                "path",
-                "project",
+                "needRooms",
+                "outputTokens",
+                "planAction",
                 "reason",
                 "reply",
-                "route"
+                "rounds"
             ],
             "properties": {
-                "also": {
-                    "description": "Also is \"yes\" when a room question asks something else too.",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/ChatbotPick"
-                        }
-                    ]
-                },
-                "answerModel": {
-                    "description": "AnswerModel is Gemini's model, when it was asked.",
-                    "type": "string"
-                },
-                "custom": {
-                    "description": "What the AI made of the message.",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/ChatbotPick"
-                        }
+                "action": {
+                    "description": "Action is what the bot did: the AI's pick, or handoff when it couldn't.",
+                    "type": "string",
+                    "enum": [
+                        "rooms",
+                        "reply",
+                        "photos",
+                        "location",
+                        "custom",
+                        "greeting",
+                        "off_topic",
+                        "goodbye",
+                        "handoff"
                     ]
                 },
                 "customName": {
-                    "description": "CustomName is the custom reply used, for path custom.",
+                    "description": "CustomName is the owner's reply used, for action custom.",
                     "type": "string"
                 },
                 "filterBedrooms": {
                     "type": "integer",
                     "x-nullable": true
+                },
+                "filterExceptProject": {
+                    "type": "string"
                 },
                 "filterFloorMax": {
                     "type": "integer",
@@ -1984,13 +1959,12 @@
                     "x-nullable": true
                 },
                 "filterMoveIn": {
-                    "description": "FilterMoveIn is when they want to move in.",
                     "type": "string",
                     "format": "date",
                     "x-nullable": true
                 },
                 "filterProject": {
-                    "description": "What a room search looked for, for path search: the project the AI\npicked and what the code read from the message. Rent is in satang.",
+                    "description": "What the AI looked for, for rooms, photos and location. Rent is in satang.",
                     "type": "string"
                 },
                 "filterRelaxed": {
@@ -2007,7 +1981,6 @@
                     }
                 },
                 "filterRentAbout": {
-                    "description": "FilterRentAbout is a price given, which rooms at exactly are preferred.",
                     "type": "integer",
                     "x-nullable": true
                 },
@@ -2036,42 +2009,43 @@
                     "description": "FlexJSON is the LINE message that would carry the room cards; empty when\nthere are none. Paste it into LINE's Flex Message Simulator to see it.",
                     "type": "string"
                 },
+                "inputTokens": {
+                    "type": "integer"
+                },
+                "lang": {
+                    "description": "Lang is the language the AI says the customer wrote in.",
+                    "type": "string"
+                },
                 "latencyMs": {
                     "type": "integer"
                 },
                 "model": {
                     "type": "string"
                 },
-                "path": {
-                    "description": "Path is how the bot came to its reply.",
-                    "type": "string",
-                    "enum": [
-                        "custom",
-                        "greeting",
-                        "search",
-                        "ai_answer",
-                        "off_topic",
-                        "handoff",
-                        "goodbye",
-                        "location",
-                        "photos"
-                    ]
+                "needRooms": {
+                    "description": "NeedRooms are the rooms whose details the AI asked for.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
-                "project": {
-                    "$ref": "#/definitions/ChatbotPick"
+                "outputTokens": {
+                    "type": "integer"
+                },
+                "planAction": {
+                    "description": "PlanAction is what the AI picked, on its last round.",
+                    "type": "string"
                 },
                 "reason": {
-                    "description": "Reason says why, when it isn't obvious from the path.",
+                    "description": "Reason says why it handed over or fell back.",
                     "type": "string",
                     "enum": [
-                        "unsure",
-                        "no_answerer",
-                        "answer_fails",
-                        "no_answer",
-                        "made_up",
-                        "room_not_found",
                         "negotiate",
                         "asked_person",
+                        "no_answer",
+                        "made_up",
+                        "ai_fails",
+                        "room_not_found",
                         "no_photos",
                         "no_location",
                         ""
@@ -2080,8 +2054,9 @@
                 "reply": {
                     "$ref": "#/definitions/ChatbotReply"
                 },
-                "route": {
-                    "$ref": "#/definitions/ChatbotPick"
+                "rounds": {
+                    "description": "Rounds is how many times the AI was asked: 2 when it needed rooms' details.",
+                    "type": "integer"
                 }
             }
         },

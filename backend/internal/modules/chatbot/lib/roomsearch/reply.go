@@ -36,7 +36,7 @@ func freesUp(v Voice, rooms []port.RoomInfo, today time.Time) string {
 	if first == nil {
 		return ""
 	}
-	return v.say(phFreesUp, first.Number, entity.ThaiDate(*first.AvailableFrom))
+	return v.say(phFreesUp, first.Number, v.date(*first.AvailableFrom))
 }
 
 // whichProject asks which project, with a button for each that asks again
@@ -64,7 +64,7 @@ func freeIn(rooms []port.RoomInfo, project string) int {
 }
 
 // kindButtons are a button for each kind of free room, when there's more than one kind.
-func kindButtons(project string, free []port.RoomInfo) []port.QuickReply {
+func kindButtons(v Voice, project string, free []port.RoomInfo) []port.QuickReply {
 	var kinds []string
 	for _, r := range free {
 		if !slices.Contains(kinds, r.Type) {
@@ -79,8 +79,12 @@ func kindButtons(project string, free []port.RoomInfo) []port.QuickReply {
 	})
 	var out []port.QuickReply
 	for _, k := range kinds[:min(len(kinds), maxQuickReplies)] {
-		name := entity.Thai(entity.RoomTypeThai, k)
-		out = append(out, port.QuickReply{Label: label(name), Text: strings.TrimSpace(project + " " + name + " ยังว่างไหม")})
+		name := v.kind(k)
+		text := strings.TrimSpace(project + " " + name + " ยังว่างไหม")
+		if v.English {
+			text = strings.TrimSpace("Any " + name + " free at " + project + "?")
+		}
+		out = append(out, port.QuickReply{Label: label(name), Text: text})
 	}
 	return out
 }
@@ -93,32 +97,32 @@ func label(s string) string {
 }
 
 // describe names what was asked for: "Ideo Mobi 1 ห้องนอน".
-func describe(project string, f port.Filters) string {
+func describe(v Voice, project string, f port.Filters) string {
 	parts := []string{}
 	if project != "" {
 		parts = append(parts, project)
 	}
 	switch {
 	case f.RoomType != "":
-		parts = append(parts, entity.Thai(entity.RoomTypeThai, f.RoomType))
+		parts = append(parts, v.kind(f.RoomType))
 	case f.Bedrooms != nil:
-		parts = append(parts, fmt.Sprintf("%d ห้องนอน", *f.Bedrooms))
+		parts = append(parts, v.pick(fmt.Sprintf("%d ห้องนอน", *f.Bedrooms), fmt.Sprintf("%d bedroom", *f.Bedrooms)))
 	}
 	if f.SizeSqm != nil {
-		parts = append(parts, fmt.Sprintf("%g ตร.ม.", *f.SizeSqm))
+		parts = append(parts, fmt.Sprintf("%g %s", *f.SizeSqm, v.pick("ตร.ม.", "sq m")))
 	}
 	switch {
 	case f.RentAbout != nil:
-		parts = append(parts, "ราคาประมาณ "+formatBaht(*f.RentAbout)+" บาท")
+		parts = append(parts, v.pick("ราคาประมาณ ", "about ")+v.baht(*f.RentAbout))
 	case f.RentMin != nil && f.RentMax != nil:
-		parts = append(parts, "ราคา "+formatBaht(*f.RentMin)+"-"+formatBaht(*f.RentMax)+" บาท")
+		parts = append(parts, v.pick("ราคา ", "")+formatBaht(*f.RentMin)+"-"+v.baht(*f.RentMax))
 	case f.RentMax != nil:
-		parts = append(parts, "ไม่เกิน "+formatBaht(*f.RentMax)+" บาท")
+		parts = append(parts, v.pick("ไม่เกิน ", "up to ")+v.baht(*f.RentMax))
 	case f.RentMin != nil:
-		parts = append(parts, "ตั้งแต่ "+formatBaht(*f.RentMin)+" บาท")
+		parts = append(parts, v.pick("ตั้งแต่ ", "from ")+v.baht(*f.RentMin))
 	}
 	if len(parts) == 0 {
-		return "ห้องที่ถามถึง"
+		return v.pick("ห้องที่ถามถึง", "The rooms you asked about")
 	}
 	return strings.Join(parts, " ")
 }
@@ -127,24 +131,24 @@ func describe(project string, f port.Filters) string {
 func statusLine(v Voice, r port.RoomInfo, today time.Time) string {
 	what := []string{r.ProjectName}
 	if r.ForRent() {
-		what = append(what, entity.Thai(entity.RoomTypeThai, r.Type))
+		what = append(what, v.kind(r.Type))
 		if r.Rent != nil {
-			what = append(what, formatBaht(*r.Rent)+" บาท")
+			what = append(what, v.baht(*r.Rent))
 		}
 	}
-	line := fmt.Sprintf("ห้อง %s (%s) ", r.Number, strings.Join(what, " · "))
+	line := fmt.Sprintf("%s (%s) ", v.room(r.Number), strings.Join(what, " · "))
 	future := r.AvailableFrom != nil && r.AvailableFrom.After(today)
 	switch r.Status {
 	case "available":
 		if future {
-			return line + v.say(phAvailableFrom, entity.ThaiDate(*r.AvailableFrom))
+			return line + v.say(phAvailableFrom, v.date(*r.AvailableFrom))
 		}
 		return line + v.say(phAvailable)
 	case "reserved":
 		return line + v.say(phReserved)
 	case "occupied":
 		if future {
-			return line + v.say(phOccupiedUntil, entity.ThaiDate(*r.AvailableFrom))
+			return line + v.say(phOccupiedUntil, v.date(*r.AvailableFrom))
 		}
 		return line + v.say(phOccupied)
 	case "maintenance":

@@ -2,7 +2,9 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -13,29 +15,29 @@ import (
 	"rental-management/backend/internal/modules/chatbot/entity"
 	"rental-management/backend/internal/modules/chatbot/lib/conversation"
 	"rental-management/backend/internal/modules/chatbot/lib/roomsearch"
+	"rental-management/backend/internal/modules/chatbot/lib/thaitext"
 	"rental-management/backend/internal/modules/chatbot/port"
 	"rental-management/backend/internal/platform/apperr"
 )
 
-// understandTimeout keeps whoever is testing from waiting through every retry.
-const understandTimeout = 20 * time.Second
+// maxDetails is how many rooms' details the AI may ask for at once.
+const maxDetails = 10
 
-// Respond decides how to answer a message:
+// Respond decides how to answer a message. The AI reads it, with the chat
+// before it, and decides what to do (show rooms, answer, send photos or a
+// map, hand over to a person) and what to say. The code does it: rooms,
+// photos and pins come from the database, the sentences about rooms are the
+// code's own, and nothing the AI says is sent with a figure that isn't in the
+// facts.
 //
-//  1. a custom reply the owner set, sent as written
-//  2. a question about a room, or whether one is free, answered from the
-//     database as a sentence and cards
-//  3. any other question about renting, answered by Gemini from the facts
-//  4. anything else is declined, or handed to a person
-//
-// The AI reads the message once; the code decides the path.
+// The AI is told of the rooms only as projects. When it needs a room's
+// details to answer, it asks, and is asked again with them: a second round.
 func (s *Service) Respond(ctx context.Context, workspaceID uuid.UUID, business, message string, history []port.Turn) (*port.Outcome, error) {
 	message = strings.TrimSpace(message)
-	history = conversation.Recent(history)
 	if message == "" || utf8.RuneCountInString(message) > entity.MaxMessageText {
 		return nil, apperr.Validation("Type a message of up to 500 characters")
 	}
-	if s.understander == nil {
+	if s.planner == nil {
 		return nil, apperr.Validation("The chatbot's AI isn't set up yet")
 	}
 	all, err := s.repo.ListIntents(ctx, workspaceID)
@@ -52,131 +54,222 @@ func (s *Service) Respond(ctx context.Context, workspaceID uuid.UUID, business, 
 		return nil, err
 	}
 
-	forRent := slices.DeleteFunc(slices.Clone(rooms), func(r port.RoomInfo) bool { return !r.ForRent() })
-
-	understandCtx, cancel := context.WithTimeout(ctx, understandTimeout)
-	defer cancel()
 	start := time.Now()
-	u, err := s.understander.Understand(understandCtx, port.UnderstandInput{Message: message, History: history, Customs: customs, Rooms: forRent})
+	in := port.PlanInput{
+		Message: message, History: conversation.Recent(history), Business: business, Knowledge: settings.Knowledge,
+		Customs: customs, Projects: roomsearch.Projects(rooms), Settings: *settings, Today: start,
+	}
+	t := turn{out: &port.Outcome{}, in: in, rooms: rooms, customs: customs, settings: *settings}
+	defer func() { t.out.Latency = time.Since(start) }()
+
+	plan, ok := s.plan(ctx, &t)
+	if ok && (plan.Action == port.ActionReply || plan.Action == port.ActionRooms) && len(plan.NeedRooms) > 0 {
+		if t.in.Details = details(rooms, plan.NeedRooms, plan.Filters.Project); len(t.in.Details) == 0 {
+			// Rooms nobody has: say so, as a search for them would.
+			plan.Action, plan.Filters.RoomNumbers, plan.Text = port.ActionRooms, plan.NeedRooms, ""
+		} else {
+			plan, ok = s.plan(ctx, &t)
+		}
+	}
+	if !ok {
+		t.handoff(port.ReasonAIFails)
+		return t.out, nil
+	}
+	t.out.Plan = plan
+	t.act(plan)
+	return t.out, nil
+}
+
+// turn is one message being answered.
+type turn struct {
+	out      *port.Outcome
+	in       port.PlanInput
+	rooms    []port.RoomInfo // every room, those not for rent too
+	customs  []entity.Intent
+	settings entity.Settings
+	voice    roomsearch.Voice
+	plan     port.Plan
+}
+
+// plan asks the AI, adding up what each round costs. ok is false when it
+// couldn't be asked.
+func (s *Service) plan(ctx context.Context, t *turn) (port.Plan, bool) {
+	plan, err := s.planner.Plan(ctx, t.in)
+	t.out.Rounds++
 	if err != nil {
-		slog.WarnContext(ctx, "couldn't understand a message", "provider", s.provider, "error", err)
-		return nil, apperr.Validation("Couldn't reach the AI, try again")
+		slog.WarnContext(ctx, "couldn't plan a reply", "round", t.out.Rounds, "error", err)
+		return port.Plan{}, false
 	}
-
-	persona := settings.Persona()
-	voice := roomsearch.VoiceOf(persona)
-	name := func(text string) string { return port.Fill(text, business, port.Contact, persona.ThaiName) }
-	out := &port.Outcome{Understanding: u}
-	sure := func(p port.Pick) bool { return p.Value != "" && p.Confidence >= entity.ConfidenceThreshold }
-	route := port.Route(u.Route.Value)
-	if !sure(u.Route) {
-		route = ""
-	}
-	// A message sure to ask about rooms and something else is a room search
-	// first, whichever kind the AI leaned to.
-	if sure(u.Also) && (route == "" || route == port.RouteRentalQuestion) {
-		route = port.RouteRoomSearch
-	}
-	now := time.Now()
-	before := conversation.Recall(message, history, rooms, forRent, now)
-	handoff := func(reason port.Reason) {
-		out.Path, out.Reason, out.Reply = port.PathHandoff, reason, port.Reply{Text: name(settings.HandoffText)}
-	}
-	ask := answerRequest{message: message, history: history, recalled: before, business: business, settings: *settings, customs: customs, rooms: forRent, project: project(u, sure)}
-
-	switch custom := slices.IndexFunc(customs, func(i entity.Intent) bool { return i.Key == u.Custom.Value }); {
-	case custom >= 0 && sure(u.Custom):
-		out.Path, out.CustomName = port.PathCustom, customs[custom].Name
-		out.Reply = port.Reply{Text: name(customs[custom].ReplyText)}
-	// Hello opens a chat. Part-way through one, it's answered in kind (and the
-	// sale pushed on) rather than by introducing the bot again.
-	case route == port.RouteGreeting && (len(history) == 0 || s.answerer == nil):
-		out.Path, out.Reply = port.PathGreeting, port.Reply{Text: name(settings.GreetingText)}
-	case route == port.RouteGoodbye:
-		out.Path, out.Reply = port.PathGoodbye, port.Reply{Text: name(settings.GoodbyeText)}
-	case route == port.RouteOffTopic:
-		out.Path, out.Reply = port.PathOffTopic, port.Reply{Text: name(settings.OffTopicText)}
-	// Prices are agreed by a person, and someone asking for one gets one.
-	case route == port.RouteNegotiate:
-		handoff(port.ReasonNegotiate)
-	case route == port.RouteAskPerson:
-		handoff(port.ReasonAskedPerson)
-	case route == port.RouteLocation:
-		out.Path = port.PathLocation
-		out.Filters.Project = s.projectOf(u, sure, message, forRent, before)
-		if out.Reply, out.Reason = roomsearch.Where(voice, rooms, out.Filters.Project); out.Reason == port.ReasonNoLocation {
-			out.Path = port.PathHandoff
-		}
-	case route == port.RoutePhotos || route == port.RouteRoomSearch:
-		out.Filters = s.searchFilters(u, sure, message, rooms, forRent, before, now)
-		if route == port.RoutePhotos {
-			if reply, reason, ok := roomsearch.Photos(voice, rooms, out.Filters); ok {
-				out.Path, out.Reply, out.Reason = port.PathPhotos, reply, reason
-				if reason == port.ReasonNoPhotos {
-					out.Path = port.PathHandoff
-				}
-				break
-			}
-			// No room named: the cards show a photo of each.
-		}
-		out.Path = port.PathSearch
-		out.Reply, out.Filters.Relaxed, out.Reason = roomsearch.Search(rooms, out.Filters, now, voice)
-		// A message that asks something else too has Gemini answer the rest,
-		// and close the sale; otherwise the bot closes it.
-		// What Gemini can't answer of the rest goes to a person.
-		if sure(u.Also) && s.answerer != nil {
-			ask.shown = out.Reply.Text
-			if rest, ok := s.answerRest(ctx, out, ask); ok {
-				out.Reply.Text += "\n" + rest
-				break
-			}
-			out.Reply = roomsearch.Close(voice, out.Reply, out.Filters.MoveIn)
-			out.Reply.Text += "\n" + name(settings.HandoffText)
-			break
-		}
-		out.Reply = roomsearch.Close(voice, out.Reply, out.Filters.MoveIn)
-	default:
-		// A question about renting, or one the AI wasn't sure of: Gemini decides.
-		if !sure(u.Route) {
-			out.Reason = port.ReasonUnsure
-		}
-		s.answer(ctx, out, ask)
-	}
-	s.translate(ctx, out, message)
-	out.Latency = time.Since(start)
-	return out, nil
+	t.out.Model = plan.Model
+	t.out.InputTokens += plan.InputTokens
+	t.out.OutputTokens += plan.OutputTokens
+	return plan, true
 }
 
-// projectOf is the project a message is about: the one the AI picked if it's
-// sure; failing that, a place in the message (คอนโดที่สาทร) only one project's
-// address has; and failing that, the project the conversation was about.
-func (s *Service) projectOf(u port.Understanding, sure func(port.Pick) bool, message string, forRent []port.RoomInfo, before conversation.Recalled) string {
+// details are the rooms the AI asked about, by number: in the project it
+// named if they're there, and anywhere if not.
+func details(rooms []port.RoomInfo, numbers []string, project string) []port.RoomInfo {
+	named := func(project string) []port.RoomInfo {
+		return slices.DeleteFunc(slices.Clone(rooms), func(r port.RoomInfo) bool {
+			return !r.ForRent() || !slices.Contains(numbers, strings.ToUpper(r.Number)) || (project != "" && r.ProjectName != project)
+		})
+	}
+	found := named(project)
+	if len(found) == 0 && project != "" {
+		found = named("")
+	}
+	return found[:min(len(found), maxDetails)]
+}
+
+// act does what the AI decided.
+func (t *turn) act(plan port.Plan) {
+	t.plan = plan
+	t.voice = roomsearch.VoiceOf(t.settings.Persona(), plan.Lang)
+	out := t.out
+	out.Action, out.Filters = plan.Action, plan.Filters
+
+	switch plan.Action {
+	case port.ActionCustom:
+		at := slices.IndexFunc(t.customs, func(i entity.Intent) bool { return i.Key == plan.Custom })
+		if at < 0 {
+			t.handoff(port.ReasonNoAnswer)
+			return
+		}
+		out.CustomName = t.customs[at].Name
+		out.Reply = port.Reply{Text: t.fixed(t.customs[at].ReplyText)}
+	case port.ActionGreeting, port.ActionOffTopic, port.ActionGoodbye:
+		out.Reply = port.Reply{Text: t.fixed(map[port.Action]string{
+			port.ActionGreeting: t.settings.GreetingText, port.ActionOffTopic: t.settings.OffTopicText, port.ActionGoodbye: t.settings.GoodbyeText,
+		}[plan.Action])}
+	case port.ActionHandoff:
+		reason := plan.Handoff
+		if !slices.Contains(port.HandoffReasons, reason) {
+			reason = port.ReasonNoAnswer
+		}
+		t.handoff(reason)
+	case port.ActionLocation:
+		var reason port.Reason
+		out.Reply, reason = roomsearch.Where(t.voice, t.rooms, plan.Filters.Project)
+		if reason != port.ReasonNone {
+			out.Action, out.Reason = port.ActionHandoff, reason
+		}
+	case port.ActionPhotos:
+		reply, reason, found := roomsearch.Photos(t.voice, t.rooms, plan.Filters)
+		if !found {
+			// No room named: the cards carry a photo each.
+			out.Action = port.ActionRooms
+			t.showRooms()
+			return
+		}
+		out.Reply = reply
+		if reason != port.ReasonNone {
+			out.Action, out.Reason = port.ActionHandoff, reason
+		}
+	case port.ActionRooms:
+		t.showRooms()
+	default: // reply
+		if plan.Text == "" {
+			t.handoff(port.ReasonNoAnswer)
+			return
+		}
+		if t.madeUp(plan.Text) {
+			t.handoff(port.ReasonMadeUp)
+			return
+		}
+		out.Reply = port.Reply{Text: t.name(plan.Text)}
+	}
+}
+
+// showRooms searches for the rooms the AI described, and adds what it said
+// of anything else asked; or, without that, a push for a viewing.
+func (t *turn) showRooms() {
+	f, out := t.plan.Filters, t.out
+	if f.ExceptProject != "" && f.Project == "" && len(f.RoomNumbers) == 0 {
+		out.Reply = roomsearch.Others(t.voice, t.rooms, f.ExceptProject, f.MoveIn)
+	} else {
+		out.Reply, out.Filters.Relaxed, out.Reason = roomsearch.Search(t.rooms, f, t.in.Today, t.voice)
+	}
+	if text := t.plan.Text; text != "" && !t.madeUp(text) {
+		out.Reply.Text += "\n" + t.name(text)
+		return
+	}
+	out.Reply = roomsearch.Close(t.voice, out.Reply, f.MoveIn)
+}
+
+// handoff hands the message to a person, with the character's words for it.
+func (t *turn) handoff(reason port.Reason) {
+	text := t.name(t.settings.HandoffText)
 	switch {
-	case sure(u.Project):
-		return u.Project.Value
-	case roomsearch.ProjectAt(message, forRent) != "":
-		return roomsearch.ProjectAt(message, forRent)
+	case t.voice.English && t.plan.Action == port.ActionHandoff && translated(t.plan.Text):
+		text = t.name(t.plan.Text)
+	case t.voice.English:
+		text = t.name(english[port.ActionHandoff])
 	}
-	return before.Project
+	t.out.Action, t.out.Reason, t.out.Reply = port.ActionHandoff, reason, port.Reply{Text: text}
 }
 
-// searchFilters are what a message looks for, with what the conversation
-// settled filled in.
-func (s *Service) searchFilters(u port.Understanding, sure func(port.Pick) bool, message string, rooms, forRent []port.RoomInfo, before conversation.Recalled, now time.Time) port.Filters {
-	f := roomsearch.ReadFilters(message, rooms, now)
-	f.Project = s.projectOf(u, sure, message, forRent, before)
-	// "ห้องนั้น" and "ขอดูรายละเอียด" mean the room last talked about, unless
-	// the message names another project.
-	if len(f.RoomNumbers) == 0 && before.Back && (f.Project == "" || f.Project == before.Project) {
-		f.RoomNumbers = before.Rooms
+// fixed is a reply written in advance, by the owner or the character: as
+// written, or in the AI's translation to someone writing in another language.
+func (t *turn) fixed(text string) string {
+	switch {
+	case t.voice.English && translated(t.plan.Text):
+		return t.name(t.plan.Text)
+	case t.voice.English && english[t.plan.Action] != "":
+		return t.name(english[t.plan.Action])
 	}
-	return f
+	return t.name(text)
 }
 
-// project is the project the AI picked, if it was sure.
-func project(u port.Understanding, sure func(port.Pick) bool) string {
-	if sure(u.Project) {
-		return u.Project.Value
+// translated is whether the AI gave a translation: some text, and no Thai.
+func translated(text string) bool {
+	return text != "" && !strings.ContainsFunc(text, func(r rune) bool { return r >= 0x0E00 && r <= 0x0E7F })
+}
+
+// english stand in for the owner's replies when the AI gave no translation.
+var english = map[port.Action]string{
+	port.ActionGreeting: "Hello! I'm {bot}, {business}'s assistant. Ask me anything about our rooms.",
+	port.ActionOffTopic: "Sorry, I can only help with renting a room at {business}.",
+	port.ActionGoodbye:  "You're welcome! Message us any time if you'd like to see a room.",
+	port.ActionHandoff:  "Let me pass this to our staff. They'll get back to you shortly.",
+}
+
+func (t *turn) name(text string) string {
+	text = port.Fill(text, t.in.Business, port.Contact, t.settings.Persona().ThaiName)
+	if t.voice.English {
+		text = thaiParticle.ReplaceAllString(text, "$1")
 	}
-	return ""
+	return text
+}
+
+// thaiParticle is a Thai ending the character's style slips onto English
+// ("170,000 THBค่ะ"): one not inside Thai words, such as a project's name.
+var thaiParticle = regexp.MustCompile(`([^\x{0E00}-\x{0E7F}])(?:นะคะ|นะครับ|ค่ะ|ครับ|คะ|ค่า|น้า|จ้า)`)
+
+// madeUp is whether what the AI says has a figure that's in none of the facts
+// it was given, nor in the chat.
+func (t *turn) madeUp(text string) bool {
+	sources := []string{t.in.Message, t.in.Knowledge}
+	for _, c := range t.customs {
+		sources = append(sources, c.ReplyText)
+	}
+	for _, turn := range t.in.History {
+		sources = append(sources, turn.Text)
+	}
+	for _, p := range t.in.Projects {
+		sources = append(sources, fmt.Sprint(p.Free, " ", p.Total, " ", p.Address, " ", strings.Join(p.Rooms, " ")))
+		if p.RentLow != nil {
+			sources = append(sources, fmt.Sprint(*p.RentLow/100, " ", *p.RentHigh/100))
+		}
+		if p.DepositLow != nil {
+			sources = append(sources, fmt.Sprint(*p.DepositLow/100, " ", *p.DepositHigh/100))
+		}
+	}
+	for _, r := range t.in.Details {
+		sources = append(sources, r.Figures())
+	}
+	if figure, made := thaitext.UnverifiedFigure(text, sources...); made {
+		slog.Warn("dropped what the AI said: a figure not in the facts", "figure", figure)
+		return true
+	}
+	return false
 }

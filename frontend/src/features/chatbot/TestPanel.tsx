@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckIcon, CopyIcon, SendHorizontalIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, CopyIcon, RotateCcwIcon, SendHorizontalIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,32 +8,32 @@ import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { formatBaht, formatDate, formatNumber } from "@/i18n/format";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useTestChatbotMessage } from "@/lib/api/generated/chatbot/chatbot";
-import type { ChatbotPick, ChatbotTestResult } from "@/lib/api/generated/model";
+import type { ChatbotTestResult } from "@/lib/api/generated/model";
 import { useErrorMessage } from "@/lib/errors";
+import { cn } from "@/lib/utils";
 import { CharacterAvatar } from "./CharacterAvatar";
 import { Bubble, ReplyView } from "./ReplyView";
 
 type Exchange = { message: string; result?: ChatbotTestResult; error?: string };
 
-/** A pretend chat: type as a tenant would and see what the bot answers, and why. */
-export function TestPanel({ ready, canAnswer, bot }: { ready: boolean; canAnswer: boolean; bot: { key: string; name: string } }) {
-  const { locale, t } = useI18n();
+/** A pretend chat: type as a tenant would and see what the bot answers, and how it decided. */
+export function TestPanel({ ready, bot }: { ready: boolean; bot: { key: string; name: string } }) {
+  const { t } = useI18n();
   const c = t.chatbot;
   const errorMessage = useErrorMessage();
   const { workspace } = useWorkspace();
   const [message, setMessage] = useState("");
   const [chat, setChat] = useState<Exchange[]>([]);
-  const [copied, setCopied] = useState<number | null>(null);
   const test = useTestChatbotMessage();
   const log = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    log.current?.scrollTo({ top: log.current.scrollHeight });
+    log.current?.scrollTo({ top: log.current.scrollHeight, behavior: "smooth" });
   }, [chat]);
 
   const send = async (typed = message) => {
     const text = typed.trim();
-    if (!text || test.isPending) return;
+    if (!text || test.isPending || !ready) return;
     if (typed === message) setMessage("");
     // The bot remembers the chat so far, as it would from the real conversation.
     const history = chat.flatMap((x) => [
@@ -50,76 +50,17 @@ export function TestPanel({ ready, canAnswer, bot }: { ready: boolean; canAnswer
     setChat((list) => list.map((x, i) => (i === list.length - 1 ? { ...x, ...answer } : x)));
   };
 
-  const roomType = (code: string) => t.rooms.type[code as keyof typeof t.rooms.type] ?? code;
-  const baht = (satang: number | null) => (satang === null ? "" : formatBaht(locale, satang));
-  const pct = (p: ChatbotPick) => `${Math.round(p.confidence * 100)}%`;
-
-  /** One line saying which way the bot went. */
-  const summary = (r: ChatbotTestResult) => {
-    switch (r.path) {
-      case "custom":
-        return c.via.custom(r.customName, pct(r.custom));
-      case "greeting":
-        return c.via.greeting(pct(r.route));
-      case "off_topic":
-        return r.answerModel ? c.via.geminiOffTopic : c.via.offTopic(pct(r.route));
-      case "search": {
-        const rent =
-          r.filterRentAbout !== null
-            ? c.filter.rentAbout(baht(r.filterRentAbout))
-            : r.filterRentMin !== null || r.filterRentMax !== null
-              ? c.filter.rent(baht(r.filterRentMin), baht(r.filterRentMax))
-              : "";
-        const floor =
-          r.filterFloorMin !== null || r.filterFloorMax !== null
-            ? c.filter.floor(r.filterFloorMin ?? null, r.filterFloorMax ?? null)
-            : "";
-        const filters = [
-          r.filterProject && c.filter.project(r.filterProject),
-          r.filterRooms.length > 0 && c.filter.rooms(r.filterRooms.join(", ")),
-          r.filterRoomType && roomType(r.filterRoomType),
-          r.filterBedrooms !== null && c.filter.bedrooms(r.filterBedrooms),
-          r.filterSizeSqm !== null && c.filter.size(formatNumber(locale, r.filterSizeSqm)),
-          floor,
-          rent,
-          r.filterMoveIn && c.filter.moveIn(formatDate(locale, r.filterMoveIn)),
-          r.filterRelaxed.length > 0 && c.filter.relaxed(r.filterRelaxed.map((x) => c.filter.names[x]).join(", ")),
-        ].filter(Boolean) as string[];
-        const note = r.reason ? ` · ${c.reason[r.reason]}` : "";
-        return c.via.search(filters.length ? filters.join(" · ") : c.filter.none, r.reply.totalRooms) + note;
-      }
-      case "ai_answer":
-        return c.via.answer(r.answerModel) + (r.reason ? ` · ${c.reason[r.reason]}` : "");
-      case "goodbye":
-        return c.via.greeting(pct(r.route));
-      case "location":
-        return r.filterProject ? c.filter.project(r.filterProject) : c.filter.none;
-      case "photos":
-        return c.filter.rooms(r.filterRooms.join(", "));
-      case "handoff":
-        return c.via.handoff(r.reason ? c.reason[r.reason] : "");
-    }
-  };
-
-  const copy = async (index: number, json: string) => {
-    await navigator.clipboard.writeText(json);
-    setCopied(index);
-    setTimeout(() => setCopied((n) => (n === index ? null : n)), 2000);
-  };
-
-  const row = (label: string, value: string, percent: string) => (
-    <tr key={label}>
-      <td className="pr-3 align-top text-muted-foreground">{label}</td>
-      <td className="pr-3">{value || "–"}</td>
-      <td className="text-right align-top tabular-nums">{percent}</td>
-    </tr>
-  );
-
   return (
-    <div className="flex h-[32rem] flex-col overflow-hidden rounded-xl border bg-card xl:h-[calc(100dvh-8rem)] xl:max-h-[46rem]">
+    <div className="flex h-[36rem] flex-col overflow-hidden rounded-3xl border bg-card shadow-sm xl:h-[calc(100dvh-10rem)] xl:max-h-[52rem]">
       <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
         <div className="flex min-w-0 items-center gap-3">
-          <CharacterAvatar personality={bot.key} className="size-10 rounded-full" />
+          <span className="relative">
+            <CharacterAvatar personality={bot.key} className="size-10 rounded-full bg-secondary" />
+            <span
+              className={cn("absolute right-0 bottom-0 size-2.5 rounded-full ring-2 ring-card", ready ? "bg-primary" : "bg-border")}
+              aria-hidden
+            />
+          </span>
           <div className="min-w-0">
             <h2 className="truncate text-base leading-tight font-semibold">{bot.name}</h2>
             <p className="text-xs text-muted-foreground">{c.testTitle}</p>
@@ -127,18 +68,34 @@ export function TestPanel({ ready, canAnswer, bot }: { ready: boolean; canAnswer
         </div>
         {chat.length > 0 && (
           <Button variant="ghost" size="xs" disabled={test.isPending} onClick={() => setChat([])}>
+            <RotateCcwIcon />
             {c.clear}
           </Button>
         )}
       </div>
 
-      <div ref={log} aria-live="polite" className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-surface p-3">
+      <div ref={log} aria-live="polite" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-surface px-3 py-4">
         {chat.length === 0 && (
-          <div className="m-auto flex max-w-60 flex-col gap-2 text-center text-sm text-muted-foreground">
-            <CharacterAvatar personality={bot.key} className="mx-auto size-16 rounded-full" />
-            <p>{ready ? c.testEmpty : c.notReady}</p>
-            {ready && <p className="text-xs">{c.testText}</p>}
-            {ready && !canAnswer && <p className="text-xs">{c.noAnswerer}</p>}
+          <div className="m-auto flex max-w-72 flex-col items-center gap-3 text-center">
+            <CharacterAvatar personality={bot.key} className="size-20 rounded-full bg-secondary" />
+            <p className="text-sm font-medium">{ready ? c.testEmpty : c.notReady}</p>
+            {ready && (
+              <>
+                <div className="flex flex-wrap justify-center gap-1.5">
+                  {c.suggestions.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => void send(q)}
+                      className="rounded-full border bg-card px-3 py-1 text-xs hover:border-primary hover:text-primary"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">{c.testText}</p>
+              </>
+            )}
           </div>
         )}
         {chat.map((x, i) => (
@@ -147,43 +104,19 @@ export function TestPanel({ ready, canAnswer, bot }: { ready: boolean; canAnswer
             {x.result ? (
               <>
                 <ReplyView reply={x.result.reply} bot={bot.key} onQuickReply={i === chat.length - 1 ? (text) => void send(text) : undefined} />
-                <div className="flex flex-col gap-1 text-xs text-muted-foreground">
-                  <p>
-                    <span className="font-semibold text-foreground">{c.path[x.result.path]}</span> · {summary(x.result)} ·{" "}
-                    {formatNumber(locale, x.result.latencyMs / 1000)}
-                    {c.seconds}
-                  </p>
-                  <details>
-                    <summary className="w-fit cursor-pointer">{c.details}</summary>
-                    <table className="mt-1">
-                      <tbody>
-                        {row(c.ask.custom, x.result.custom.value ? x.result.customName : "", pct(x.result.custom))}
-                        {row(c.ask.route, c.routes[x.result.route.value as keyof typeof c.routes] ?? x.result.route.value, pct(x.result.route))}
-                        {row(c.ask.also, x.result.also.value, pct(x.result.also))}
-                        {row(c.ask.project, x.result.project.value, pct(x.result.project))}
-                      </tbody>
-                    </table>
-                    <p className="mt-1">{x.result.model}</p>
-                  </details>
-                  {x.result.flexJson && (
-                    <Button variant="outline" size="xs" className="w-fit" onClick={() => void copy(i, x.result!.flexJson)}>
-                      {copied === i ? <CheckIcon /> : <CopyIcon />}
-                      {copied === i ? c.copied : c.copyFlex}
-                    </Button>
-                  )}
-                </div>
+                <Trace result={x.result} />
               </>
             ) : x.error ? (
               <p className="text-xs text-destructive">{x.error}</p>
             ) : (
-              <p className="text-xs text-muted-foreground">{c.thinking}</p>
+              <Typing bot={bot.key} />
             )}
           </div>
         ))}
       </div>
 
       <form
-        className="flex gap-2 border-t p-3"
+        className="flex items-center gap-2 border-t p-3"
         onSubmit={(e) => {
           e.preventDefault();
           void send();
@@ -195,12 +128,112 @@ export function TestPanel({ ready, canAnswer, bot }: { ready: boolean; canAnswer
           maxLength={500}
           value={message}
           disabled={!ready}
+          className="rounded-full"
           onChange={(e) => setMessage(e.target.value)}
         />
         <Button type="submit" size="icon-lg" aria-label={c.send} disabled={!ready || !message.trim() || test.isPending}>
           <SendHorizontalIcon />
         </Button>
       </form>
+    </div>
+  );
+}
+
+/** The bot's dots while it answers. */
+function Typing({ bot }: { bot: string }) {
+  const { t } = useI18n();
+  return (
+    <div className="flex items-end gap-2" role="status" aria-label={t.chatbot.thinking}>
+      <CharacterAvatar personality={bot} className="size-7 rounded-full" />
+      <span className="flex gap-1 rounded-2xl rounded-bl-sm border bg-card px-3 py-3">
+        {[0, 150, 300].map((delay) => (
+          <span key={delay} className="size-1.5 animate-bounce rounded-full bg-muted-foreground" style={{ animationDelay: `${delay}ms` }} />
+        ))}
+      </span>
+    </div>
+  );
+}
+
+/** Under each answer: what the bot did, at a glance; and how the AI decided, when opened. */
+function Trace({ result: r }: { result: ChatbotTestResult }) {
+  const { locale, t } = useI18n();
+  const c = t.chatbot;
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const number = (n: number) => formatNumber(locale, n);
+  const baht = (satang: number | null) => (satang === null ? "" : formatBaht(locale, satang));
+
+  const filters = [
+    r.filterProject && c.filter.project(r.filterProject),
+    r.filterExceptProject && c.filter.except(r.filterExceptProject),
+    r.filterRooms.length > 0 && c.filter.rooms(r.filterRooms.join(", ")),
+    r.filterRoomType && t.rooms.type[r.filterRoomType as keyof typeof t.rooms.type],
+    r.filterBedrooms !== null && c.filter.bedrooms(r.filterBedrooms),
+    r.filterSizeSqm !== null && c.filter.size(number(r.filterSizeSqm)),
+    (r.filterFloorMin !== null || r.filterFloorMax !== null) && c.filter.floor(r.filterFloorMin, r.filterFloorMax),
+    r.filterRentAbout !== null
+      ? c.filter.rentAbout(baht(r.filterRentAbout))
+      : (r.filterRentMin !== null || r.filterRentMax !== null) && c.filter.rent(baht(r.filterRentMin), baht(r.filterRentMax)),
+    r.filterMoveIn && c.filter.moveIn(formatDate(locale, r.filterMoveIn)),
+    r.filterRelaxed.length > 0 && c.filter.relaxed(r.filterRelaxed.map((x) => c.filter.names[x]).join(", ")),
+  ].filter(Boolean) as string[];
+
+  const copy = async () => {
+    await navigator.clipboard.writeText(r.flexJson);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const row = (label: string, value: string) => (
+    <div className="flex gap-3">
+      <dt className="w-24 shrink-0 text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 break-words">{value}</dd>
+    </div>
+  );
+
+  return (
+    <div className="ml-9 flex flex-col gap-1.5 text-xs">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span
+          className={cn(
+            "rounded-full px-2 py-0.5 font-medium",
+            r.action === "handoff" ? "bg-warning text-warning-foreground" : "bg-secondary text-secondary-foreground",
+          )}
+        >
+          {c.action[r.action]}
+        </span>
+        {r.reason && <span className="text-muted-foreground">{c.reason[r.reason]}</span>}
+        <span className="text-muted-foreground tabular-nums">
+          {number(r.latencyMs / 1000)}
+          {c.seconds}
+        </span>
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          className="ml-auto flex items-center gap-0.5 text-muted-foreground hover:text-foreground"
+        >
+          {c.trace}
+          <ChevronDownIcon className={cn("size-3.5 transition-transform", open && "rotate-180")} />
+        </button>
+      </div>
+      {open && (
+        <div className="flex flex-col gap-2 rounded-xl border bg-card p-3">
+          <dl className="flex flex-col gap-1">
+            {row(c.planned, c.action[r.planAction as keyof typeof c.action] ?? r.planAction)}
+            {row(c.filter.title, filters.length ? filters.join(" · ") : c.filter.none)}
+            {r.needRooms.length > 0 && row(c.looked, r.needRooms.join(", "))}
+            {row(c.language, r.lang || "–")}
+            {row(c.model, `${r.model || "–"} · ${c.rounds(r.rounds)} · ${c.tokens(number(r.inputTokens), number(r.outputTokens))}`)}
+          </dl>
+          {r.flexJson && (
+            <Button variant="outline" size="xs" className="w-fit" onClick={() => void copy()}>
+              {copied ? <CheckIcon /> : <CopyIcon />}
+              {copied ? c.copied : c.copyFlex}
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -32,11 +32,10 @@ import (
 	authrest "rental-management/backend/internal/modules/auth/adapter/rest"
 	authport "rental-management/backend/internal/modules/auth/port"
 	authservice "rental-management/backend/internal/modules/auth/service"
-	chatbotanswerer "rental-management/backend/internal/modules/chatbot/adapter/answerer"
+	chatbotplanner "rental-management/backend/internal/modules/chatbot/adapter/planner"
 	chatbotpg "rental-management/backend/internal/modules/chatbot/adapter/postgres"
 	chatbotrest "rental-management/backend/internal/modules/chatbot/adapter/rest"
 	chatbotrooms "rental-management/backend/internal/modules/chatbot/adapter/rooms"
-	chatbotunderstander "rental-management/backend/internal/modules/chatbot/adapter/understander"
 	chatbotport "rental-management/backend/internal/modules/chatbot/port"
 	chatbotservice "rental-management/backend/internal/modules/chatbot/service"
 	"rental-management/backend/internal/modules/health"
@@ -51,7 +50,6 @@ import (
 	workspacerest "rental-management/backend/internal/modules/workspace/adapter/rest"
 	workspaceservice "rental-management/backend/internal/modules/workspace/service"
 	"rental-management/backend/internal/platform/ai/gemini"
-	"rental-management/backend/internal/platform/ai/jev"
 	"rental-management/backend/internal/platform/database"
 	"rental-management/backend/internal/platform/httpx"
 	s3storage "rental-management/backend/internal/platform/storage/s3"
@@ -113,7 +111,7 @@ func run() error {
 		return err
 	}
 
-	understander, answerer, err := openChatbotAI(ctx, cfg)
+	planner, model, err := openChatbotAI(ctx, cfg)
 	if err != nil {
 		return err
 	}
@@ -123,7 +121,7 @@ func run() error {
 	workspaceSvc := workspaceservice.New(workspaceRepo, userRepo, txm, cfg.InvitationTTL)
 	onboardingSvc := onboardingservice.New(onboardingRepo, userRepo, workspaceSvc, txm)
 	roomSvc := roomservice.New(roomRepo, photoStorage, txm)
-	chatbotSvc := chatbotservice.New(chatbotRepo, chatbotrooms.New(roomSvc), txm, understander, cfg.ChatbotClassifier, answerer)
+	chatbotSvc := chatbotservice.New(chatbotRepo, chatbotrooms.New(roomSvc), txm, planner, model)
 
 	// --- inbound adapters ---
 	healthHandler := health.NewHandler(db)
@@ -185,33 +183,18 @@ func run() error {
 	return srv.Shutdown(shutdownCtx)
 }
 
-// openChatbotAI builds the AIs the chatbot uses: one that reads tenants'
-// messages (Jev or Gemini) and Gemini to answer what the database can't. Each
-// is nil without its key.
-func openChatbotAI(ctx context.Context, cfg config.Config) (understander chatbotport.Understander, answerer chatbotport.Answerer, err error) {
-	var geminiClient *gemini.Client
-	if cfg.Gemini.APIKey != "" {
-		if geminiClient, err = gemini.New(ctx, gemini.Config{APIKey: cfg.Gemini.APIKey, Model: cfg.Gemini.Model}); err != nil {
-			return nil, nil, err
-		}
-		answerer = chatbotanswerer.New(geminiClient)
+// openChatbotAI builds the AI the chatbot uses, Gemini, and names its model.
+// Both are empty without a key.
+func openChatbotAI(ctx context.Context, cfg config.Config) (chatbotport.Planner, string, error) {
+	if cfg.Gemini.APIKey == "" {
+		slog.Warn("GEMINI_API_KEY not set: the chatbot can't answer messages")
+		return nil, "", nil
 	}
-	switch cfg.ChatbotClassifier {
-	case "jev":
-		client, err := jev.New(jev.Config{APIKey: cfg.Jev.APIKey, Model: cfg.Jev.Model})
-		if err != nil {
-			return nil, nil, err
-		}
-		understander = chatbotunderstander.NewJev(client)
-	case "gemini":
-		understander = chatbotunderstander.NewGemini(geminiClient)
-	default:
-		slog.Warn("JEV_API_KEY and GEMINI_API_KEY not set: the chatbot can't read messages")
+	client, err := gemini.New(ctx, gemini.Config{APIKey: cfg.Gemini.APIKey, Model: cfg.Gemini.Model})
+	if err != nil {
+		return nil, "", err
 	}
-	if answerer == nil {
-		slog.Warn("GEMINI_API_KEY not set: questions the database can't answer go to a person")
-	}
-	return understander, answerer, nil
+	return chatbotplanner.New(client), client.Model(), nil
 }
 
 func setupLogger(cfg config.Config) {

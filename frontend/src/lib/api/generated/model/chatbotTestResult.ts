@@ -5,43 +5,30 @@
  * Backend API for Rentique.
  * OpenAPI spec version: 0.1.0
  */
-import type { ChatbotPick } from './chatbotPick';
 import type { ChatbotReply } from './chatbotReply';
+import type { ChatbotTestResultAction } from './chatbotTestResultAction';
 import type { ChatbotTestResultFilterRelaxedItem } from './chatbotTestResultFilterRelaxedItem';
-import type { ChatbotTestResultPath } from './chatbotTestResultPath';
 import type { ChatbotTestResultReason } from './chatbotTestResultReason';
 
 export interface ChatbotTestResult {
-  /** Also is "yes" when a room question asks something else too. */
-  also: ChatbotPick;
-  /** AnswerModel is Gemini's model, when it was asked. */
-  answerModel: string;
-  /** What the AI made of the message. */
-  custom: ChatbotPick;
-  /** CustomName is the custom reply used, for path custom. */
+  /** Action is what the bot did: the AI's pick, or handoff when it couldn't. */
+  action: ChatbotTestResultAction;
+  /** CustomName is the owner's reply used, for action custom. */
   customName: string;
   /** @nullable */
   filterBedrooms: number | null;
+  filterExceptProject: string;
   /** @nullable */
   filterFloorMax: number | null;
   /** @nullable */
   filterFloorMin: number | null;
-  /**
-     * FilterMoveIn is when they want to move in.
-     * @nullable
-     */
+  /** @nullable */
   filterMoveIn: string | null;
-  /**
-     * What a room search looked for, for path search: the project the AI
-     * picked and what the code read from the message. Rent is in satang.
-     */
+  /** What the AI looked for, for rooms, photos and location. Rent is in satang. */
   filterProject: string;
   /** FilterRelaxed are the conditions dropped to find the nearest rooms. */
   filterRelaxed: ChatbotTestResultFilterRelaxedItem[];
-  /**
-     * FilterRentAbout is a price given, which rooms at exactly are preferred.
-     * @nullable
-     */
+  /** @nullable */
   filterRentAbout: number | null;
   /** @nullable */
   filterRentMax: number | null;
@@ -56,13 +43,19 @@ export interface ChatbotTestResult {
      * there are none. Paste it into LINE's Flex Message Simulator to see it.
      */
   flexJson: string;
+  inputTokens: number;
+  /** Lang is the language the AI says the customer wrote in. */
+  lang: string;
   latencyMs: number;
   model: string;
-  /** Path is how the bot came to its reply. */
-  path: ChatbotTestResultPath;
-  project: ChatbotPick;
-  /** Reason says why, when it isn't obvious from the path. */
+  /** NeedRooms are the rooms whose details the AI asked for. */
+  needRooms: string[];
+  outputTokens: number;
+  /** PlanAction is what the AI picked, on its last round. */
+  planAction: string;
+  /** Reason says why it handed over or fell back. */
   reason: ChatbotTestResultReason;
   reply: ChatbotReply;
-  route: ChatbotPick;
+  /** Rounds is how many times the AI was asked: 2 when it needed rooms' details. */
+  rounds: number;
 }

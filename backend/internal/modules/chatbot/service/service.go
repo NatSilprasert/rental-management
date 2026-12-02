@@ -17,24 +17,20 @@ type Service struct {
 	rooms port.Rooms
 	tx    port.TxManager
 
-	// understander is nil when no AI is set up; answerer when there's no Gemini.
-	understander port.Understander
-	provider     string // names the understander: "jev" or "gemini"
-	answerer     port.Answerer
+	// planner is nil when no AI is set up.
+	planner port.Planner
+	model   string // the planner's model, to say which AI is set up
 }
 
 var _ port.UseCase = (*Service)(nil)
 
-// New takes a nil understander (and empty provider) when no AI is set up, and
-// a nil answerer when there's no Gemini: everything but reading messages
-// still works, and questions the bot can't answer go to a person.
-func New(repo port.Repository, rooms port.Rooms, tx port.TxManager, understander port.Understander, provider string, answerer port.Answerer) *Service {
-	return &Service{repo: repo, rooms: rooms, tx: tx, understander: understander, provider: provider, answerer: answerer}
+// New takes a nil planner (and empty model) when no AI is set up: everything
+// but answering messages still works.
+func New(repo port.Repository, rooms port.Rooms, tx port.TxManager, planner port.Planner, model string) *Service {
+	return &Service{repo: repo, rooms: rooms, tx: tx, planner: planner, model: model}
 }
 
-func (s *Service) Capabilities() port.Capabilities {
-	return port.Capabilities{Understander: s.provider, Answerer: s.answerer != nil}
-}
+func (s *Service) Capabilities() port.Capabilities { return port.Capabilities{AI: s.model} }
 
 func (s *Service) ListIntents(ctx context.Context, workspaceID uuid.UUID) ([]entity.Intent, error) {
 	return s.repo.ListIntents(ctx, workspaceID)

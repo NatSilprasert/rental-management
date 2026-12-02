@@ -14,16 +14,10 @@ import (
 	"rental-management/backend/internal/modules/chatbot/entity"
 )
 
-// Understander works out what a tenant's message is about.
-type Understander interface {
-	Understand(ctx context.Context, in UnderstandInput) (Understanding, error)
-}
-
-// Answerer answers a question from the facts it's given and nothing else.
-type Answerer interface {
-	Answer(ctx context.Context, in AnswerInput) (Answer, error)
-	// Translate puts a reply into the language the customer wrote in.
-	Translate(ctx context.Context, reply, message string) (string, error)
+// Planner is the AI: it reads a message, with the chat before it, and decides
+// what the bot does and says.
+type Planner interface {
+	Plan(ctx context.Context, in PlanInput) (Plan, error)
 }
 
 // Repository stores intents and settings. Every method is scoped to a
@@ -56,50 +50,55 @@ type TxManager interface {
 	WithTx(ctx context.Context, fn func(ctx context.Context) error) error
 }
 
-// Route is what kind of message it is, apart from any custom reply.
-type Route string
-
-const (
-	RouteGreeting       Route = "greeting"        // hello, thanks, goodbye
-	RouteRoomSearch     Route = "room_search"     // wants to find or see rooms
-	RouteRentalQuestion Route = "rental_question" // any other question about renting
-	RouteOffTopic       Route = "off_topic"       // nothing to do with renting
-	RouteGoodbye        Route = "goodbye"         // ends the chat: no thanks, that's all
-	RouteNegotiate      Route = "negotiate"       // haggles over the price
-	RouteAskPerson      Route = "ask_person"      // wants to talk to a person
-	RouteLocation       Route = "location"        // where a project is
-	RoutePhotos         Route = "photos"          // more photos of a room
-)
-
-var Routes = []Route{RouteGreeting, RouteRoomSearch, RouteRentalQuestion, RouteOffTopic, RouteGoodbye, RouteNegotiate, RouteAskPerson, RouteLocation, RoutePhotos}
-
-// Pick is one choice the AI made. Value is empty when it chose none of the
-// offered options (no custom reply, no project, no room type).
-type Pick struct {
-	Value      string
-	Confidence float64
+// PlanInput is what the AI decides from. Rooms aren't sent room by room, only
+// as projects; the AI asks for the rooms whose details it needs, and is asked
+// again with them in Details.
+type PlanInput struct {
+	Message   string
+	History   []Turn // what was said before, oldest first
+	Business  string
+	Knowledge string          // what the owner says of the business
+	Customs   []entity.Intent // the owner's replies that are on
+	Projects  []Project
+	Details   []RoomInfo // the rooms the AI asked about, on its second round
+	Settings  entity.Settings
+	Today     time.Time
 }
 
-// Understanding is what the AI made of a message.
-type Understanding struct {
-	Custom  Pick // an Intent's Key
-	Route   Pick // a Route
-	Project Pick // a project's name
-	// Also is "yes" when a message asking about rooms asks something else
-	// too ("3001 ว่างไหม ค่าไฟเท่าไหร่"), which Gemini then answers.
-	Also Pick
+// Project is what the AI is told of a project without its rooms' details.
+type Project struct {
+	Name     string
+	Address  string
+	Kinds    []string // room types, such as "studio"
+	Free     int      // rooms free now
+	Total    int      // rooms for rent
+	RentLow  *int64   // satang, of the rooms for rent
+	RentHigh *int64
+	// DepositLow and DepositHigh are the deposits asked, in satang.
+	DepositLow  *int64
+	DepositHigh *int64
+	Rooms       []string // the room numbers
+	// Facilities are the project's, such as "pool", from any of its rooms.
+	Facilities []string
+}
+
+// Plan is what the AI decided.
+type Plan struct {
+	Action  Action
+	Filters Filters // for rooms; Project and RoomNumbers also for photos and location
+	// NeedRooms are rooms, by number, whose details the AI needs to answer.
+	NeedRooms []string
+	Custom    string // the owner's reply to send, by key
+	Handoff   Reason // why a person should answer
+	Lang      string // the customer's language: "th", "en", ...
+	// Text is what the AI says: the answer, or what it adds to the rooms
+	// shown. In another language than Thai, it's also the owner's replies in
+	// that language.
+	Text string
 
 	Model        string
 	InputTokens  int
 	OutputTokens int
-}
-
-// UnderstandInput is a message and what it can be matched against.
-type UnderstandInput struct {
-	Message string
-	History []Turn          // what was said before, oldest first
-	Customs []entity.Intent // the active custom replies
-	Rooms   []RoomInfo      // the rooms for rent, whose projects it may be about
 }
 
 // RoomInfo is what the bot knows of a room, and may tell tenants.
