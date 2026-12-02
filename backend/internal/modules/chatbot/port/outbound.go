@@ -18,6 +18,16 @@ import (
 // what the bot does and says.
 type Planner interface {
 	Plan(ctx context.Context, in PlanInput) (Plan, error)
+	// Translate writes a message of the shop's in another language (lang is a
+	// code, such as "en"), keeping {name}, {bot} and {business} as they are.
+	Translate(ctx context.Context, text, lang string) (Translation, error)
+}
+
+// Translation is a message in another language, and what it cost.
+type Translation struct {
+	Text         string
+	InputTokens  int
+	OutputTokens int
 }
 
 // Repository stores intents and settings. Every method is scoped to a

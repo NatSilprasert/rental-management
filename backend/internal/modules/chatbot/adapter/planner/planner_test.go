@@ -59,7 +59,7 @@ func TestPlan(t *testing.T) {
 	}
 	// The instructions hold the rules, the character, the properties, the owner's words and today; no room's details.
 	for _, want := range []string{"action (เลือกหนึ่งอย่าง)", "อลิส", "สาทร สกาย | ถนนสาทรใต้ | สตูดิโอ | 1/2 | 8500-9000 | - | 205, 206", "ค่าไฟหน่วยละ 8 บาท",
-		"reply_a: ถามเรื่องเลี้ยงสัตว์ เช่น เลี้ยงแมวได้ไหม => ได้ค่ะ", "goodbye: ยินดีให้บริการค่ะ คุณลูกค้า", "วันนี้: 2026-12-02"} {
+		"reply_a: ถามเรื่องเลี้ยงสัตว์ เช่น เลี้ยงแมวได้ไหม => ได้ค่ะ", "วันนี้: 2026-12-02"} {
 		if !strings.Contains(client.asked.Instructions, want) {
 			t.Errorf("instructions lack %q", want)
 		}
@@ -102,5 +102,31 @@ func TestPlanRejects(t *testing.T) {
 	}
 	if _, err := New(&fake{err: errors.New("down")}).Plan(context.Background(), input); err == nil {
 		t.Error("an AI failure should come back as one")
+	}
+}
+
+func TestTranslate(t *testing.T) {
+	client := &fake{json: `{"text":" Yes, cats are welcome, {name} "}`}
+	got, err := New(client).Translate(context.Background(), "เลี้ยงแมวได้ค่ะ {name}", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Text != "Yes, cats are welcome, {name}" || got.InputTokens != 2100 || got.OutputTokens != 60 {
+		t.Errorf("translation: %+v", got)
+	}
+	// Only the text is sent as the input, and the language is named in the instructions.
+	if client.asked.Input != "เลี้ยงแมวได้ค่ะ {name}" || !strings.Contains(client.asked.Instructions, "ภาษาอังกฤษ") || !strings.Contains(client.asked.Instructions, "{name}") {
+		t.Errorf("asked %+v", client.asked)
+	}
+	if _, err := New(&fake{json: "nope"}).Translate(context.Background(), "x", "en"); err == nil {
+		t.Error("unusable answer was accepted")
+	}
+	if _, err := New(&fake{err: errors.New("down")}).Translate(context.Background(), "x", "en"); err == nil {
+		t.Error("an error was swallowed")
+	}
+	// A language with no name is given by its code.
+	client = &fake{json: `{"text":"x"}`}
+	if _, err := New(client).Translate(context.Background(), "x", "ja"); err != nil || !strings.Contains(client.asked.Instructions, "ja") {
+		t.Errorf("code: %v %q", err, client.asked.Instructions)
 	}
 }

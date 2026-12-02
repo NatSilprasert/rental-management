@@ -33,6 +33,22 @@ type Persona struct {
 	GoodbyeText  string
 }
 
+// Says is whether text is one of the character's own replies for action, as
+// opposed to words the owner wrote.
+func (p Persona) Says(action string, text string) bool {
+	switch action {
+	case "greeting":
+		return text == p.GreetingText
+	case "off_topic":
+		return text == p.OffTopicText
+	case "handoff":
+		return text == p.HandoffText
+	case "goodbye":
+		return text == p.GoodbyeText
+	}
+	return false
+}
+
 // Particle is the polite particle that ends a statement: ค่ะ or ครับ.
 func (p Persona) Particle() string {
 	if p.Female {

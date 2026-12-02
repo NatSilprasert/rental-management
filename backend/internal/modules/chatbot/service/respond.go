@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -59,7 +60,7 @@ func (s *Service) Respond(ctx context.Context, workspaceID uuid.UUID, business, 
 		Message: message, History: conversation.Recent(history), Business: business, Knowledge: settings.Knowledge,
 		Customs: customs, Properties: roomsearch.Properties(rooms), Settings: *settings, Today: start,
 	}
-	t := turn{out: &port.Outcome{}, in: in, rooms: rooms, customs: customs, settings: *settings}
+	t := turn{out: &port.Outcome{}, in: in, rooms: rooms, customs: customs, settings: *settings, ai: s.planner}
 	defer func() { t.out.Latency = time.Since(start) }()
 
 	plan, ok := s.plan(ctx, &t)
@@ -72,11 +73,16 @@ func (s *Service) Respond(ctx context.Context, workspaceID uuid.UUID, business, 
 		}
 	}
 	if !ok {
-		t.handoff(port.ReasonAIFails)
+		// Without the AI there's no telling the language, so it's read from the message.
+		if !hasThai(t.in.Message) && strings.ContainsFunc(t.in.Message, unicode.IsLetter) {
+			t.voice = roomsearch.VoiceOf(t.settings.Persona(), "en")
+		}
+		t.ai = nil
+		t.handoff(ctx, port.ReasonAIFails)
 		return t.out, nil
 	}
 	t.out.Plan = plan
-	t.act(plan)
+	t.act(ctx, plan)
 	return t.out, nil
 }
 
@@ -89,6 +95,7 @@ type turn struct {
 	settings entity.Settings
 	voice    roomsearch.Voice
 	plan     port.Plan
+	ai       port.Planner // translates; nil when the AI couldn't be reached
 }
 
 // plan asks the AI, adding up what each round costs. ok is false when it
@@ -122,7 +129,7 @@ func details(rooms []port.RoomInfo, numbers []string, property string) []port.Ro
 }
 
 // act does what the AI decided.
-func (t *turn) act(plan port.Plan) {
+func (t *turn) act(ctx context.Context, plan port.Plan) {
 	t.plan = plan
 	t.voice = roomsearch.VoiceOf(t.settings.Persona(), plan.Lang)
 	out := t.out
@@ -132,12 +139,12 @@ func (t *turn) act(plan port.Plan) {
 	case port.ActionCustom:
 		at := slices.IndexFunc(t.customs, func(i entity.Intent) bool { return i.Key == plan.Custom })
 		if at < 0 {
-			t.handoff(port.ReasonNoAnswer)
+			t.handoff(ctx, port.ReasonNoAnswer)
 			return
 		}
-		out.Reply = port.Reply{Text: t.fixed(t.customs[at].ReplyText)}
+		out.Reply = port.Reply{Text: t.say(ctx, port.ActionCustom, t.customs[at].ReplyText)}
 	case port.ActionGreeting, port.ActionOffTopic, port.ActionGoodbye:
-		out.Reply = port.Reply{Text: t.fixed(map[port.Action]string{
+		out.Reply = port.Reply{Text: t.say(ctx, plan.Action, map[port.Action]string{
 			port.ActionGreeting: t.settings.GreetingText, port.ActionOffTopic: t.settings.OffTopicText, port.ActionGoodbye: t.settings.GoodbyeText,
 		}[plan.Action])}
 	case port.ActionHandoff:
@@ -145,7 +152,7 @@ func (t *turn) act(plan port.Plan) {
 		if !slices.Contains(port.HandoffReasons, reason) {
 			reason = port.ReasonNoAnswer
 		}
-		t.handoff(reason)
+		t.handoff(ctx, reason)
 	case port.ActionLocation:
 		var reason port.Reason
 		out.Reply, reason = roomsearch.Where(t.voice, t.rooms, plan.Filters.Property)
@@ -168,11 +175,11 @@ func (t *turn) act(plan port.Plan) {
 		t.showRooms()
 	default: // reply
 		if plan.Text == "" {
-			t.handoff(port.ReasonNoAnswer)
+			t.handoff(ctx, port.ReasonNoAnswer)
 			return
 		}
 		if t.madeUp(plan.Text) {
-			t.handoff(port.ReasonMadeUp)
+			t.handoff(ctx, port.ReasonMadeUp)
 			return
 		}
 		out.Reply = port.Reply{Text: t.name(plan.Text)}
@@ -196,40 +203,83 @@ func (t *turn) showRooms() {
 }
 
 // handoff hands the message to a person, with the character's words for it.
-func (t *turn) handoff(reason port.Reason) {
-	text := t.name(t.settings.HandoffText)
-	switch {
-	case t.voice.English && t.plan.Action == port.ActionHandoff && translated(t.plan.Text):
-		text = t.name(t.plan.Text)
-	case t.voice.English:
-		text = t.name(english[port.ActionHandoff])
-	}
+func (t *turn) handoff(ctx context.Context, reason port.Reason) {
+	text := t.say(ctx, port.ActionHandoff, t.settings.HandoffText)
 	t.out.Action, t.out.Reason, t.out.Reply = port.ActionHandoff, reason, port.Reply{Text: text}
 }
 
-// fixed is a reply written in advance, by the owner or the character: as
-// written, or in the AI's translation to someone writing in another language.
-func (t *turn) fixed(text string) string {
-	switch {
-	case t.voice.English && translated(t.plan.Text):
-		return t.name(t.plan.Text)
-	// The shop wrote it in another language than Thai, and a Thai customer asked.
-	case !t.voice.English && hasThai(t.plan.Text) && !hasThai(text):
-		return t.name(t.plan.Text)
-	case t.voice.English && english[t.plan.Action] != "":
-		return t.name(english[t.plan.Action])
+// say is a reply written in advance, by the owner or the character. A
+// customer writing in another language than it's written in gets it
+// translated; if that can't be done, or can't be trusted, they get the
+// character's own English for the usual replies, and the owner's words as
+// written for the rest.
+func (t *turn) say(ctx context.Context, action port.Action, text string) string {
+	if !t.voice.English {
+		// A Thai customer, and a reply the owner wrote in another language.
+		if !hasThai(text) {
+			if tr, ok := t.translate(ctx, text, "th"); ok && hasThai(tr) {
+				return t.name(tr)
+			}
+		}
+		return t.name(text)
+	}
+	// The character's own replies have an English version, which needs no asking.
+	if standard, ok := english[action]; ok && t.settings.Persona().Says(string(action), text) {
+		return t.name(standard)
+	}
+	if tr, ok := t.translate(ctx, text, t.plan.Lang); ok && translated(tr) {
+		return t.name(tr)
+	}
+	if standard, ok := english[action]; ok {
+		return t.name(standard)
 	}
 	return t.name(text)
 }
 
-// translated is whether the AI gave a translation: some text, and no Thai.
-func translated(text string) bool { return text != "" && !hasThai(text) }
+// translate asks the AI for text in another language. It isn't trusted if
+// it's the customer's own message sent back, or has a figure the text hasn't.
+func (t *turn) translate(ctx context.Context, text, lang string) (string, bool) {
+	if t.ai == nil {
+		return "", false
+	}
+	tr, err := t.ai.Translate(ctx, text, lang)
+	if err != nil {
+		slog.WarnContext(ctx, "couldn't translate a reply", "lang", lang, "error", err)
+		return "", false
+	}
+	t.out.InputTokens += tr.InputTokens
+	t.out.OutputTokens += tr.OutputTokens
+	switch {
+	case tr.Text == "" || strings.EqualFold(tr.Text, strings.TrimSpace(t.in.Message)):
+		return "", false
+	}
+	if figure, bad := thaitext.UnverifiedFigure(tr.Text, text); bad {
+		slog.WarnContext(ctx, "dropped a translation: a figure not in the text", "figure", figure)
+		return "", false
+	}
+	return tr.Text, true
+}
+
+// translated is whether text is written in English: a Thai place or business
+// name in it is fine, but a Thai sentence isn't.
+func translated(text string) bool {
+	var thai, letters int
+	for _, r := range text {
+		if unicode.IsLetter(r) || unicode.IsMark(r) {
+			letters++
+			if r >= 0x0E00 && r <= 0x0E7F {
+				thai++
+			}
+		}
+	}
+	return letters > 0 && thai*2 <= letters
+}
 
 func hasThai(text string) bool {
 	return strings.ContainsFunc(text, func(r rune) bool { return r >= 0x0E00 && r <= 0x0E7F })
 }
 
-// english stand in for the owner's replies when the AI gave no translation.
+// english is the character's own replies in English.
 var english = map[port.Action]string{
 	port.ActionGreeting: "Hello! I'm {bot}, {business}'s assistant. Ask me anything about our rooms.",
 	port.ActionOffTopic: "Sorry, I can only help with renting a room at {business}.",
@@ -238,12 +288,21 @@ var english = map[port.Action]string{
 }
 
 func (t *turn) name(text string) string {
-	text = port.Fill(text, t.in.Business, port.Contact, t.settings.Persona().ThaiName)
-	if t.voice.English {
-		text = thaiParticle.ReplaceAllString(text, "$1")
+	persona := t.settings.Persona()
+	// A text in Thai names people as Thai does, whoever's asking.
+	if !translated(text) {
+		return port.Fill(text, t.in.Business, port.Contact, persona.ThaiName)
 	}
-	return text
+	// English has no "คุณลูกค้า": the customer isn't named, and the character
+	// goes by its English name.
+	text = contactSlot.ReplaceAllString(text, "")
+	text = strings.NewReplacer(" ,", ",", ",!", "!", ",.", ".", ",?", "?").Replace(text)
+	text = port.Fill(text, t.in.Business, "", persona.Name)
+	return thaiParticle.ReplaceAllString(text, "$1")
 }
+
+// contactSlot is a {name} in a sentence, with the space and comma before it.
+var contactSlot = regexp.MustCompile(`\s*,?\s*\{name\}`)
 
 // thaiParticle is a Thai ending the character's style slips onto English
 // ("170,000 THBค่ะ"): one not inside Thai words, such as a property's name.

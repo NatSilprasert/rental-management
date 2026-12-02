@@ -39,6 +39,18 @@ type planner struct {
 	plans []port.Plan
 	err   error
 	asked []port.PlanInput
+	// translations are what Translate answers for a text; a text not in it
+	// can't be translated. translated lists what it was asked.
+	translations map[string]string
+	translated   []string
+}
+
+func (p *planner) Translate(_ context.Context, text, lang string) (port.Translation, error) {
+	p.translated = append(p.translated, lang+": "+text)
+	if tr, ok := p.translations[text]; ok {
+		return port.Translation{Text: tr, InputTokens: 100, OutputTokens: 20}, nil
+	}
+	return port.Translation{}, errors.New("no translation")
 }
 
 func (p *planner) Plan(_ context.Context, in port.PlanInput) (port.Plan, error) {
@@ -273,15 +285,22 @@ func TestRespondWithFixedReplies(t *testing.T) {
 	if p := in.Properties[0]; p.Name != "สาทร สกาย" || p.Free != 2 || p.Total != 2 || *p.RentLow != 850000 || *p.RentHigh != 8500000 {
 		t.Errorf("property: %+v", p)
 	}
-	// An English question gets the owner's reply in English: the AI's translation of it.
-	if got = f.respond(t, "Can I keep a cat?", port.Plan{Action: port.ActionCustom, Custom: pets.Key, Lang: "en", Text: "Yes, cats are welcome, {name} of {business}."}); got.Action != port.ActionCustom ||
-		got.Reply.Text != "Yes, cats are welcome, คุณลูกค้า of หอสุขใจ." {
-		t.Errorf("English custom: %+v", got)
+	// An English question gets the owner's reply translated, with the names put in.
+	pets_th := "เลี้ยงแมวได้ค่ะ {name} จาก {business}"
+	f.planner.translations = map[string]string{pets_th: "Hello {name}, cats are welcome at {business}. {bot} will help!"}
+	if got = f.respond(t, "Can I keep a cat?", port.Plan{Action: port.ActionCustom, Custom: pets.Key, Lang: "en"}); got.Action != port.ActionCustom ||
+		got.Reply.Text != "Hello, cats are welcome at หอสุขใจ. Alice will help!" || f.planner.translated[len(f.planner.translated)-1] != "en: "+pets_th {
+		t.Errorf("English custom: %+v %v", got, f.planner.translated)
 	}
-	// Without a translation, or with one still in Thai, the owner's own words go.
-	for _, text := range []string{"", "ได้ค่ะ"} {
-		if got = f.respond(t, "Can I keep a cat?", port.Plan{Action: port.ActionCustom, Custom: pets.Key, Lang: "en", Text: text}); got.Reply.Text != "เลี้ยงแมวได้ค่ะ คุณลูกค้า จาก หอสุขใจ" {
-			t.Errorf("untranslated %q: %q", text, got.Reply.Text)
+	if got.InputTokens != 2100 {
+		t.Errorf("the translation's tokens aren't counted: %d", got.InputTokens)
+	}
+	// Without a translation, or with one that can't be trusted, the owner's own words go: when it's
+	// still Thai, the customer's own message sent back, or has a figure the reply hasn't.
+	for name, tr := range map[string]string{"": "", "thai": "ได้ค่ะ", "echo": "Can I keep a cat?", "figure": "Cats are welcome, deposit 9,000 baht"} {
+		f.planner.translations = map[string]string{pets_th: tr}
+		if got = f.respond(t, "Can I keep a cat?", port.Plan{Action: port.ActionCustom, Custom: pets.Key, Lang: "en"}); got.Reply.Text != "เลี้ยงแมวได้ค่ะ คุณลูกค้า จาก หอสุขใจ" {
+			t.Errorf("untrusted %q: %q", name, got.Reply.Text)
 		}
 	}
 	// A reply the owner wrote in English, asked in Thai, is translated to Thai.
@@ -289,9 +308,11 @@ func TestRespondWithFixedReplies(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got = f.respond(t, "จอดรถเท่าไหร่", port.Plan{Action: port.ActionCustom, Custom: english.Key, Lang: "th", Text: "ค่าจอดรถ 1,500 บาทต่อเดือนค่ะ"}); got.Reply.Text != "ค่าจอดรถ 1,500 บาทต่อเดือนค่ะ" {
+	f.planner.translations = map[string]string{"Parking is 1,500 baht a month.": "ค่าจอดรถ 1,500 บาทต่อเดือนค่ะ"}
+	if got = f.respond(t, "จอดรถเท่าไหร่", port.Plan{Action: port.ActionCustom, Custom: english.Key, Lang: "th"}); got.Reply.Text != "ค่าจอดรถ 1,500 บาทต่อเดือนค่ะ" {
 		t.Errorf("Thai from English: %q", got.Reply.Text)
 	}
+	f.planner.translations = nil
 	if got = f.respond(t, "parking?", port.Plan{Action: port.ActionCustom, Custom: english.Key, Lang: "en"}); got.Reply.Text != "Parking is 1,500 baht a month." {
 		t.Errorf("English from English: %q", got.Reply.Text)
 	}
@@ -310,14 +331,33 @@ func TestRespondWithFixedReplies(t *testing.T) {
 			t.Errorf("%s: %q", action, got.Reply.Text)
 		}
 	}
-	// Someone writing in English gets the AI's translation.
-	if got = f.respond(t, "hello", port.Plan{Action: port.ActionGreeting, Lang: "en", Text: "Hello! I'm Alice from {business}."}); got.Reply.Text != "Hello! I'm Alice from หอสุขใจ." {
+	// Someone writing in English gets the character's replies in English, with no asking.
+	f.planner.translated = nil
+	if got = f.respond(t, "hello", port.Plan{Action: port.ActionGreeting, Lang: "en"}); got.Reply.Text != "Hello! I'm Alice, หอสุขใจ's assistant. Ask me anything about our rooms." {
 		t.Errorf("English greeting: %q", got.Reply.Text)
 	}
-	// A "translation" still in Thai isn't one; a Thai particle on English is dropped.
-	if got = f.respond(t, "talk to someone", port.Plan{Action: port.ActionHandoff, Handoff: port.ReasonAskedPerson, Lang: "en", Text: "เรื่องนี้ขอให้เจ้าหน้าที่ตอบค่ะ"}); got.Reply.Text != "Let me pass this to our staff. They'll get back to you shortly." {
+	if got = f.respond(t, "talk to someone", port.Plan{Action: port.ActionHandoff, Handoff: port.ReasonAskedPerson, Lang: "en"}); got.Reply.Text != "Let me pass this to our staff. They'll get back to you shortly." {
 		t.Errorf("English handoff: %q", got.Reply.Text)
 	}
+	if len(f.planner.translated) != 0 {
+		t.Errorf("asked to translate the character's own replies: %v", f.planner.translated)
+	}
+	// The customer isn't named in English, and a Thai name in a sentence is no worse for it.
+	custom := entity.DefaultSettings(f.a)
+	custom.GoodbyeText = "ยินดีให้บริการค่ะ {name} 😊 ถ้าสนใจห้องไหนเพิ่มเติม ทักหา{bot}ได้ตลอดเลยนะคะ ขอบคุณที่ใช้บริการ"
+	if _, err := f.svc.UpdateSettings(ctx, custom); err != nil {
+		t.Fatal(err)
+	}
+	f.planner.translations = map[string]string{custom.GoodbyeText: "Thank you for using our service, {name} 😊 See you at {business}."}
+	if got = f.respond(t, "bye", port.Plan{Action: port.ActionGoodbye, Lang: "en"}); got.Reply.Text != "Thank you for using our service 😊 See you at หอสุขใจ." {
+		t.Errorf("owner's goodbye in English: %q", got.Reply.Text)
+	}
+	// A translation fails: the character's own English stands in.
+	f.planner.translations = nil
+	if got = f.respond(t, "bye", port.Plan{Action: port.ActionGoodbye, Lang: "en"}); got.Reply.Text != "You're welcome! Message us any time if you'd like to see a room." {
+		t.Errorf("goodbye without a translation: %q", got.Reply.Text)
+	}
+	// A Thai particle on an English sentence the AI wrote is dropped.
 	if got = f.respond(t, "deposit?", port.Plan{Action: port.ActionReply, Lang: "en", Text: "Room 3001 at สาทร สกาย costs 85,000 THBค่ะ ✨"}); got.Reply.Text != "Room 3001 at สาทร สกาย costs 85,000 THB ✨" {
 		t.Errorf("particle: %q", got.Reply.Text)
 	}
@@ -333,6 +373,13 @@ func TestRespondWithFixedReplies(t *testing.T) {
 	f.planner.err = errors.New("down")
 	if got, err = f.svc.Respond(ctx, f.a, "หอสุขใจ", "x", nil); err != nil || got.Action != port.ActionHandoff || got.Reason != port.ReasonAIFails || got.Rounds != 1 {
 		t.Errorf("AI down: %+v %v", got, err)
+	}
+	// An English message gets an English handoff even then; a Thai one, Thai.
+	if got, err = f.svc.Respond(ctx, f.a, "หอสุขใจ", "Can I keep a cat?", nil); err != nil || got.Reply.Text != "Let me pass this to our staff. They'll get back to you shortly." {
+		t.Errorf("AI down, English: %+v %v", got, err)
+	}
+	if got, err = f.svc.Respond(ctx, f.a, "หอสุขใจ", "เลี้ยงแมวได้ไหม", nil); err != nil || got.Reply.Text != "เรื่องนี้หนูขอให้เจ้าหน้าที่มาตอบให้นะคะ รอสักครู่น้า 🙏" {
+		t.Errorf("AI down, Thai: %+v %v", got, err)
 	}
 }
 

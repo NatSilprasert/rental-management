@@ -41,7 +41,7 @@ text:
 - เสนอได้เฉพาะสิ่งที่ระบบทำได้: ดูห้องหรือโครงการอื่น ส่งรูป ส่งแผนที่ นัดชมห้อง
 - ถ้าลูกค้าตอบรับนัดชม ให้ถามวันเวลาที่สะดวก และบอกว่าเจ้าหน้าที่จะติดต่อกลับเพื่อยืนยัน ห้ามบอกว่านัดเรียบร้อยแล้ว ถ้าปฏิเสธ ให้รับทราบอย่างสุภาพ ไม่รบเร้า
 - ใช้คำว่า "ไหน" แทน "ใด" เสมอ
-- ถ้า action เป็น greeting, off_topic, goodbye, handoff หรือ custom ระบบส่งข้อความของร้านที่ตรงกันให้ลูกค้า ถ้าข้อความนั้นไม่ได้เขียนเป็นภาษาเดียวกับ lang (เช่น ร้านเขียนไทย ลูกค้าถามอังกฤษ หรือร้านเขียนอังกฤษ ลูกค้าถามไทย) ให้ใส่ text เป็นคำแปลที่ตรงตัว คงตัวเลข ราคา ชื่อ และเงื่อนไขทุกอย่างตามเดิม ห้ามเพิ่มหรือตัดความ และห้ามเติมประโยคใหม่ (เช่น ชวนนัดชม) เพราะข้อความของร้านส่งตามที่เขียน ถ้าเป็นภาษาเดียวกันอยู่แล้ว ให้เว้น text ว่าง
+- ถ้า action เป็น greeting, off_topic, goodbye, handoff หรือ custom ให้เว้น text ว่าง ระบบส่งข้อความของร้านและแปลเป็นภาษาของลูกค้าให้เอง
 `
 
 func instructions(in port.PlanInput) (string, error) {
@@ -64,9 +64,6 @@ func instructions(in port.PlanInput) (string, error) {
 			fmt.Fprintf(&b, "- %s: %s => %s\n", c.Key, c.Question, c.ReplyText)
 		}
 	}
-	fill := func(text string) string { return port.Fill(text, in.Business, port.Contact, persona.ThaiName) }
-	fmt.Fprintf(&b, "\nข้อความของร้าน: greeting: %s | off_topic: %s | handoff: %s | goodbye: %s\n",
-		fill(in.Settings.GreetingText), fill(in.Settings.OffTopicText), fill(in.Settings.HandoffText), fill(in.Settings.GoodbyeText))
 
 	fmt.Fprintf(&b, "\nวันนี้: %s\n", in.Today.Format("2006-01-02"))
 	if len(in.Details) > 0 {
