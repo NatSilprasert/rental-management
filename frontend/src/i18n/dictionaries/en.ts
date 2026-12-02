@@ -390,7 +390,7 @@ export const en = {
   },
   chatbot: {
     title: "Chatbot",
-    subtitle: "Choose who customers talk to, and what it knows about your business",
+    subtitle: "Set how the bot talks and what it answers from",
     customTitle: "Custom replies",
     add: "Add custom reply",
     emptyTitle: "No custom replies",

@@ -3,35 +3,28 @@
 import { ChevronLeftIcon, MenuIcon, MicIcon, PhoneIcon, PlusIcon, RotateCcwIcon, SearchIcon, SendHorizontalIcon, SmileIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { formatTime } from "@/i18n/format";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useTestChatbotMessage } from "@/lib/api/generated/chatbot/chatbot";
 import type { ChatbotTestResult } from "@/lib/api/generated/model";
 import { useErrorMessage } from "@/lib/errors";
+import { cn } from "@/lib/utils";
 import { CharacterAvatar } from "./CharacterAvatar";
 import { Bubble, ReplyView } from "./ReplyView";
 
 type Exchange = { message: string; sentAt: Date; result?: ChatbotTestResult; answeredAt?: Date; error?: string };
 
-/**
- * A pretend LINE chat: type as a tenant would and see what the bot answers.
- * Drawn like the LINE app, so what's seen here is what a customer sees.
- */
-export function TestPanel({ ready, bot }: { ready: boolean; bot: { key: string; name: string } }) {
-  const { locale, t } = useI18n();
-  const c = t.chatbot;
+type Bot = { key: string; name: string };
+
+/** The pretend chat's state, kept by the page so it lasts while the window is closed. */
+export function useTestChat(ready: boolean, bot: Bot) {
   const errorMessage = useErrorMessage();
   const { workspace } = useWorkspace();
   const [message, setMessage] = useState("");
   const [chat, setChat] = useState<Exchange[]>([]);
   const test = useTestChatbotMessage();
-  const log = useRef<HTMLDivElement>(null);
-  const time = (at: Date) => formatTime(locale, at);
-
-  useEffect(() => {
-    log.current?.scrollTo({ top: log.current.scrollHeight, behavior: "smooth" });
-  }, [chat]);
 
   const send = async (typed = message) => {
     const text = typed.trim();
@@ -52,26 +45,99 @@ export function TestPanel({ ready, bot }: { ready: boolean; bot: { key: string; 
     setChat((list) => list.map((x, i) => (i === list.length - 1 ? { ...x, ...answer } : x)));
   };
 
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex min-h-8 items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">{c.testTitle}</h2>
-        {chat.length > 0 && (
-          <Button variant="ghost" size="xs" disabled={test.isPending} onClick={() => setChat([])}>
-            <RotateCcwIcon />
-            {c.clear}
-          </Button>
-        )}
-      </div>
+  return { ready, bot, message, setMessage, chat, send, pending: test.isPending, clear: () => setChat([]) };
+}
 
-      <div className="flex h-[36rem] flex-col overflow-hidden rounded-3xl border bg-chat xl:h-[calc(100dvh-12rem)] xl:max-h-[50rem]">
+export type TestChat = ReturnType<typeof useTestChat>;
+
+/** The title of the chat, and the way to start it over. */
+function Caption({ chat }: { chat: TestChat }) {
+  const { t } = useI18n();
+  return (
+    <div className="flex min-h-8 items-center justify-between gap-2">
+      <h2 className="text-lg font-semibold">{t.chatbot.testTitle}</h2>
+      {chat.chat.length > 0 && (
+        <Button variant="ghost" size="xs" disabled={chat.pending} onClick={chat.clear}>
+          <RotateCcwIcon />
+          {t.chatbot.clear}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** Beside the settings on wide screens; narrower ones open it from a button. */
+export function TestPanel({ chat }: { chat: TestChat }) {
+  return (
+    <div className="hidden flex-col gap-2 xl:flex">
+      <Caption chat={chat} />
+      <ChatFrame chat={chat} className="h-[calc(100dvh-12rem)] max-h-[50rem]" />
+    </div>
+  );
+}
+
+/** The chat in a window, for screens too narrow for it to sit beside the settings. */
+export function TestDialog({ chat, open, onOpenChange }: { chat: TestChat; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { t } = useI18n();
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {/* The window is the chat itself, with no frame around it. */}
+      <DialogContent
+        showCloseButton={false}
+        className="h-[min(40rem,calc(100dvh-3rem))] gap-0 overflow-hidden rounded-3xl bg-chat p-0 ring-0 sm:max-w-sm sm:p-0"
+      >
+        <DialogTitle className="sr-only">{t.chatbot.testTitle}</DialogTitle>
+        <DialogDescription className="sr-only">{t.chatbot.testText}</DialogDescription>
+        <ChatFrame chat={chat} className="h-full rounded-none border-0" closes />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * A pretend LINE chat: type as a tenant would and see what the bot answers.
+ * Drawn like the LINE app, so what's seen here is what a customer sees. In a
+ * window, its back arrow closes it and the menu icon starts the chat over;
+ * otherwise the bar's icons are for show.
+ */
+function ChatFrame({ chat: tc, className, closes }: { chat: TestChat; className?: string; closes?: boolean }) {
+  const { locale, t } = useI18n();
+  const c = t.chatbot;
+  const { bot, ready, chat, message, setMessage, send } = tc;
+  const log = useRef<HTMLDivElement>(null);
+  const time = (at: Date) => formatTime(locale, at);
+
+  useEffect(() => {
+    log.current?.scrollTo({ top: log.current.scrollHeight, behavior: "smooth" });
+  }, [chat]);
+
+  return (
+    <div className={cn("flex flex-col overflow-hidden rounded-3xl border bg-chat", className)}>
         {/* The top bar of a LINE chat. Only the name is real. */}
         <div className="flex items-center gap-3 px-3 pt-4 pb-3">
-          <ChevronLeftIcon className="size-6 shrink-0" strokeWidth={1.5} aria-hidden />
+          {closes ? (
+            <DialogClose render={<button type="button" aria-label={t.common.close} className="-m-1 rounded-full p-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50" />}>
+              <ChevronLeftIcon className="size-6 shrink-0" strokeWidth={1.5} />
+            </DialogClose>
+          ) : (
+            <ChevronLeftIcon className="size-6 shrink-0" strokeWidth={1.5} aria-hidden />
+          )}
           <p className="min-w-0 flex-1 truncate text-lg font-bold">{bot.name}</p>
           <SearchIcon className="size-5 shrink-0" strokeWidth={1.5} aria-hidden />
           <PhoneIcon className="size-5 shrink-0" strokeWidth={1.5} aria-hidden />
-          <MenuIcon className="size-5 shrink-0" strokeWidth={1.5} aria-hidden />
+          {closes && chat.length > 0 ? (
+            <button
+              type="button"
+              aria-label={c.clear}
+              disabled={tc.pending}
+              onClick={tc.clear}
+              className="-m-1 rounded-full p-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+            >
+              <RotateCcwIcon className="size-5 shrink-0" strokeWidth={1.5} />
+            </button>
+          ) : (
+            <MenuIcon className="size-5 shrink-0" strokeWidth={1.5} aria-hidden />
+          )}
         </div>
 
         <div className="relative min-h-0 flex-1">
@@ -147,7 +213,7 @@ export function TestPanel({ ready, bot }: { ready: boolean; bot: { key: string; 
             <button
               type="submit"
               aria-label={c.send}
-              disabled={!ready || test.isPending}
+              disabled={!ready || tc.pending}
               className="flex size-8 shrink-0 items-center justify-center text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
             >
               <SendHorizontalIcon className="size-6" strokeWidth={1.5} />
@@ -156,7 +222,6 @@ export function TestPanel({ ready, bot }: { ready: boolean; bot: { key: string; 
             <MicIcon className="size-6 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden />
           )}
         </form>
-      </div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { Tabs } from "@base-ui/react/tabs";
-import { PlusIcon } from "lucide-react";
+import { MessageCircleIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,7 @@ import {
   TAB_FIELDS,
   useSettingsForm,
 } from "@/features/chatbot/SettingsForm";
-import { TestPanel } from "@/features/chatbot/TestPanel";
+import { TestDialog, TestPanel, useTestChat } from "@/features/chatbot/TestPanel";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useGetChatbotSettings, useListChatbotIntents } from "@/lib/api/generated/chatbot/chatbot";
@@ -52,13 +52,16 @@ export default function ChatbotPage() {
   );
 }
 
-/** The title and what the page is for. */
-function Heading() {
+/** The title and what the page is for, with whatever sits at the right. */
+function Heading({ children }: { children?: React.ReactNode }) {
   const { t } = useI18n();
   return (
-    <div>
-      <h1 className="text-2xl font-semibold">{t.chatbot.title}</h1>
-      <p className="text-base text-muted-foreground">{t.chatbot.subtitle}</p>
+    <div className="flex items-center justify-between gap-3">
+      <div>
+        <h1 className="text-2xl font-semibold">{t.chatbot.title}</h1>
+        <p className="text-base text-muted-foreground">{t.chatbot.subtitle}</p>
+      </div>
+      {children}
     </div>
   );
 }
@@ -70,6 +73,7 @@ function Builder({ settings, replies }: { settings: ChatbotSettings; replies: In
   const manage = can("chatbot:manage");
   const f = useSettingsForm(settings);
   const [tab, setTab] = useState<Tab>("personality");
+  const [chatOpen, setChatOpen] = useState(false);
   // Only listed for now: nothing is uploaded yet.
   const [files, setFiles] = useState<File[]>([]);
   // Kept after the dialog closes, so it doesn't change while it fades.
@@ -83,6 +87,7 @@ function Builder({ settings, replies }: { settings: ChatbotSettings; replies: In
   // The chat speaks as the saved character; the one being picked shows in the preview.
   const saved = settings.personalities.find((p) => p.key === settings.personality)!;
   const bot = { key: saved.key, name: locale === "th" ? saved.thaiName : saved.name };
+  const chat = useTestChat(!!settings.aiModel, bot);
   const dirty = (key: Tab) => TAB_FIELDS[key].some((field) => f.changed.includes(field));
   const addButton = manage && (
     <Button variant="outline" onClick={() => openReply(null)}>
@@ -100,7 +105,15 @@ function Builder({ settings, replies }: { settings: ChatbotSettings; replies: In
 
   return (
     <div className="flex flex-col gap-4">
-      <Heading />
+      <Heading>
+        {/* Below `xl` the chat doesn't fit beside the settings, so it opens in a window. */}
+        {manage && (
+          <Button variant="outline" className="xl:hidden" onClick={() => setChatOpen(true)}>
+            <MessageCircleIcon />
+            {t.chatbot.testTitle}
+          </Button>
+        )}
+      </Heading>
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_26rem]">
         <div className="flex min-w-0 flex-col gap-4">
@@ -144,11 +157,12 @@ function Builder({ settings, replies }: { settings: ChatbotSettings; replies: In
         {/* Stays in view beside the settings while they're edited. */}
         {manage && (
           <div className="min-w-0 xl:sticky xl:top-20">
-            <TestPanel ready={!!settings.aiModel} bot={bot} />
+            <TestPanel chat={chat} />
           </div>
         )}
       </div>
 
+      {manage && <TestDialog chat={chat} open={chatOpen} onOpenChange={setChatOpen} />}
       <ReplyDialog open={dialogOpen} onOpenChange={setDialogOpen} reply={editing} />
     </div>
   );
