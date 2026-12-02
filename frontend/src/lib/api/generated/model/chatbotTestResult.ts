@@ -58,5 +58,4 @@ export interface ChatbotTestResult {
   reason: ChatbotTestResultReason;
   reply: ChatbotReply;
   route: ChatbotPick;
-  threshold: number;
 }

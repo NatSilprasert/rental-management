@@ -82,19 +82,19 @@ func (r *Repository) GetSettings(ctx context.Context, workspaceID uuid.UUID) (*e
 		return nil, database.MapError("chatbot.GetSettings", err)
 	}
 	return &entity.Settings{
-		WorkspaceID: m.WorkspaceID, ConfidenceThreshold: m.ConfidenceThreshold, GreetingText: m.GreetingText,
+		WorkspaceID: m.WorkspaceID, GreetingText: m.GreetingText,
 		OffTopicText: m.OffTopicText, HandoffText: m.HandoffText, Knowledge: m.Knowledge,
 	}, nil
 }
 
 func (r *Repository) SaveSettings(ctx context.Context, s entity.Settings) (*entity.Settings, error) {
 	m := Settings{
-		WorkspaceID: s.WorkspaceID, ConfidenceThreshold: s.ConfidenceThreshold, GreetingText: s.GreetingText,
+		WorkspaceID: s.WorkspaceID, GreetingText: s.GreetingText,
 		OffTopicText: s.OffTopicText, HandoffText: s.HandoffText, Knowledge: s.Knowledge,
 	}
 	err := database.Conn(ctx, r.db).Omit("Workspace").Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "workspace_id"}},
-		DoUpdates: clause.AssignmentColumns([]string{"confidence_threshold", "greeting_text", "off_topic_text", "handoff_text", "knowledge", "updated_at"}),
+		DoUpdates: clause.AssignmentColumns([]string{"greeting_text", "off_topic_text", "handoff_text", "knowledge", "updated_at"}),
 	}).Create(&m).Error
 	if err != nil {
 		return nil, database.MapError("chatbot.SaveSettings", err)

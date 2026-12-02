@@ -180,19 +180,18 @@ func TestSettings(t *testing.T) {
 		t.Fatalf("defaults: %+v %v", s, err)
 	}
 	custom := entity.DefaultSettings(f.a)
-	custom.GreetingText, custom.Knowledge = " สวัสดีค่ะ ", " ค่าไฟ 8 บาท "
-	for _, threshold := range []float64{0.5, 0} { // saved, then replaced, zero included
-		custom.ConfidenceThreshold = threshold
+	custom.Knowledge = " ค่าไฟ 8 บาท "
+	for _, greeting := range []string{" สวัสดีค่ะ ", "ดีค่ะ"} { // saved, then replaced
+		custom.GreetingText = greeting
 		saved, err := f.svc.UpdateSettings(ctx, custom)
-		if err != nil || saved.ConfidenceThreshold != threshold || saved.GreetingText != "สวัสดีค่ะ" || saved.Knowledge != "ค่าไฟ 8 บาท" {
-			t.Fatalf("save %v: %+v %v", threshold, saved, err)
+		if err != nil || saved.GreetingText != strings.TrimSpace(greeting) || saved.Knowledge != "ค่าไฟ 8 บาท" {
+			t.Fatalf("save %q: %+v %v", greeting, saved, err)
 		}
 	}
 	if other, _ := f.svc.GetSettings(ctx, f.b); *other != entity.DefaultSettings(f.b) {
 		t.Errorf("B got A's settings: %+v", other)
 	}
 	for name, bad := range map[string]func(*entity.Settings){
-		"too sure":      func(s *entity.Settings) { s.ConfidenceThreshold = 1.1 },
 		"no greeting":   func(s *entity.Settings) { s.GreetingText = " " },
 		"no off topic":  func(s *entity.Settings) { s.OffTopicText = "" },
 		"no handoff":    func(s *entity.Settings) { s.HandoffText = "" },

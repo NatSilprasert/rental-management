@@ -2,7 +2,6 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { SelectField } from "@/components/SelectField";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,20 +12,17 @@ import type { ChatbotSettings } from "@/lib/api/generated/model";
 import { useErrorMessage } from "@/lib/errors";
 import { useToast } from "@/lib/useToast";
 
-const LEVELS = [50, 60, 70, 80, 90];
-
-type Form = { level: string; knowledge: string; greetingText: string; offTopicText: string; handoffText: string };
-type TextField = Exclude<keyof Form, "level">;
+type Form = { knowledge: string; greetingText: string; offTopicText: string; handoffText: string };
+type TextField = keyof Form;
 
 const toForm = (s: ChatbotSettings): Form => ({
-  level: String(Math.round(s.confidenceThreshold * 100)),
   knowledge: s.knowledge,
   greetingText: s.greetingText,
   offTopicText: s.offTopicText,
   handoffText: s.handoffText,
 });
 
-/** What the AI may use about the business, what the bot says in fixed cases, and how sure it must be. */
+/** What the AI may use about the business, and what the bot says in fixed cases. */
 export function SettingsCard({ settings }: { settings: ChatbotSettings }) {
   const { t } = useI18n();
   const toast = useToast();
@@ -37,8 +33,6 @@ export function SettingsCard({ settings }: { settings: ChatbotSettings }) {
   const saved = toForm(settings);
   const [form, setForm] = useState(saved);
   const changed = (Object.keys(saved) as (keyof Form)[]).some((k) => form[k] !== saved[k]);
-  // A level saved some other way stays on offer.
-  const levels = [...new Set([...LEVELS, Number(saved.level)])].sort((a, b) => a - b);
   const s = t.chatbot.settings;
 
   const update = useUpdateChatbotSettings({
@@ -75,7 +69,6 @@ export function SettingsCard({ settings }: { settings: ChatbotSettings }) {
         update.mutate({
           wid: workspace.id,
           data: {
-            confidenceThreshold: Number(form.level) / 100,
             knowledge: form.knowledge,
             greetingText: form.greetingText,
             offTopicText: form.offTopicText,
@@ -89,18 +82,6 @@ export function SettingsCard({ settings }: { settings: ChatbotSettings }) {
         {text("greetingText", s.greeting, s.greetingHint, 2000)}
         {text("offTopicText", s.offTopic, s.offTopicHint, 2000)}
         {text("handoffText", s.handoff, s.handoffHint, 2000)}
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="chatbot-level">{s.level}</Label>
-          <SelectField
-            id="chatbot-level"
-            className="w-40"
-            value={form.level}
-            disabled={!manage}
-            options={levels.map((l) => ({ value: String(l), label: `${l}%` }))}
-            onChange={(level) => setForm((f) => ({ ...f, level }))}
-          />
-          <p className="text-xs text-muted-foreground">{s.levelHint}</p>
-        </div>
       </div>
       {manage && (
         <div className="flex justify-end gap-2 border-t bg-muted/50 px-4 py-2 sm:px-5">

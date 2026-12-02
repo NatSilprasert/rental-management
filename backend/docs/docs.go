@@ -1689,7 +1689,6 @@ const docTemplate = `{
             "required": [
                 "aiProvider",
                 "canAnswer",
-                "confidenceThreshold",
                 "greetingText",
                 "handoffText",
                 "knowledge",
@@ -1708,12 +1707,6 @@ const docTemplate = `{
                 "canAnswer": {
                     "description": "CanAnswer is whether Gemini is set up to answer other questions.",
                     "type": "boolean"
-                },
-                "confidenceThreshold": {
-                    "type": "number",
-                    "maximum": 1,
-                    "minimum": 0,
-                    "example": 0.7
                 },
                 "greetingText": {
                     "type": "string",
@@ -1736,19 +1729,12 @@ const docTemplate = `{
         "ChatbotSettingsRequest": {
             "type": "object",
             "required": [
-                "confidenceThreshold",
                 "greetingText",
                 "handoffText",
                 "knowledge",
                 "offTopicText"
             ],
             "properties": {
-                "confidenceThreshold": {
-                    "type": "number",
-                    "maximum": 1,
-                    "minimum": 0,
-                    "example": 0.7
-                },
                 "greetingText": {
                     "type": "string",
                     "maxLength": 10000
@@ -1804,8 +1790,7 @@ const docTemplate = `{
                 "project",
                 "reason",
                 "reply",
-                "route",
-                "threshold"
+                "route"
             ],
             "properties": {
                 "answerModel": {
@@ -1922,9 +1907,6 @@ const docTemplate = `{
                 },
                 "route": {
                     "$ref": "#/definitions/ChatbotPick"
-                },
-                "threshold": {
-                    "type": "number"
                 }
             }
         },

@@ -7,11 +7,6 @@
  */
 
 export interface ChatbotSettingsRequest {
-  /**
-     * @minimum 0
-     * @maximum 1
-     */
-  confidenceThreshold: number;
   /** @maxLength 10000 */
   greetingText: string;
   /** @maxLength 10000 */

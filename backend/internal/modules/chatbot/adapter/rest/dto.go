@@ -27,11 +27,10 @@ type IntentResponse struct {
 } //	@name	Intent
 
 type SettingsFields struct {
-	ConfidenceThreshold float64 `json:"confidenceThreshold" binding:"min=0,max=1" validate:"required" example:"0.7"`
-	GreetingText        string  `json:"greetingText" binding:"required,max=10000" validate:"required"`
-	OffTopicText        string  `json:"offTopicText" binding:"required,max=10000" validate:"required"`
-	HandoffText         string  `json:"handoffText" binding:"required,max=10000" validate:"required"`
-	Knowledge           string  `json:"knowledge" binding:"max=20000" validate:"required"`
+	GreetingText string `json:"greetingText" binding:"required,max=10000" validate:"required"`
+	OffTopicText string `json:"offTopicText" binding:"required,max=10000" validate:"required"`
+	HandoffText  string `json:"handoffText" binding:"required,max=10000" validate:"required"`
+	Knowledge    string `json:"knowledge" binding:"max=20000" validate:"required"`
 } //	@name	ChatbotSettingsFields
 
 type SettingsRequest struct {
@@ -92,10 +91,9 @@ type TestResponse struct {
 	// CustomName is the custom reply used, for path custom.
 	CustomName string `json:"customName" binding:"required"`
 	// What the AI made of the message.
-	Custom    Pick    `json:"custom" binding:"required"`
-	Route     Pick    `json:"route" binding:"required"`
-	Project   Pick    `json:"project" binding:"required"`
-	Threshold float64 `json:"threshold" binding:"required"`
+	Custom  Pick `json:"custom" binding:"required"`
+	Route   Pick `json:"route" binding:"required"`
+	Project Pick `json:"project" binding:"required"`
 	// What a room search looked for, for path search: the project the AI
 	// picked and what the code read from the message. Rent is in satang.
 	FilterProject  string   `json:"filterProject" binding:"required"`
@@ -143,14 +141,14 @@ func toIntentResponses(intents []entity.Intent) []IntentResponse {
 
 func toSettingsFields(s *entity.Settings) SettingsFields {
 	return SettingsFields{
-		ConfidenceThreshold: s.ConfidenceThreshold, GreetingText: s.GreetingText, OffTopicText: s.OffTopicText,
+		GreetingText: s.GreetingText, OffTopicText: s.OffTopicText,
 		HandoffText: s.HandoffText, Knowledge: s.Knowledge,
 	}
 }
 
 func (f SettingsFields) settings() entity.Settings {
 	return entity.Settings{
-		ConfidenceThreshold: f.ConfidenceThreshold, GreetingText: f.GreetingText, OffTopicText: f.OffTopicText,
+		GreetingText: f.GreetingText, OffTopicText: f.OffTopicText,
 		HandoffText: f.HandoffText, Knowledge: f.Knowledge,
 	}
 }
@@ -181,7 +179,6 @@ func toTestResponse(o *port.Outcome) (TestResponse, error) {
 	return TestResponse{
 		Path: string(o.Path), Reason: string(o.Reason), CustomName: o.CustomName,
 		Custom: toPick(u.Custom), Route: toPick(u.Route), Project: toPick(u.Project),
-		Threshold:     o.Threshold,
 		FilterProject: o.Filters.Project, FilterRooms: nonNil(o.Filters.RoomNumbers), FilterRoomType: o.Filters.RoomType,
 		FilterBedrooms: o.Filters.Bedrooms, FilterSizeSqm: o.Filters.SizeSqm, FilterFloorMin: o.Filters.FloorMin, FilterFloorMax: o.Filters.FloorMax,
 		FilterRentMin: o.Filters.RentMin, FilterRentMax: o.Filters.RentMax, FilterRentAbout: o.Filters.RentAbout, FilterRelaxed: nonNil(o.Filters.Relaxed),

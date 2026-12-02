@@ -15,11 +15,6 @@ export interface ChatbotSettings {
   aiProvider: ChatbotSettingsAiProvider;
   /** CanAnswer is whether Gemini is set up to answer other questions. */
   canAnswer: boolean;
-  /**
-     * @minimum 0
-     * @maximum 1
-     */
-  confidenceThreshold: number;
   /** @maxLength 10000 */
   greetingText: string;
   /** @maxLength 10000 */

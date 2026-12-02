@@ -62,8 +62,8 @@ func (s *Service) Respond(ctx context.Context, workspaceID uuid.UUID, business, 
 	}
 
 	name := func(text string) string { return port.Fill(text, business, port.Contact) }
-	out := &port.Outcome{Understanding: u, Threshold: settings.ConfidenceThreshold}
-	sure := func(p port.Pick) bool { return p.Value != "" && p.Confidence >= settings.ConfidenceThreshold }
+	out := &port.Outcome{Understanding: u}
+	sure := func(p port.Pick) bool { return p.Value != "" && p.Confidence >= entity.ConfidenceThreshold }
 	route := port.Route(u.Route.Value)
 
 	switch custom := slices.IndexFunc(customs, func(i entity.Intent) bool { return i.Key == u.Custom.Value }); {

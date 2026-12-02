@@ -433,8 +433,6 @@ export const en = {
       offTopicHint: "Sent when the question has nothing to do with renting",
       handoff: "Reply when the bot can’t answer",
       handoffHint: "Sent when the information doesn’t hold the answer, so a person should reply",
-      level: "Act when the AI is at least this sure",
-      levelHint: "Higher means fewer wrong replies; when unsure, Gemini decides",
       saved: "Chatbot settings saved",
     },
     testTitle: "Try it",
@@ -451,7 +449,6 @@ export const en = {
     details: "How it was read",
     copyFlex: "Copy LINE message",
     copied: "Copied",
-    threshold: (percent: number, model: string) => `Acts at ${percent}% or more · ${model}`,
     path: {
       custom: "Custom reply",
       greeting: "Greeting",

@@ -114,8 +114,7 @@ type Outcome struct {
 	Path          Path
 	Reason        Reason
 	Understanding Understanding
-	CustomName    string // the custom reply used, for PathCustom
-	Threshold     float64
+	CustomName    string  // the custom reply used, for PathCustom
 	Filters       Filters // for PathSearch
 	Reply         Reply
 	// AnswerModel is Gemini's model, when it was asked.

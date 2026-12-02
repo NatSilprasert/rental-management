@@ -144,7 +144,7 @@ export function TestPanel({ ready, canAnswer }: { ready: boolean; canAnswer: boo
                         {row(c.ask.project, x.result.project.value, pct(x.result.project))}
                       </tbody>
                     </table>
-                    <p className="mt-1">{c.threshold(Math.round(x.result.threshold * 100), x.result.model)}</p>
+                    <p className="mt-1">{x.result.model}</p>
                   </details>
                   {x.result.flexJson && (
                     <Button variant="outline" size="xs" className="w-fit" onClick={() => void copy(i, x.result!.flexJson)}>

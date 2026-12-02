@@ -115,11 +115,6 @@ definitions:
       canAnswer:
         description: CanAnswer is whether Gemini is set up to answer other questions.
         type: boolean
-      confidenceThreshold:
-        example: 0.7
-        maximum: 1
-        minimum: 0
-        type: number
       greetingText:
         maxLength: 10000
         type: string
@@ -135,7 +130,6 @@ definitions:
     required:
     - aiProvider
     - canAnswer
-    - confidenceThreshold
     - greetingText
     - handoffText
     - knowledge
@@ -143,11 +137,6 @@ definitions:
     type: object
   ChatbotSettingsRequest:
     properties:
-      confidenceThreshold:
-        example: 0.7
-        maximum: 1
-        minimum: 0
-        type: number
       greetingText:
         maxLength: 10000
         type: string
@@ -161,7 +150,6 @@ definitions:
         maxLength: 10000
         type: string
     required:
-    - confidenceThreshold
     - greetingText
     - handoffText
     - knowledge
@@ -269,8 +257,6 @@ definitions:
         $ref: '#/definitions/ChatbotReply'
       route:
         $ref: '#/definitions/ChatbotPick'
-      threshold:
-        type: number
     required:
     - answerModel
     - custom
@@ -294,7 +280,6 @@ definitions:
     - reason
     - reply
     - route
-    - threshold
     type: object
   CompleteOnboardingRequest:
     properties:
