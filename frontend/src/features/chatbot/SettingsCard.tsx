@@ -17,10 +17,10 @@ import { CharacterAvatar } from "./CharacterAvatar";
 import { fillNames } from "./replies";
 import { Bubble } from "./ReplyView";
 
-type Form = { personality: string; knowledge: string; greetingText: string; offTopicText: string; handoffText: string };
-type TextField = "knowledge" | "greetingText" | "offTopicText" | "handoffText";
-type Reply = "greetingText" | "offTopicText" | "handoffText";
-const REPLIES: Reply[] = ["greetingText", "offTopicText", "handoffText"];
+type Form = { personality: string; knowledge: string; greetingText: string; offTopicText: string; handoffText: string; goodbyeText: string };
+type TextField = "knowledge" | "greetingText" | "offTopicText" | "handoffText" | "goodbyeText";
+type Reply = "greetingText" | "offTopicText" | "handoffText" | "goodbyeText";
+const REPLIES: Reply[] = ["greetingText", "offTopicText", "handoffText", "goodbyeText"];
 
 const toForm = (s: ChatbotSettings): Form => ({
   personality: s.personality,
@@ -28,6 +28,7 @@ const toForm = (s: ChatbotSettings): Form => ({
   greetingText: s.greetingText,
   offTopicText: s.offTopicText,
   handoffText: s.handoffText,
+  goodbyeText: s.goodbyeText,
 });
 
 /** Who the bot speaks as, what it says in fixed cases, and what the AI may use about the business. */
@@ -67,7 +68,7 @@ export function SettingsCard({ settings }: { settings: ChatbotSettings }) {
     },
   });
 
-  const text = (key: TextField, label: string, max: number, tall = false) => (
+  const text = (key: TextField, label: string, max: number, tall = false, placeholder?: string) => (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
         <Label htmlFor={`chatbot-${key}`}>{label}</Label>
@@ -85,6 +86,7 @@ export function SettingsCard({ settings }: { settings: ChatbotSettings }) {
         id={`chatbot-${key}`}
         className={tall ? "min-h-28" : "min-h-16"}
         maxLength={max}
+        placeholder={placeholder}
         value={form[key]}
         disabled={!manage}
         onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
@@ -105,6 +107,7 @@ export function SettingsCard({ settings }: { settings: ChatbotSettings }) {
             greetingText: form.greetingText,
             offTopicText: form.offTopicText,
             handoffText: form.handoffText,
+            goodbyeText: form.goodbyeText,
           },
         });
       }}
@@ -155,8 +158,9 @@ export function SettingsCard({ settings }: { settings: ChatbotSettings }) {
           {text("greetingText", s.greeting, 2000)}
           {text("offTopicText", s.offTopic, 2000)}
           {text("handoffText", s.handoff, 2000)}
+          {text("goodbyeText", s.goodbye, 2000)}
           <p className="text-xs text-muted-foreground">{s.placeholders}</p>
-          {text("knowledge", s.knowledge, 5000, true)}
+          {text("knowledge", s.knowledge, 5000, true, s.knowledgePlaceholder)}
         </div>
       </div>
       {manage && (
@@ -166,7 +170,7 @@ export function SettingsCard({ settings }: { settings: ChatbotSettings }) {
           </Button>
           <Button
             type="submit"
-            disabled={!changed || !form.greetingText.trim() || !form.offTopicText.trim() || !form.handoffText.trim() || update.isPending}
+            disabled={!changed || !form.greetingText.trim() || !form.offTopicText.trim() || !form.handoffText.trim() || !form.goodbyeText.trim() || update.isPending}
           >
             {t.chatbot.save}
           </Button>

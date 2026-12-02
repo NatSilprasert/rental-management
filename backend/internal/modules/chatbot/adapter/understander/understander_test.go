@@ -44,7 +44,7 @@ func names(qs []question) []string {
 
 func TestQuestions(t *testing.T) {
 	qs := questionsFor(input)
-	if got := names(qs); !slices.Equal(got, []string{"custom", "route", "project"}) {
+	if got := names(qs); !slices.Equal(got, []string{"custom", "route", "also", "project"}) {
 		t.Fatalf("questions: %v", got)
 	}
 	// Every question ends with a way to say "none of these", and the custom
@@ -55,20 +55,20 @@ func TestQuestions(t *testing.T) {
 	}
 	// Each project is offered with what's known of it.
 	var keys []string
-	for _, o := range qs[2].Options {
+	for _, o := range qs[3].Options {
 		keys = append(keys, o.Key)
 	}
 	if !slices.Equal(keys, []string{"p1", "p2", noProject}) {
 		t.Errorf("project options: %v", keys)
 	}
 	for _, want := range []string{"สาทร สกาย", "สาทรเหนือ", "มี สตูดิโอ", "ห้องว่าง 2 ห้อง", "ค่าเช่า 8500-8500 บาท"} {
-		if !strings.Contains(qs[2].Options[1].Description, want) {
-			t.Errorf("project description %q lacks %q", qs[2].Options[1].Description, want)
+		if !strings.Contains(qs[3].Options[1].Description, want) {
+			t.Errorf("project description %q lacks %q", qs[3].Options[1].Description, want)
 		}
 	}
 
 	// With nothing to choose from, a question is left out.
-	if got := names(questionsFor(port.UnderstandInput{Message: "x"})); !slices.Equal(got, []string{"route"}) {
+	if got := names(questionsFor(port.UnderstandInput{Message: "x"})); !slices.Equal(got, []string{"route", "also"}) {
 		t.Errorf("bare: %v", got)
 	}
 }
@@ -113,7 +113,7 @@ func TestJev(t *testing.T) {
 		t.Errorf("got %+v", u)
 	}
 	// One request holds every question, with the message as its subject.
-	if client.asked.State != input.Message || len(client.asked.Questions) != 3 ||
+	if client.asked.State != input.Message || len(client.asked.Questions) != 4 ||
 		client.asked.Questions[1].Criteria["off_topic"] == "" {
 		t.Errorf("asked %+v", client.asked)
 	}
@@ -135,7 +135,7 @@ func (f *fakeGemini) Generate(_ context.Context, req gemini.Request) (gemini.Out
 }
 
 const geminiAnswer = `{"custom":"none","custom_confidence":1,"route":"room_search","route_confidence":0.8,
-"project":"p2","project_confidence":0.9}`
+"also":"yes","also_confidence":0.9,"project":"p2","project_confidence":0.9}`
 
 func TestGemini(t *testing.T) {
 	client := &fakeGemini{json: geminiAnswer}
@@ -143,14 +143,14 @@ func TestGemini(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if u.Route.Value != "room_search" || u.Project != (port.Pick{Value: "สาทร สกาย", Confidence: 0.9}) || u.Model != "gemini-test" {
+	if u.Route.Value != "room_search" || u.Project != (port.Pick{Value: "สาทร สกาย", Confidence: 0.9}) || u.Also.Value != "yes" || u.Model != "gemini-test" {
 		t.Errorf("got %+v", u)
 	}
 	if client.asked.Input != input.Message || client.asked.Thinking != gemini.ThinkingMinimal {
 		t.Errorf("asked %+v", client.asked)
 	}
 	schema, _ := json.Marshal(client.asked.Schema)
-	for _, want := range []string{`"route_confidence"`, `"enum":["greeting","room_search","rental_question","off_topic"]`, `"p1","p2","none"`} {
+	for _, want := range []string{`"route_confidence"`, `"enum":["greeting","goodbye","negotiate","ask_person","location","photos","room_search","rental_question","off_topic"]`, `"p1","p2","none"`} {
 		if !strings.Contains(string(schema), want) {
 			t.Errorf("schema lacks %s: %s", want, schema)
 		}

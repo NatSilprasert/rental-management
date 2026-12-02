@@ -19,4 +19,7 @@ export const ChatbotTestResultPath = {
   ai_answer: 'ai_answer',
   off_topic: 'off_topic',
   handoff: 'handoff',
+  goodbye: 'goodbye',
+  location: 'location',
+  photos: 'photos',
 } as const;

@@ -19,5 +19,9 @@ export const ChatbotTestResultReason = {
   no_answer: 'no_answer',
   made_up: 'made_up',
   room_not_found: 'room_not_found',
+  negotiate: 'negotiate',
+  asked_person: 'asked_person',
+  no_photos: 'no_photos',
+  no_location: 'no_location',
   '': '',
 } as const;

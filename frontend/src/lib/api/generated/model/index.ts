@@ -9,6 +9,7 @@
 export * from './addPhotoRequest';
 export * from './chatbotHistoryTurn';
 export * from './chatbotHistoryTurnRole';
+export * from './chatbotLocation';
 export * from './chatbotPersonality';
 export * from './chatbotPersonalityKey';
 export * from './chatbotPick';

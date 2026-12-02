@@ -30,6 +30,7 @@ type Persona struct {
 	GreetingText string
 	OffTopicText string
 	HandoffText  string
+	GoodbyeText  string
 }
 
 // Particle is the polite particle that ends a statement: ค่ะ or ครับ.
@@ -67,6 +68,7 @@ var Personas = []Persona{
 		GreetingText: "สวัสดีค่ะ {name} 😊 หนูชื่อ{bot} เป็นผู้ช่วยของ {business} ยินดีให้ข้อมูลเรื่องห้องเช่า อยากดูห้องแบบไหนบอกหนูได้เลยนะคะ",
 		OffTopicText: "ขออภัยนะคะ {bot} ตอบได้เฉพาะเรื่องห้องเช่าของ {business} ค่ะ 🙏",
 		HandoffText:  "เรื่องนี้หนูขอให้เจ้าหน้าที่มาตอบให้นะคะ รอสักครู่น้า 🙏",
+		GoodbyeText:  "ยินดีให้บริการค่ะ {name} 😊 ถ้าสนใจห้องไหนเพิ่มเติม ทักหา{bot}ได้ตลอดเลยนะคะ",
 	},
 	{
 		Key: FriendlyMale, Name: "Ben", ThaiName: "เบน", Female: false, Friendly: true, Self: "ผม",
@@ -88,6 +90,7 @@ var Personas = []Persona{
 		GreetingText: "สวัสดีครับ {name} ผมชื่อ{bot} เป็นผู้ช่วยของ {business} เรื่องห้องเช่าถามได้เลยครับ 😄",
 		OffTopicText: "ขอโทษครับ {bot} ตอบได้เฉพาะเรื่องห้องเช่าของ {business} นะครับ",
 		HandoffText:  "เรื่องนี้ขอให้เจ้าหน้าที่มาตอบให้นะครับ รอแป๊บนึงครับ",
+		GoodbyeText:  "ยินดีให้บริการครับ {name} 😄 ถ้าสนใจห้องไหนเพิ่ม ทักหาผมได้ตลอดครับ",
 	},
 	{
 		Key: ProfessionalFemale, Name: "Emma", ThaiName: "เอ็มม่า", Female: true, Friendly: false, Self: "ทางเรา",
@@ -109,6 +112,7 @@ var Personas = []Persona{
 		GreetingText: "สวัสดีค่ะ {name} ทางเรา {business} มี{bot}เป็นผู้ช่วยให้ข้อมูลเกี่ยวกับห้องเช่าค่ะ ต้องการสอบถามเรื่องไหนคะ",
 		OffTopicText: "ขออภัยค่ะ ทางเราให้ข้อมูลได้เฉพาะเรื่องห้องเช่าของ {business} เท่านั้นค่ะ",
 		HandoffText:  "เรื่องนี้ทางเราขอส่งต่อให้เจ้าหน้าที่ติดต่อกลับค่ะ 🙏",
+		GoodbyeText:  "ยินดีให้บริการค่ะ {name} หากต้องการข้อมูลเพิ่มเติม ติดต่อทางเราได้ตลอดค่ะ 🙏",
 	},
 	{
 		Key: ProfessionalMale, Name: "Daniel", ThaiName: "แดเนียล", Female: false, Friendly: false, Self: "ผม",
@@ -130,6 +134,7 @@ var Personas = []Persona{
 		GreetingText: "สวัสดีครับ {name} ผมชื่อ{bot} เป็นผู้ช่วยของ {business} ให้ข้อมูลเกี่ยวกับห้องเช่าได้ครับ สอบถามเรื่องไหนครับ",
 		OffTopicText: "ขออภัยครับ ผมให้ข้อมูลได้เฉพาะเรื่องห้องเช่าของ {business} เท่านั้นครับ",
 		HandoffText:  "เรื่องนี้ผมขอส่งต่อให้เจ้าหน้าที่ติดต่อกลับครับ 🙏",
+		GoodbyeText:  "ยินดีให้บริการครับ {name} หากต้องการข้อมูลเพิ่มเติม ติดต่อผมได้ตลอดครับ 🙏",
 	},
 }
 

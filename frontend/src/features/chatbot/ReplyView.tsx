@@ -1,6 +1,6 @@
 "use client";
 
-import { ImageIcon } from "lucide-react";
+import { ImageIcon, MapPinIcon } from "lucide-react";
 import type { RoomType } from "@/features/room/roomForm";
 import { formatBaht, formatDay, formatNumber } from "@/i18n/format";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -23,8 +23,8 @@ export function Bubble({ from, children }: { from: "bot" | "tenant"; children: R
 }
 
 /**
- * What the bot would send: its message, then any rooms as cards, then any
- * buttons, beside the bot's face when there is one. A button sends its message
+ * What the bot would send: its message, then any rooms as cards, photos or a
+ * map pin, then any buttons, beside the bot's face when there is one. A button sends its message
  * when onQuickReply is given.
  */
 export function ReplyView({ reply, bot, onQuickReply }: { reply: ChatbotReply; bot?: string; onQuickReply?: (text: string) => void }) {
@@ -76,6 +76,31 @@ export function ReplyView({ reply, bot, onQuickReply }: { reply: ChatbotReply; b
             </li>
           ))}
         </ul>
+      )}
+      {reply.photos.length > 0 && (
+        <ul className="flex shrink-0 snap-x gap-2 overflow-x-auto pb-1">
+          {reply.photos.map((url) => (
+            <li key={url} className="size-32 shrink-0 snap-start overflow-hidden rounded-xl border bg-muted">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={url} alt="" className="size-full object-cover" />
+            </li>
+          ))}
+        </ul>
+      )}
+      {reply.location && (
+        <a
+          href={`https://www.google.com/maps?q=${reply.location.latitude},${reply.location.longitude}`}
+          target="_blank"
+          rel="noreferrer"
+          className="flex w-60 items-start gap-2 self-start rounded-xl border bg-card p-3 text-xs hover:bg-accent"
+        >
+          <MapPinIcon className="mt-0.5 size-4 shrink-0 text-primary" />
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="truncate text-sm font-semibold">{reply.location.title}</span>
+            {reply.location.address && <span className="text-muted-foreground">{reply.location.address}</span>}
+            <span className="text-primary">{t.chatbot.openMap}</span>
+          </span>
+        </a>
       )}
       {hidden > 0 && <p className="text-xs text-muted-foreground">{t.chatbot.moreRooms(hidden)}</p>}
       {reply.quickReplies.length > 0 && (

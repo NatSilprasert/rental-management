@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 
 	"rental-management/backend/internal/modules/chatbot/lib/thaitext"
@@ -15,12 +16,18 @@ import (
 var leadingN = regexp.MustCompile(`^\s*([0-9]+)`)
 
 // ReadFilters reads the room a message describes: its number, kind, size,
-// floor and rent, as people write them in Thai chat ("ไอดีโอ 1 นอน หมื่นสอง
+// floor, rent and when they'd move in, as people write them in Thai chat ("ไอดีโอ 1 นอน หมื่นสอง
 // ชั้น 20 กว่าๆ"). The AI only says which project; the rest is read here. rooms
 // are every room, to tell a room number from a price.
-func ReadFilters(message string, rooms []port.RoomInfo) port.Filters {
+func ReadFilters(message string, rooms []port.RoomInfo, today time.Time) port.Filters {
 	text := strings.ToLower(message)
-	f := port.Filters{RoomNumbers: ParseRoomNumbers(text, rooms)}
+	// A date is read first, so "1 ม.ค. 70" isn't taken for a room or a price.
+	var f port.Filters
+	if date, words := thaitext.ParseDate(text, today); date != nil {
+		f.MoveIn = date
+		text = strings.Replace(text, words, " ", 1)
+	}
+	f.RoomNumbers = ParseRoomNumbers(text, rooms)
 	f.RoomType, f.Bedrooms = parseKind(text)
 	f.SizeSqm = thaitext.ParseSize(text)
 	f.FloorMin, f.FloorMax = thaitext.ParseFloor(text)

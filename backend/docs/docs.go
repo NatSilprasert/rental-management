@@ -1575,11 +1575,35 @@ const docTemplate = `{
                 }
             }
         },
+        "ChatbotLocation": {
+            "type": "object",
+            "required": [
+                "address",
+                "latitude",
+                "longitude",
+                "title"
+            ],
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "latitude": {
+                    "type": "number"
+                },
+                "longitude": {
+                    "type": "number"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
         "ChatbotPersonality": {
             "type": "object",
             "required": [
                 "female",
                 "friendly",
+                "goodbyeText",
                 "greetingText",
                 "handoffText",
                 "key",
@@ -1593,6 +1617,9 @@ const docTemplate = `{
                 },
                 "friendly": {
                     "type": "boolean"
+                },
+                "goodbyeText": {
+                    "type": "string"
                 },
                 "greetingText": {
                     "type": "string"
@@ -1653,12 +1680,30 @@ const docTemplate = `{
         "ChatbotReply": {
             "type": "object",
             "required": [
+                "location",
+                "photos",
                 "quickReplies",
                 "rooms",
                 "text",
                 "totalRooms"
             ],
             "properties": {
+                "location": {
+                    "description": "Location is a map pin sent after the text, if any.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ChatbotLocation"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "photos": {
+                    "description": "Photos are pictures sent after the text.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "quickReplies": {
                     "type": "array",
                     "items": {
@@ -1754,6 +1799,7 @@ const docTemplate = `{
             "required": [
                 "aiProvider",
                 "canAnswer",
+                "goodbyeText",
                 "greetingText",
                 "handoffText",
                 "knowledge",
@@ -1774,6 +1820,10 @@ const docTemplate = `{
                 "canAnswer": {
                     "description": "CanAnswer is whether Gemini is set up to answer other questions.",
                     "type": "boolean"
+                },
+                "goodbyeText": {
+                    "type": "string",
+                    "maxLength": 10000
                 },
                 "greetingText": {
                     "type": "string",
@@ -1813,6 +1863,7 @@ const docTemplate = `{
         "ChatbotSettingsRequest": {
             "type": "object",
             "required": [
+                "goodbyeText",
                 "greetingText",
                 "handoffText",
                 "knowledge",
@@ -1820,6 +1871,10 @@ const docTemplate = `{
                 "personality"
             ],
             "properties": {
+                "goodbyeText": {
+                    "type": "string",
+                    "maxLength": 10000
+                },
                 "greetingText": {
                     "type": "string",
                     "maxLength": 10000
@@ -1873,12 +1928,14 @@ const docTemplate = `{
         "ChatbotTestResult": {
             "type": "object",
             "required": [
+                "also",
                 "answerModel",
                 "custom",
                 "customName",
                 "filterBedrooms",
                 "filterFloorMax",
                 "filterFloorMin",
+                "filterMoveIn",
                 "filterProject",
                 "filterRelaxed",
                 "filterRentAbout",
@@ -1897,6 +1954,14 @@ const docTemplate = `{
                 "route"
             ],
             "properties": {
+                "also": {
+                    "description": "Also is \"yes\" when a room question asks something else too.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ChatbotPick"
+                        }
+                    ]
+                },
                 "answerModel": {
                     "description": "AnswerModel is Gemini's model, when it was asked.",
                     "type": "string"
@@ -1923,6 +1988,12 @@ const docTemplate = `{
                 },
                 "filterFloorMin": {
                     "type": "integer",
+                    "x-nullable": true
+                },
+                "filterMoveIn": {
+                    "description": "FilterMoveIn is when they want to move in.",
+                    "type": "string",
+                    "format": "date",
                     "x-nullable": true
                 },
                 "filterProject": {
@@ -1987,7 +2058,10 @@ const docTemplate = `{
                         "search",
                         "ai_answer",
                         "off_topic",
-                        "handoff"
+                        "handoff",
+                        "goodbye",
+                        "location",
+                        "photos"
                     ]
                 },
                 "project": {
@@ -2003,6 +2077,10 @@ const docTemplate = `{
                         "no_answer",
                         "made_up",
                         "room_not_found",
+                        "negotiate",
+                        "asked_person",
+                        "no_photos",
+                        "no_location",
                         ""
                     ]
                 },

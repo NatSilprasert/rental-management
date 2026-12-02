@@ -12,6 +12,8 @@ import type { ChatbotTestResultPath } from './chatbotTestResultPath';
 import type { ChatbotTestResultReason } from './chatbotTestResultReason';
 
 export interface ChatbotTestResult {
+  /** Also is "yes" when a room question asks something else too. */
+  also: ChatbotPick;
   /** AnswerModel is Gemini's model, when it was asked. */
   answerModel: string;
   /** What the AI made of the message. */
@@ -24,6 +26,11 @@ export interface ChatbotTestResult {
   filterFloorMax: number | null;
   /** @nullable */
   filterFloorMin: number | null;
+  /**
+     * FilterMoveIn is when they want to move in.
+     * @nullable
+     */
+  filterMoveIn: string | null;
   /**
      * What a room search looked for, for path search: the project the AI
      * picked and what the code read from the message. Rent is in satang.

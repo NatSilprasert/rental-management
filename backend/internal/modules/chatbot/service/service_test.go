@@ -475,3 +475,78 @@ func TestRespondRemembersTheConversation(t *testing.T) {
 		t.Errorf("kept %d turns: %v", len(f.understander.asked.History), err)
 	}
 }
+
+func (a *answerer) Translate(_ context.Context, reply, _ string) (string, error) {
+	return "[en] " + reply, a.err
+}
+
+func TestRespondToTheOtherCases(t *testing.T) {
+	f := setup(t)
+	ctx := context.Background()
+	lat, lng := 13.72, 100.53
+	sathorn := studio
+	sathorn.Address, sathorn.Latitude, sathorn.Longitude = "ถนนสาทรใต้", &lat, &lng
+	sathorn.Photos = []string{"https://x/1.jpg", "https://x/2.jpg"}
+	f.rooms.listed = []port.RoomInfo{sathorn, penthouse, asok, taken}
+	f.answerer.got = port.Answer{Answerable: true, Text: "ค่าไฟหน่วยละ 8 บาทค่ะ สนใจนัดชมวันไหนดีคะ"}
+	respond := func(message string, u port.Understanding, history ...port.Turn) *port.Outcome {
+		t.Helper()
+		f.understander.got = u
+		got, err := f.svc.Respond(ctx, f.a, "หอสุขใจ", message, history)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	route := func(r string) port.Understanding { return port.Understanding{Route: pick(r, 0.9)} }
+
+	// Ending the chat is thanked for, without a push.
+	if got := respond("ไม่เป็นไรค่ะ ขอบคุณ", route("goodbye")); got.Path != port.PathGoodbye || !strings.HasPrefix(got.Reply.Text, "ยินดีให้บริการค่ะ คุณลูกค้า") {
+		t.Errorf("goodbye: %+v", got)
+	}
+	// Haggling and asking for a person go to a person.
+	if got := respond("ลดได้ไหม", route("negotiate")); got.Path != port.PathHandoff || got.Reason != port.ReasonNegotiate {
+		t.Errorf("negotiate: %+v", got)
+	}
+	if got := respond("ขอคุยกับแอดมิน", route("ask_person")); got.Path != port.PathHandoff || got.Reason != port.ReasonAskedPerson {
+		t.Errorf("ask person: %+v", got)
+	}
+	// Where a project is: with a pin, or which project when it's not said.
+	if got := respond("สาทร สกายอยู่ตรงไหน", port.Understanding{Route: pick("location", 0.9), Project: pick("สาทร สกาย", 0.9)}); got.Path != port.PathLocation ||
+		got.Reply.Location == nil || got.Reply.Location.Latitude != lat || !strings.Contains(got.Reply.Text, "ถนนสาทรใต้") {
+		t.Errorf("location: %+v", got.Reply)
+	}
+	if got := respond("อยู่ตรงไหน", route("location")); len(got.Reply.QuickReplies) != 2 || got.Reply.Location != nil {
+		t.Errorf("which project: %+v", got.Reply)
+	}
+	if got := respond("อโศก การ์เด้นอยู่ไหน", port.Understanding{Route: pick("location", 0.9), Project: pick("อโศก การ์เด้น", 0.9)}); got.Path != port.PathHandoff || got.Reason != port.ReasonNoLocation {
+		t.Errorf("no location: %+v", got)
+	}
+	// A room's photos; without a room, its cards.
+	if got := respond("ขอรูปห้อง 205 เพิ่ม", route("photos")); got.Path != port.PathPhotos || len(got.Reply.Photos) != 2 {
+		t.Errorf("photos: %+v", got.Reply)
+	}
+	if got := respond("ขอรูปห้อง 3001", route("photos")); got.Path != port.PathHandoff || got.Reason != port.ReasonNoPhotos {
+		t.Errorf("no photos: %+v", got)
+	}
+	if got := respond("ขอรูปหน่อย", route("photos")); got.Path != port.PathSearch {
+		t.Errorf("photos of no room: %+v", got)
+	}
+	// A room question that asks something else too: the rooms, then Gemini on the rest.
+	got := respond("205 ว่างไหม ค่าไฟเท่าไหร่", port.Understanding{Route: pick("room_search", 0.9), Also: pick("yes", 0.9)})
+	if got.Path != port.PathSearch || len(got.Reply.Rooms) != 1 || !strings.HasSuffix(got.Reply.Text, "\nค่าไฟหน่วยละ 8 บาทค่ะ สนใจนัดชมวันไหนดีคะ") ||
+		strings.Contains(got.Reply.Text, "สนใจนัดชมห้องไหมคะ") || !strings.Contains(f.answerer.asked.Shown, "ห้อง 205") {
+		t.Errorf("also: %q", got.Reply.Text)
+	}
+	// Moving in later counts rooms that free up by then.
+	if got := respond("จะเข้าอยู่ ม.ค. มีสตูดิโอที่อโศกไหม", port.Understanding{Route: pick("room_search", 0.9), Project: pick("อโศก การ์เด้น", 0.9)}); got.Filters.MoveIn == nil {
+		t.Errorf("move in: %+v", got.Filters)
+	}
+	// Written in English, the reply is translated; Gemini answers in English itself.
+	if got := respond("is room 205 available?", route("room_search")); !strings.HasPrefix(got.Reply.Text, "[en] ") {
+		t.Errorf("english: %q", got.Reply.Text)
+	}
+	if got := respond("how much is the deposit?", route("rental_question")); strings.HasPrefix(got.Reply.Text, "[en] ") {
+		t.Errorf("Gemini's answer shouldn't be translated: %q", got.Reply.Text)
+	}
+}

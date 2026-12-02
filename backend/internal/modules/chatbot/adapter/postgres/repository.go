@@ -88,7 +88,7 @@ func (r *Repository) GetSettings(ctx context.Context, workspaceID uuid.UUID) (*e
 // written one.
 func toSettings(m Settings) *entity.Settings {
 	s := entity.WithPersona(entity.Settings{WorkspaceID: m.WorkspaceID, Knowledge: m.Knowledge}, entity.Personality(m.Personality))
-	for text, own := range map[*string]*string{&s.GreetingText: m.GreetingText, &s.OffTopicText: m.OffTopicText, &s.HandoffText: m.HandoffText} {
+	for text, own := range map[*string]*string{&s.GreetingText: m.GreetingText, &s.OffTopicText: m.OffTopicText, &s.HandoffText: m.HandoffText, &s.GoodbyeText: m.GoodbyeText} {
 		if own != nil {
 			*text = *own
 		}
@@ -109,11 +109,11 @@ func (r *Repository) SaveSettings(ctx context.Context, s entity.Settings) (*enti
 	m := Settings{
 		WorkspaceID: s.WorkspaceID, Personality: string(s.Personality), Knowledge: s.Knowledge,
 		GreetingText: written(s.GreetingText, own.GreetingText), OffTopicText: written(s.OffTopicText, own.OffTopicText),
-		HandoffText: written(s.HandoffText, own.HandoffText),
+		HandoffText: written(s.HandoffText, own.HandoffText), GoodbyeText: written(s.GoodbyeText, own.GoodbyeText),
 	}
 	err := database.Conn(ctx, r.db).Omit("Workspace").Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "workspace_id"}},
-		DoUpdates: clause.AssignmentColumns([]string{"personality", "greeting_text", "off_topic_text", "handoff_text", "knowledge", "updated_at"}),
+		DoUpdates: clause.AssignmentColumns([]string{"personality", "greeting_text", "off_topic_text", "handoff_text", "goodbye_text", "knowledge", "updated_at"}),
 	}).Create(&m).Error
 	if err != nil {
 		return nil, database.MapError("chatbot.SaveSettings", err)

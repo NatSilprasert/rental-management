@@ -22,6 +22,8 @@ type Understander interface {
 // Answerer answers a question from the facts it's given and nothing else.
 type Answerer interface {
 	Answer(ctx context.Context, in AnswerInput) (Answer, error)
+	// Translate puts a reply into the language the customer wrote in.
+	Translate(ctx context.Context, reply, message string) (string, error)
 }
 
 // Repository stores intents and settings. Every method is scoped to a
@@ -62,9 +64,14 @@ const (
 	RouteRoomSearch     Route = "room_search"     // wants to find or see rooms
 	RouteRentalQuestion Route = "rental_question" // any other question about renting
 	RouteOffTopic       Route = "off_topic"       // nothing to do with renting
+	RouteGoodbye        Route = "goodbye"         // ends the chat: no thanks, that's all
+	RouteNegotiate      Route = "negotiate"       // haggles over the price
+	RouteAskPerson      Route = "ask_person"      // wants to talk to a person
+	RouteLocation       Route = "location"        // where a project is
+	RoutePhotos         Route = "photos"          // more photos of a room
 )
 
-var Routes = []Route{RouteGreeting, RouteRoomSearch, RouteRentalQuestion, RouteOffTopic}
+var Routes = []Route{RouteGreeting, RouteRoomSearch, RouteRentalQuestion, RouteOffTopic, RouteGoodbye, RouteNegotiate, RouteAskPerson, RouteLocation, RoutePhotos}
 
 // Pick is one choice the AI made. Value is empty when it chose none of the
 // offered options (no custom reply, no project, no room type).
@@ -78,6 +85,9 @@ type Understanding struct {
 	Custom  Pick // an Intent's Key
 	Route   Pick // a Route
 	Project Pick // a project's name
+	// Also is "yes" when a message asking about rooms asks something else
+	// too ("3001 ว่างไหม ค่าไฟเท่าไหร่"), which Gemini then answers.
+	Also Pick
 
 	Model        string
 	InputTokens  int
@@ -118,6 +128,8 @@ type RoomInfo struct {
 	Description string
 	// PhotoURL is the cover, if it's an image LINE can show (JPEG or PNG).
 	PhotoURL string
+	// Photos are all its photos LINE can show, cover first.
+	Photos []string
 }
 
 func (r RoomInfo) Available() bool { return r.Status == "available" }

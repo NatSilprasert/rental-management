@@ -39,6 +39,7 @@ type Settings struct {
 	GreetingText *string `gorm:"type:text"`
 	OffTopicText *string `gorm:"type:text"`
 	HandoffText  *string `gorm:"type:text"`
+	GoodbyeText  *string `gorm:"type:text"`
 	Knowledge    string  `gorm:"type:text;not null;default:''"`
 }
 

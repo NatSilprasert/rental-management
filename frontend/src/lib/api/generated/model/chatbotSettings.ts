@@ -18,6 +18,8 @@ export interface ChatbotSettings {
   /** CanAnswer is whether Gemini is set up to answer other questions. */
   canAnswer: boolean;
   /** @maxLength 10000 */
+  goodbyeText: string;
+  /** @maxLength 10000 */
   greetingText: string;
   /** @maxLength 10000 */
   handoffText: string;

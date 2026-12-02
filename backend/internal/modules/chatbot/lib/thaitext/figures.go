@@ -29,3 +29,18 @@ func UnverifiedFigure(answer string, sources ...string) (string, bool) {
 	}
 	return "", false
 }
+
+// Foreign is whether a message is written in another language than Thai: it
+// has words in Latin letters and no Thai at all.
+func Foreign(message string) bool {
+	letters := 0
+	for _, r := range message {
+		switch {
+		case r >= 0x0E00 && r <= 0x0E7F:
+			return false
+		case r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z':
+			letters++
+		}
+	}
+	return letters >= 4
+}

@@ -10,6 +10,7 @@ import type { ChatbotPersonalityKey } from './chatbotPersonalityKey';
 export interface ChatbotPersonality {
   female: boolean;
   friendly: boolean;
+  goodbyeText: string;
   greetingText: string;
   handoffText: string;
   key: ChatbotPersonalityKey;

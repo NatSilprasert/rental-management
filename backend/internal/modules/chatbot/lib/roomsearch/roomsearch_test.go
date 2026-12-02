@@ -55,7 +55,7 @@ func TestReadFilters(t *testing.T) {
 		"มีห้องว่างไหม":         {},
 		"ห้อง 12 ตร.ม. ชั้น 3":  {size: ptr(12.0), floorMin: ptr(3), floorMax: ptr(3)}, // small numbers aren't rents
 	} {
-		f := ReadFilters(message, rooms)
+		f := ReadFilters(message, rooms, today)
 		eq := func(a, b *int64) bool { return (a == nil) == (b == nil) && (a == nil || *a == *b) }
 		eqi := func(a, b *int) bool { return (a == nil) == (b == nil) && (a == nil || *a == *b) }
 		eqf := func(a, b *float64) bool { return (a == nil) == (b == nil) && (a == nil || *a == *b) }
@@ -180,7 +180,7 @@ func TestSearch(t *testing.T) {
 	if reply.QuickReplies[0] != (port.QuickReply{Label: "สตูดิโอ", Text: "Ideo สตูดิโอ ยังว่างไหม"}) {
 		t.Errorf("buttons: %+v", reply.QuickReplies)
 	}
-	if f := ReadFilters(reply.QuickReplies[1].Text, rooms); f.Bedrooms == nil || *f.Bedrooms != 1 {
+	if f := ReadFilters(reply.QuickReplies[1].Text, rooms, time.Now()); f.Bedrooms == nil || *f.Bedrooms != 1 {
 		t.Errorf("a button's message should read as its kind: %+v", f)
 	}
 
@@ -245,5 +245,26 @@ func TestVoices(t *testing.T) {
 				t.Errorf("%s, %+v: %q", p.Name, f, reply.Text)
 			}
 		}
+	}
+}
+
+func TestMoveIn(t *testing.T) {
+	jan := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+	feb := time.Date(2027, 2, 1, 0, 0, 0, 0, time.UTC)
+	dec := time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC)
+	rooms := []port.RoomInfo{
+		{ID: uuid.New(), ProjectName: "P", Number: "1", Type: "studio", Status: "occupied", AvailableFrom: &dec},
+		{ID: uuid.New(), ProjectName: "P", Number: "2", Type: "studio", Status: "occupied", AvailableFrom: &feb},
+		{ID: uuid.New(), ProjectName: "P", Number: "3", Type: "studio", Status: "reserved"},
+	}
+	reply, _, _ := Search(rooms, port.Filters{Project: "P", RoomType: "studio", MoveIn: &jan}, today, professional)
+	if !strings.HasPrefix(reply.Text, "สำหรับเข้าอยู่วันที่ ") || !strings.Contains(reply.Text, "ว่าง 1 ห้อง") {
+		t.Errorf("move in: %q", reply.Text)
+	}
+	if closed := Close(professional, reply, &jan); !strings.HasSuffix(closed.Text, "สนใจนัดเข้าชมห้องไหมคะ") {
+		t.Errorf("close: %q", closed.Text)
+	}
+	if f := ReadFilters("จะเข้าอยู่ 1 ม.ค. 70 งบ 12000", nil, today); f.MoveIn == nil || !f.MoveIn.Equal(jan) || f.RentMax == nil || *f.RentMax != 1200000 {
+		t.Errorf("read: %+v", f)
 	}
 }

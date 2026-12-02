@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
-import { formatBaht, formatNumber } from "@/i18n/format";
+import { formatBaht, formatDate, formatNumber } from "@/i18n/format";
 import { useI18n } from "@/i18n/I18nProvider";
 import { useTestChatbotMessage } from "@/lib/api/generated/chatbot/chatbot";
 import type { ChatbotPick, ChatbotTestResult } from "@/lib/api/generated/model";
@@ -82,6 +82,7 @@ export function TestPanel({ ready, canAnswer, bot }: { ready: boolean; canAnswer
           r.filterSizeSqm !== null && c.filter.size(formatNumber(locale, r.filterSizeSqm)),
           floor,
           rent,
+          r.filterMoveIn && c.filter.moveIn(formatDate(locale, r.filterMoveIn)),
           r.filterRelaxed.length > 0 && c.filter.relaxed(r.filterRelaxed.map((x) => c.filter.names[x]).join(", ")),
         ].filter(Boolean) as string[];
         const note = r.reason ? ` · ${c.reason[r.reason]}` : "";
@@ -89,6 +90,12 @@ export function TestPanel({ ready, canAnswer, bot }: { ready: boolean; canAnswer
       }
       case "ai_answer":
         return c.via.answer(r.answerModel) + (r.reason ? ` · ${c.reason[r.reason]}` : "");
+      case "goodbye":
+        return c.via.greeting(pct(r.route));
+      case "location":
+        return r.filterProject ? c.filter.project(r.filterProject) : c.filter.none;
+      case "photos":
+        return c.filter.rooms(r.filterRooms.join(", "));
       case "handoff":
         return c.via.handoff(r.reason ? c.reason[r.reason] : "");
     }
@@ -152,6 +159,7 @@ export function TestPanel({ ready, canAnswer, bot }: { ready: boolean; canAnswer
                       <tbody>
                         {row(c.ask.custom, x.result.custom.value ? x.result.customName : "", pct(x.result.custom))}
                         {row(c.ask.route, c.routes[x.result.route.value as keyof typeof c.routes] ?? x.result.route.value, pct(x.result.route))}
+                        {row(c.ask.also, x.result.also.value, pct(x.result.also))}
                         {row(c.ask.project, x.result.project.value, pct(x.result.project))}
                       </tbody>
                     </table>

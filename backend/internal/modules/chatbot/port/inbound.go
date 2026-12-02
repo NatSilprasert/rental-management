@@ -55,6 +55,9 @@ const (
 	PathAnswer   Path = "ai_answer" // Gemini answered from the facts it was given
 	PathOffTopic Path = "off_topic" // declined: nothing to do with renting
 	PathHandoff  Path = "handoff"   // the bot can't answer; a person should
+	PathGoodbye  Path = "goodbye"   // the customer ended the chat
+	PathLocation Path = "location"  // where a project is, with a map pin
+	PathPhotos   Path = "photos"    // a room's photos
 )
 
 // Reason says why a message took the path it did, where that isn't obvious.
@@ -68,6 +71,10 @@ const (
 	ReasonNoAnswer    Reason = "no_answer"      // the facts don't hold the answer
 	ReasonMadeUp      Reason = "made_up"        // the answer had a figure not in the facts
 	ReasonNotFound    Reason = "room_not_found" // the room asked about isn't known; a person should check
+	ReasonNegotiate   Reason = "negotiate"      // prices are agreed by a person
+	ReasonAskedPerson Reason = "asked_person"   // the customer asked for a person
+	ReasonNoPhotos    Reason = "no_photos"      // the room has no more photos to send
+	ReasonNoLocation  Reason = "no_location"    // the project has no address or map pin
 )
 
 // Filters are what a room search looked for: the project the AI picked, and
@@ -85,6 +92,8 @@ type Filters struct {
 	// RentAbout is a price someone gave: rooms near it fit, and rooms at it
 	// exactly are preferred.
 	RentAbout *int64
+	// MoveIn is when they want to move in: rooms free by then count as free.
+	MoveIn *time.Time
 	// Relaxed are the conditions dropped to find the nearest rooms, when
 	// none fitted them all: "rent", "size", "floor", "bedrooms".
 	Relaxed []string
@@ -102,6 +111,18 @@ type Reply struct {
 	TotalRooms int // rooms that matched, including any beyond MaxListed
 	// QuickReplies are buttons that send a message back, to narrow a search.
 	QuickReplies []QuickReply
+	// Photos are pictures to send after the text, for a room's photos.
+	Photos []string
+	// Location is a map pin to send, for where a project is.
+	Location *Location
+}
+
+// Location is a place to send as a map pin.
+type Location struct {
+	Title     string
+	Address   string
+	Latitude  float64
+	Longitude float64
 }
 
 // QuickReply is a button under a reply. LINE shows up to 13, labelled with up
@@ -148,9 +169,12 @@ func Transcript(history []Turn) string {
 
 // AnswerInput is what Gemini is asked to answer from.
 type AnswerInput struct {
-	Message   string
-	History   []Turn   // what was said before, oldest first
-	Focus     []string // the rooms last talked about, by number
+	Message string
+	History []Turn   // what was said before, oldest first
+	Focus   []string // the rooms last talked about, by number
+	// Shown is what the bot already says about the rooms, when Gemini answers
+	// the rest of a message.
+	Shown     string
 	Business  string
 	Knowledge string
 	Customs   []entity.Intent // the owner's own answers, as further facts

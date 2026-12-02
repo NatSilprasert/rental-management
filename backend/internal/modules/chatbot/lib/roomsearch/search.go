@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"rental-management/backend/internal/modules/chatbot/entity"
 	"rental-management/backend/internal/modules/chatbot/port"
 )
 
@@ -40,14 +41,22 @@ const (
 // and says which conditions it dropped to find the nearest.
 func Search(rooms []port.RoomInfo, f port.Filters, today time.Time, v Voice) (port.Reply, []string, port.Reason) {
 	reply, relaxed, reason := search(rooms, f, today, v)
-	// A free room on show is a chance to sell it.
-	switch {
-	case slices.ContainsFunc(reply.Rooms, port.RoomInfo.Available):
-		reply.Text += " " + v.say(phClose)
-	case len(reply.Rooms) > 0:
-		reply.Text += " " + v.say(phCloseTaken) // none is free: offer others
+	if f.MoveIn != nil && len(f.RoomNumbers) == 0 && len(reply.Rooms) > 0 {
+		reply.Text = "สำหรับเข้าอยู่วันที่ " + entity.ThaiDate(*f.MoveIn) + "\n" + reply.Text
 	}
 	return reply, relaxed, reason
+}
+
+// Close ends a reply about rooms with a push for the sale: a viewing when a
+// room on show is free, other rooms when none is.
+func Close(v Voice, reply port.Reply, moveIn *time.Time) port.Reply {
+	switch {
+	case slices.ContainsFunc(reply.Rooms, func(r port.RoomInfo) bool { return freeBy(r, moveIn) }):
+		reply.Text += " " + v.say(phClose)
+	case len(reply.Rooms) > 0:
+		reply.Text += " " + v.say(phCloseTaken)
+	}
+	return reply
 }
 
 func search(rooms []port.RoomInfo, f port.Filters, today time.Time, v Voice) (port.Reply, []string, port.Reason) {
@@ -63,7 +72,7 @@ func search(rooms []port.RoomInfo, f port.Filters, today time.Time, v Voice) (po
 		project = projects[0]
 	}
 	if project == "" && !f.Any() && len(projects) > 1 {
-		return whichProject(v, forRent, projects), nil, port.ReasonNone // 8
+		return whichProject(v, forRent, projects, "%s ยังว่างไหม"), nil, port.ReasonNone // 8
 	}
 	scope := slices.DeleteFunc(forRent, func(r port.RoomInfo) bool { return project != "" && r.ProjectName != project })
 	if len(scope) == 0 {
@@ -93,13 +102,13 @@ func search(rooms []port.RoomInfo, f port.Filters, today time.Time, v Voice) (po
 		return nearest(v, found, f, relaxed, today), relaxed, port.ReasonNone // 6
 	}
 	found = preferExact(found, f)
-	free := slices.DeleteFunc(slices.Clone(found), func(r port.RoomInfo) bool { return !r.Available() })
+	free := slices.DeleteFunc(slices.Clone(found), func(r port.RoomInfo) bool { return !freeBy(r, f.MoveIn) })
 	switch {
 	case len(found) == 1 && (len(free) == 1 || !f.Any()):
 		return roomsReply(statusLine(v, found[0], today), found), nil, port.ReasonNone // 1
 	case len(found) == 1:
 		// The one room described is taken: say so, and offer what's free.
-		reply := othersFree(v, statusLine(v, found[0], today), project, found, scope)
+		reply := othersFree(v, statusLine(v, found[0], today), project, found, scope, f.MoveIn)
 		reply.Rooms, reply.TotalRooms = append(found, reply.Rooms...), reply.TotalRooms+1
 		return reply, nil, port.ReasonNone // 1
 	case len(free) == 0 && !f.Any():
@@ -109,9 +118,9 @@ func search(rooms []port.RoomInfo, f port.Filters, today time.Time, v Voice) (po
 		if soon := freesUp(v, found, today); soon != "" {
 			text += " " + soon
 		}
-		return othersFree(v, text, project, found, scope), nil, port.ReasonNone // 5
+		return othersFree(v, text, project, found, scope, f.MoveIn), nil, port.ReasonNone // 5
 	case len(found) <= maxFew:
-		free, taken := splitFree(found)
+		free, taken := splitFree(found, f.MoveIn)
 		reply := roomsReply(v.say(phFew, about, len(found), len(free)), nil)
 		reply.Rooms, reply.TotalRooms = append(free, taken...), len(found)
 		return reply, nil, port.ReasonNone // 3
@@ -232,8 +241,8 @@ func nearest(v Voice, found []port.RoomInfo, f port.Filters, relaxed []string, t
 		return 0
 	}
 	slices.SortStableFunc(found, func(a, b port.RoomInfo) int {
-		if a.Available() != b.Available() {
-			if a.Available() {
+		if freeBy(a, f.MoveIn) != freeBy(b, f.MoveIn) {
+			if freeBy(a, f.MoveIn) {
 				return -1
 			}
 			return 1
@@ -262,9 +271,9 @@ func wantedRent(f port.Filters) int64 {
 
 // othersFree adds the free rooms in scope, other than those found, to a text
 // saying the rooms found are taken.
-func othersFree(v Voice, text, project string, found, scope []port.RoomInfo) port.Reply {
+func othersFree(v Voice, text, project string, found, scope []port.RoomInfo, moveIn *time.Time) port.Reply {
 	others := slices.DeleteFunc(slices.Clone(scope), func(r port.RoomInfo) bool {
-		return !r.Available() || slices.ContainsFunc(found, func(f port.RoomInfo) bool { return f.ID == r.ID })
+		return !freeBy(r, moveIn) || slices.ContainsFunc(found, func(f port.RoomInfo) bool { return f.ID == r.ID })
 	})
 	if len(others) == 0 {
 		return port.Reply{Text: text}
@@ -291,4 +300,19 @@ func preferExact(found []port.RoomInfo, f port.Filters) []port.RoomInfo {
 		keep(func(r port.RoomInfo) bool { return r.SizeSqm != nil && math.Abs(*r.SizeSqm-*f.SizeSqm) < 0.5 })
 	}
 	return found
+}
+
+// freeBy is whether a room can be moved into by a date: free now, or freeing
+// up by then. Without a date, it's whether it's free now.
+func freeBy(r port.RoomInfo, moveIn *time.Time) bool {
+	if moveIn == nil {
+		return r.Available()
+	}
+	switch r.Status {
+	case "available":
+		return r.AvailableFrom == nil || !r.AvailableFrom.After(*moveIn)
+	case "occupied", "maintenance":
+		return r.AvailableFrom != nil && !r.AvailableFrom.After(*moveIn)
+	}
+	return false
 }

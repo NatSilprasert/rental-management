@@ -39,15 +39,16 @@ func freesUp(v Voice, rooms []port.RoomInfo, today time.Time) string {
 	return v.say(phFreesUp, first.Number, entity.ThaiDate(*first.AvailableFrom))
 }
 
-// whichProject asks which project, with a button for each.
-func whichProject(v Voice, rooms []port.RoomInfo, projects []string) port.Reply {
+// whichProject asks which project, with a button for each that asks again
+// about that project (ask is the question, %s the project).
+func whichProject(v Voice, rooms []port.RoomInfo, projects []string, ask string) port.Reply {
 	// Projects with free rooms come first.
 	slices.SortStableFunc(projects, func(a, b string) int {
 		return cmp.Compare(freeIn(rooms, b), freeIn(rooms, a))
 	})
 	reply := port.Reply{Text: v.say(phWhichProject)}
 	for _, p := range projects[:min(len(projects), maxQuickReplies)] {
-		reply.QuickReplies = append(reply.QuickReplies, port.QuickReply{Label: label(p), Text: p + " ยังว่างไหม"})
+		reply.QuickReplies = append(reply.QuickReplies, port.QuickReply{Label: label(p), Text: fmt.Sprintf(ask, p)})
 	}
 	return reply
 }
@@ -163,9 +164,9 @@ func formatBaht(satang int64) string {
 	return s
 }
 
-func splitFree(rooms []port.RoomInfo) (free, taken []port.RoomInfo) {
+func splitFree(rooms []port.RoomInfo, moveIn *time.Time) (free, taken []port.RoomInfo) {
 	for _, r := range rooms {
-		if r.Available() {
+		if freeBy(r, moveIn) {
 			free = append(free, r)
 		} else {
 			taken = append(taken, r)

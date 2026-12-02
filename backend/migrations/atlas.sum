@@ -1,4 +1,4 @@
-h1:MHZXrl4beeYVn2T5udsv3NylBcjLlCZBaVfFiG8+Bog=
+h1:VnxBy8jCACCdt9vkr8mx59omzGdMzonlgc24590gYh4=
 20261127085448_init.sql h1:PBbKYQveAwh/n9TK3gmY2CWhYGKqK0B05ugwvUi1SBE=
 20261127130858_uuid_default.sql h1:r9UZLQrFsS5zvuGtmOAr1Qyp0osvVBJwKaY67IDAyK8=
 20261128124050_add_onboarding_referrals.sql h1:HnwIILiFUDIfEa20nZnsYggfwcY9fk86626eWxXEkXI=
@@ -8,3 +8,4 @@ h1:MHZXrl4beeYVn2T5udsv3NylBcjLlCZBaVfFiG8+Bog=
 20261201193357_add_chatbot.sql h1:GTEGVMXtANGrC1zObrYNt7L1yxmGey4QIH8pHw3Z4jU=
 20261202081757_drop_chatbot_confidence_threshold.sql h1:urQuDz6yugsmJD0HevaIhGP36zYhvecY/5FQyzn0iac=
 20261202083216_add_chatbot_personality.sql h1:9jNk1TCbA/h4ZevJQ+ywFpvudv23MX9AhWm5yERvsZo=
+20261202110814_add_chatbot_goodbye_text.sql h1:7ZQyPJL2aOZrO6vsPlhk1uoDYYZXaqoZSKOQ3lujEq0=

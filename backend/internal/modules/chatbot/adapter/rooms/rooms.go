@@ -34,7 +34,7 @@ func (a *Adapter) AllRooms(ctx context.Context, workspaceID uuid.UUID) ([]port.R
 			Building: r.Building, Floor: r.Floor, Number: r.Number, Type: string(r.Type),
 			SizeSqm: r.SizeSqm, Bedrooms: r.Bedrooms, Bathrooms: r.Bathrooms,
 			Status: string(r.Status), AvailableFrom: r.AvailableFrom, Rent: r.Rent, Deposit: r.Deposit, Description: r.Description,
-			PhotoURL: cover(r.Photos),
+			PhotoURL: cover(r.Photos), Photos: shown(r.Photos),
 		}
 		for _, f := range r.Facilities {
 			info.Facilities = append(info.Facilities, string(f))
@@ -55,4 +55,15 @@ func cover(photos []roomentity.Photo) string {
 		}
 	}
 	return ""
+}
+
+// shown are the photos LINE can show, in order.
+func shown(photos []roomentity.Photo) []string {
+	var out []string
+	for _, p := range photos {
+		if p.ContentType == "image/jpeg" || p.ContentType == "image/png" {
+			out = append(out, p.URL)
+		}
+	}
+	return out
 }

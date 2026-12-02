@@ -5,10 +5,15 @@
  * Backend API for Rentique.
  * OpenAPI spec version: 0.1.0
  */
+import type { ChatbotLocation } from './chatbotLocation';
 import type { ChatbotQuickReply } from './chatbotQuickReply';
 import type { ChatbotReplyRoom } from './chatbotReplyRoom';
 
 export interface ChatbotReply {
+  /** Location is a map pin sent after the text, if any. */
+  location: ChatbotLocation | null;
+  /** Photos are pictures sent after the text. */
+  photos: string[];
   quickReplies: ChatbotQuickReply[];
   rooms: ChatbotReplyRoom[];
   text: string;

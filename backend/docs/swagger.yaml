@@ -21,12 +21,30 @@ definitions:
     - role
     - text
     type: object
+  ChatbotLocation:
+    properties:
+      address:
+        type: string
+      latitude:
+        type: number
+      longitude:
+        type: number
+      title:
+        type: string
+    required:
+    - address
+    - latitude
+    - longitude
+    - title
+    type: object
   ChatbotPersonality:
     properties:
       female:
         type: boolean
       friendly:
         type: boolean
+      goodbyeText:
+        type: string
       greetingText:
         type: string
       handoffText:
@@ -47,6 +65,7 @@ definitions:
     required:
     - female
     - friendly
+    - goodbyeText
     - greetingText
     - handoffText
     - key
@@ -76,6 +95,16 @@ definitions:
     type: object
   ChatbotReply:
     properties:
+      location:
+        allOf:
+        - $ref: '#/definitions/ChatbotLocation'
+        description: Location is a map pin sent after the text, if any.
+        x-nullable: true
+      photos:
+        description: Photos are pictures sent after the text.
+        items:
+          type: string
+        type: array
       quickReplies:
         items:
           $ref: '#/definitions/ChatbotQuickReply'
@@ -89,6 +118,8 @@ definitions:
       totalRooms:
         type: integer
     required:
+    - location
+    - photos
     - quickReplies
     - rooms
     - text
@@ -162,6 +193,9 @@ definitions:
       canAnswer:
         description: CanAnswer is whether Gemini is set up to answer other questions.
         type: boolean
+      goodbyeText:
+        maxLength: 10000
+        type: string
       greetingText:
         maxLength: 10000
         type: string
@@ -190,6 +224,7 @@ definitions:
     required:
     - aiProvider
     - canAnswer
+    - goodbyeText
     - greetingText
     - handoffText
     - knowledge
@@ -199,6 +234,9 @@ definitions:
     type: object
   ChatbotSettingsRequest:
     properties:
+      goodbyeText:
+        maxLength: 10000
+        type: string
       greetingText:
         maxLength: 10000
         type: string
@@ -220,6 +258,7 @@ definitions:
         - professional_male
         type: string
     required:
+    - goodbyeText
     - greetingText
     - handoffText
     - knowledge
@@ -246,6 +285,10 @@ definitions:
     type: object
   ChatbotTestResult:
     properties:
+      also:
+        allOf:
+        - $ref: '#/definitions/ChatbotPick'
+        description: Also is "yes" when a room question asks something else too.
       answerModel:
         description: AnswerModel is Gemini's model, when it was asked.
         type: string
@@ -264,6 +307,11 @@ definitions:
         x-nullable: true
       filterFloorMin:
         type: integer
+        x-nullable: true
+      filterMoveIn:
+        description: FilterMoveIn is when they want to move in.
+        format: date
+        type: string
         x-nullable: true
       filterProject:
         description: |-
@@ -319,6 +367,9 @@ definitions:
         - ai_answer
         - off_topic
         - handoff
+        - goodbye
+        - location
+        - photos
         type: string
       project:
         $ref: '#/definitions/ChatbotPick'
@@ -331,6 +382,10 @@ definitions:
         - no_answer
         - made_up
         - room_not_found
+        - negotiate
+        - asked_person
+        - no_photos
+        - no_location
         - ""
         type: string
       reply:
@@ -338,12 +393,14 @@ definitions:
       route:
         $ref: '#/definitions/ChatbotPick'
     required:
+    - also
     - answerModel
     - custom
     - customName
     - filterBedrooms
     - filterFloorMax
     - filterFloorMin
+    - filterMoveIn
     - filterProject
     - filterRelaxed
     - filterRentAbout

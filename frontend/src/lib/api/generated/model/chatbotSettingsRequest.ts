@@ -9,6 +9,8 @@ import type { ChatbotSettingsRequestPersonality } from './chatbotSettingsRequest
 
 export interface ChatbotSettingsRequest {
   /** @maxLength 10000 */
+  goodbyeText: string;
+  /** @maxLength 10000 */
   greetingText: string;
   /** @maxLength 10000 */
   handoffText: string;
